@@ -35,6 +35,8 @@ func _build_gate() -> void:
 	# The chat box, console, menu, help and spectating have the keyboard; polled by the
 	# platform each frame, so nothing needs forwarding from each of them.
 	platform.busy_fn = _input_busy
+	# GameSpice Game compiles the map's world and prop shaders behind the loading cover.
+	platform.use_world_shader_warm = true
 	add_child(platform)
 	# The Performance card and the profiler_* commands: GSGameClient places the profiler only in a full setup, and this one is gate-only.
 	GSGameClientExtras.add_profiler(platform)

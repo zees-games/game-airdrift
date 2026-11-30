@@ -23,6 +23,8 @@ func _module_load() -> GSResult:
 
 	_bind_movement_cvars()
 	_bind_rule_cvars()
+	# GameSpice Game's switches for the addons' native fast paths (bot_native*, motor_native*, ragdoll_native, net_pack_native).
+	var _native := GSGameNativeCvars.register(add_cvar)
 	_add_course_commands()
 	_bind_map_cvars()
 	_add_chat_commands()
