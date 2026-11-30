@@ -68,8 +68,15 @@ const VERTEX_FLOATS := 10          # position 3, normal 3, uv 2, uv2 2
 
 ## Draw from the gs-map world document when one is found (see [member AirdriftConfig.global_worlds]). Set before [method build_from].
 var global_worlds := false
-## The [GSMapWorld] drawn in place of the manifest's surfaces, or null.
+## The [GSMapWorld] drawn in place of the manifest's surfaces, or null. Behind a closed load gate it is built over
+## frames ([GSMapSlicedBuild]) and set when done; with no gate, or `--map_slice_ms=0`, in the same frame.
 var global_world: GSMapWorld = null
+## Whether a local map's solid world may be built over frames too. The host's stays one frame: its bodies are not
+## all held by the cover. Set before [method build_from].
+var slice_solid := false
+## The manifest's own `World` and `Props`/`Sky` meshes, hidden ([method _take_world]) once the world document draws.
+var _legacy_world: Array[MeshInstance3D] = []
+var _legacy_props: Array[MeshInstance3D] = []
 
 ## The mesh prefix of a map copied in by hand (`AirdriftMapCatalogue._local`), or empty for an imported one.
 var local_prefix := ""
@@ -160,7 +167,9 @@ func _construct() -> void:
 
 	var solids := _build_collision(drawn, blob)
 	if global_worlds:
-		_draw_global_world(drawn + props.filter(func(mi: MeshInstance3D) -> bool: return mi.name.begins_with("Props")))
+		_legacy_world = drawn
+		_legacy_props = props
+		_draw_global_world()
 
 	_apply_lighting(dir)
 	GSLog.info(CHANNEL, "imported map built", {
@@ -180,27 +189,26 @@ func _build_local(id: String, prefix: String) -> bool:
 		return not manifest.is_empty()
 	_built = true
 	local_prefix = prefix
-	var options := {"authoritative": false, "environment": false, "sounds": false, "map_id": id}
+	var options: Dictionary[String, Variant] = {"authoritative": false, "environment": false, "sounds": false, "map_id": id}
 	# A `<map>_orig` local pack draws with its own textures (gs-map 24); every other map keeps the free ones.
 	var surfaces := AirdriftMapCatalogue.local_surfaces(StringName(id))
 	if surfaces != null:
 		options["surfaces"] = surfaces
-	var built := GSMapWorld.build(prefix, {}, options)
-	# A copy without its `.doc.json` (the entity logic) is still a world to stand in, with no doors or triggers.
-	if not built.ok and not FileAccess.file_exists(prefix + ".doc.json"):
-		options["doc"] = {"format": "gs-bsp-source", "version": 1, "entities": [], "commands": []}
-		built = GSMapWorld.build(prefix, {}, options)
-	if not built.ok:
-		GSLog.error(CHANNEL, "a local map would not build", {"map": id, "why": str(built.error)})
+	var loaded := GSMapBspMesh.load_prefix(prefix)
+	if not loaded.ok:
+		GSLog.error(CHANNEL, "a local map would not build", {"map": id, "why": str(loaded.error)})
 		return false
-	global_world = built.value
-	global_world.name = "GlobalWorld"
-	add_child(global_world)
-	var spots := GSMapLocalMaps.spawns(global_world.mesh)
+	var mesh: GSMapBspMesh = loaded.value
+	# A copy without its `.doc.json` (the entity logic) is still a world to stand in, with no doors or triggers.
+	var bare_doc: Dictionary[String, Variant] = {}
+	if not FileAccess.file_exists(prefix + ".doc.json"):
+		bare_doc = {"format": "gs-bsp-source", "version": 1, "entities": [], "commands": []}
+	var spots := GSMapLocalMaps.spawns(mesh)
 	var spot: Dictionary = spots[0] if not spots.is_empty() else {"origin": Vector3.ZERO, "yaw": 0.0}
 	var at := AirdriftUnits.vector_to_units(spot["origin"])
 	fallback_spawn_units = at
 	manifest = {"id": id, "spawn": {"origin": [at.x, at.y, at.z], "yaw": float(spot["yaw"])}}
+	_attach_world_later(self, _take_world, mesh, options, -1 if slice_solid else 0, bare_doc)
 	AirdriftLighting.apply(self, {})
 	GSLog.info(CHANNEL, "local map built", {"map": id, "prefix": prefix, "spawns": spots.size()})
 	return true
@@ -239,26 +247,49 @@ func _world_prefix(id: String) -> String:
 
 ## Draws the map through gs-map's [GSMapWorld] and hides [param legacy], the manifest's own meshes: those stay built so
 ## probes find `World`, and collision, zones and spawns are still the manifest's.
-func _draw_global_world(legacy: Array) -> void:
+func _draw_global_world() -> void:
 	var id := str(manifest.get("id", ""))
 	var prefix := _world_prefix(id)
 	if prefix.is_empty():
 		GSLog.info(CHANNEL, "no world document, drawing the manifest", {"map": id})
 		return
-	var built := GSMapWorld.build(prefix, {}, {
+	_attach_world_later(self, _take_world, prefix, {
 		"authoritative": false, "collision": false, "environment": false, "sounds": false,
 		"props": true, "map_id": id, "draw": true,
-	})
+	}, -1, {})
+
+
+## Builds the [GSMapWorld] of [param source] under [param at] and hands it to [param done]; a failed build is tried
+## once more with [param bare_doc] when given. Static, so a map freed during a build over frames is left alone.
+static func _attach_world_later(at: Node, done: Callable, source: Variant, options: Dictionary[String, Variant],
+		budget_ms: int, bare_doc: Dictionary[String, Variant]) -> void:
+	var id := str(options.get("map_id", ""))
+	var built: GSResult = await GSMapSlicedBuild.world(at, source, {}, options, budget_ms)
+	if not built.ok and not bare_doc.is_empty() and done.is_valid():
+		options["doc"] = bare_doc
+		built = await GSMapSlicedBuild.world(at, source, {}, options, budget_ms)
 	if not built.ok:
-		GSLog.warn(CHANNEL, "the world document would not build, drawing the manifest",
-			{"map": id, "why": str(built.error)})
+		GSLog.warn(CHANNEL, "the world document would not build", {"map": id, "why": str(built.error)})
 		return
-	global_world = built.value
-	global_world.name = "GlobalWorld"
-	add_child(global_world)
-	for mi: MeshInstance3D in legacy:
-		mi.visible = false
-	GSLog.info(CHANNEL, "drawn from the world document", {"map": id, "prefix": prefix})
+	var world: GSMapWorld = built.value
+	if not done.is_valid():
+		world.free()
+		return
+	done.call(world)
+	GSLog.info(CHANNEL, "built from the world document", {"map": id})
+
+
+## Hangs [param world] as [member global_world] and hides the manifest's own meshes it replaces (not its `Sky`).
+func _take_world(world: GSMapWorld) -> void:
+	global_world = world
+	world.name = "GlobalWorld"
+	add_child(world)
+	for mi: MeshInstance3D in _legacy_world:
+		if is_instance_valid(mi):
+			mi.visible = false
+	for mi: MeshInstance3D in _legacy_props:
+		if is_instance_valid(mi) and mi.name.begins_with("Props"):
+			mi.visible = false
 
 
 ## Which instance family a manifest surface is drawn in: `World`, `Props` or `Sky`.
