@@ -199,6 +199,9 @@ const AirdriftUnits := preload("airdrift_units.gd")
 ## Draw an imported map from its gs-map world document (`worlds/<id>`, written by `bsp.py regen`) when one exists, instead of the legacy manifest's surfaces. Zones, spawns and collision still come from the manifest. `airdrift_global_worlds`.
 @export var global_worlds: bool = false
 
+## Read an imported map's textures on the loader's worker threads, all at once; off loads each in turn.
+@export var map_textures_threaded: bool = true
+
 ## The cvar that sets [member map_content_owner]. One spelling for the module that registers
 ## it and for [method AirdriftGame._adopt_descriptor_owner], which reads it out of a game
 ## descriptor before the module exists.

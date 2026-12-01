@@ -14,6 +14,8 @@
 # map_content_owner: ""
 # Draw an imported map from its gs-map world document (`worlds/<id>`, written by `bsp.py regen`) when one exi...
 # global_worlds: false
+# Read an imported map's textures on the loader's worker threads, all at once; off loads each in turn.
+# map_textures_threaded: true
 # Seconds a map runs before the next is chosen. 0 disables it. [0.0..86400.0]
 # map_seconds: 2700.0
 # map_seconds for a game played OFFLINE: by yourself, with nobody waiting for the next map. 0, no limit, by d... [0.0..86400.0]

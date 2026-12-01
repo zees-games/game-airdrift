@@ -368,6 +368,7 @@ func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
 	if bsp != null:
 		bsp.global_worlds = config != null and config.global_worlds
 		bsp.slice_solid = not authoritative
+		bsp.textures_threaded = config == null or config.map_textures_threaded
 		bsp.build_from(map)
 
 	var zones: GSTimerZoneSet = airdrift_map.timer_zones() if airdrift_map != null else null

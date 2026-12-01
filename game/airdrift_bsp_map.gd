@@ -6,6 +6,7 @@ const AirdriftLighting := preload("airdrift_lighting.gd")
 const AirdriftTextures := preload("airdrift_textures.gd")
 const AirdriftStockSubstitutes := preload("airdrift_stock_substitutes.gd")
 const AirdriftMapDressing := preload("airdrift_map_dressing.gd")
+const AirdriftMapTextureReads := preload("airdrift_map_texture_reads.gd")
 const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
 
 ## A map imported from a Source .bsp, built at load from a manifest anywhere on disk.
@@ -74,6 +75,9 @@ var global_world: GSMapWorld = null
 ## Whether a local map's solid world may be built over frames too. The host's stays one frame: its bodies are not
 ## all held by the cover. Set before [method build_from].
 var slice_solid := false
+## Read the manifest's textures on the loader's threads ([member AirdriftConfig.map_textures_threaded]). Set before [method build_from].
+var textures_threaded := true
+var _texture_reads := AirdriftMapTextureReads.new()
 ## The manifest's own `World` and `Props`/`Sky` meshes, hidden ([method _take_world]) once the world document draws.
 var _legacy_world: Array[MeshInstance3D] = []
 var _legacy_props: Array[MeshInstance3D] = []
@@ -130,6 +134,7 @@ func _construct() -> void:
 		return
 	var dir := manifest_path.get_base_dir()
 	tier = int(manifest.get("tier", 3))
+	_texture_reads.request(manifest, dir, textures_threaded)
 
 	var bounds: Dictionary = manifest.get("bounds", {})
 	_bounds_min = _vec(bounds.get("min", [0, 0, 0]))
@@ -150,6 +155,7 @@ func _construct() -> void:
 		GSLog.error(CHANNEL, "the mesh binary is missing or empty", {
 			"path": dir.path_join("%s.bin" % manifest.get("id", "")),
 		})
+		_texture_reads.drop()
 		return
 
 	# One MeshInstance3D per 256 surfaces (the engine's cap); the first is named `World`.
@@ -172,6 +178,7 @@ func _construct() -> void:
 		_draw_global_world()
 
 	_apply_lighting(dir)
+	_texture_reads.drop()
 	GSLog.info(CHANNEL, "imported map built", {
 		"map": str(manifest.get("id", "?")),
 		"surfaces": written,
@@ -747,6 +754,9 @@ func _sky_water_tint(lighting: Dictionary, dir: String) -> Color:
 func _load_texture(path: String) -> Texture2D:
 	if path.is_empty():
 		return null
+	var read := _texture_reads.take(path)
+	if read is Texture2D:
+		return read
 	if ResourceLoader.exists(path):
 		var res: Resource = load(path)
 		if res is Texture2D:
