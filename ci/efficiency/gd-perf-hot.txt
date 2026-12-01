@@ -6,3 +6,5 @@ game/*.gd
 cold+: ^(_ready|_init|_enter_tree|_exit_tree|setup.*|_setup.*|configure.*|describe.*|cvar_specs|specs|parse_.*|_parse_.*|load_.*|_load_.*|to_config|from_.*)$
 # Map-build-time texture reads (airdrift_map_texture_reads.gd): once per map change, never per frame.
 cold+: ^(request_reads|take_read|drop_reads|texture_paths|_add_path)$
+# The in-client map editor (airdrift_map_edit.gd): a click or a saved profile, and zone resolving once per map change or profile save; never per frame.
+cold+: ^(_resolve_zones|shown_zones|_ray|apply_live)$

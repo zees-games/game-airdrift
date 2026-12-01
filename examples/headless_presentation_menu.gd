@@ -80,7 +80,7 @@ func _test_the_menu_is_a_view_of_the_settings() -> void:
 	menu.open(&"controls")
 	await get_tree().process_frame
 	var keys := _live(menu.screen, "GSMenuKeyButton")
-	_check(keys.size() == AirdriftBindings.ROWS.size() + 2, "the Controls page has a key per action (plus the wheel's two) (%d)" % keys.size())
+	_check(keys.size() == AirdriftBindings.ROWS.size() + 3, "the Controls page has a key per action (plus the wheel's two and the editor's F9) (%d)" % keys.size())
 
 	# Flashlight onto R: R was Restart, so Restart gets F rather than nothing.
 	var _r := p.bindings.rebind(p.bindings.row_for_action(&"airdrift_flashlight"), "R", p.settings)

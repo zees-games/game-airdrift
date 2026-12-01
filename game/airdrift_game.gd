@@ -357,20 +357,8 @@ func set_player_style(id: StringName, style_id: StringName) -> bool:
 	return changed
 
 
-func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
-	if weapon_layer != null:
-		weapon_layer.clear()
-	var airdrift_map := loaded as AirdriftMap
-
-	# An imported map learns its data here, before `timer_zones()` below: the zones come out of
-	# the manifest, and an unbuilt map returns an empty set without erroring.
-	var bsp := loaded as AirdriftBspMap
-	if bsp != null:
-		bsp.global_worlds = config != null and config.global_worlds
-		bsp.slice_solid = not authoritative
-		bsp.textures_threaded = config == null or config.map_textures_threaded
-		bsp.build_from(map)
-
+## The zone set the shown map plays: the map's own, a set drawn in-game over it, then the `map_zone` profile's zones added.
+func _resolve_zones(map: GSMapDef, airdrift_map: AirdriftMap) -> GSTimerZoneSet:
 	var zones: GSTimerZoneSet = airdrift_map.timer_zones() if airdrift_map != null else null
 
 	# Zones somebody drew in-game (Z offline, `airdrift_zone_save` on a server) win over the
@@ -396,6 +384,31 @@ func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
 		var parsed := GSTimerZoneSet.from_json(maps.zones_json)
 		if parsed.ok:
 			zones = parsed.value
+	return zones
+
+
+## Re-reads the saved `map_zone` entries for the shown map into the running timers, so a placement in the map editor counts at once. Authority only.
+func refresh_map_zones() -> void:
+	if not authoritative or maps == null or maps.current == null or timers == null:
+		return
+	timers.set_zones(_resolve_zones(maps.current, current_map_node()))
+
+
+func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
+	if weapon_layer != null:
+		weapon_layer.clear()
+	var airdrift_map := loaded as AirdriftMap
+
+	# An imported map learns its data here, before `timer_zones()` below: the zones come out of
+	# the manifest, and an unbuilt map returns an empty set without erroring.
+	var bsp := loaded as AirdriftBspMap
+	if bsp != null:
+		bsp.global_worlds = config != null and config.global_worlds
+		bsp.slice_solid = not authoritative
+		bsp.textures_threaded = config == null or config.map_textures_threaded
+		bsp.build_from(map)
+
+	var zones := _resolve_zones(map, airdrift_map)
 
 	timers.set_zones(zones)
 

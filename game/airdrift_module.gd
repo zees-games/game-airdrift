@@ -5,6 +5,7 @@ extends "airdrift_module_cvars.gd"
 ## habit, a bind and a client older than the rename keep working. Listings and help show the new names.
 const NAME_PREFIX := "airdrift_"
 const OLD_NAME_PREFIX := "g2g_"
+const AirdriftMapEdit := preload("airdrift_map_edit.gd")
 
 ## The cvar aliases [method _add_old_names] set; the console is not the module's, so unload takes them back.
 var _old_cvar_names: PackedStringArray = PackedStringArray()
@@ -357,6 +358,8 @@ func _make_workbench() -> GSResult:
 	add_child(workbench)
 	var started := workbench.start()
 	_wb_runtime = workbench.api.runtime if started.ok and workbench.api != null else null
+	if _wb_runtime != null:
+		_wb_runtime.profile_changed.connect(func(kind: String, id: String, _rev: int) -> void: AirdriftMapEdit.apply_live(game, kind, id))
 	return GSResult.success(null)
 
 

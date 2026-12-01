@@ -12,6 +12,7 @@ const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
 const AirdriftMapDrop := preload("airdrift_map_drop.gd")
 const AirdriftZoneEditor := preload("airdrift_zone_editor.gd")
+const AirdriftMapEdit := preload("airdrift_map_edit.gd")
 const AirdriftZoneOutlines := preload("airdrift_zone_outlines.gd")
 const AirdriftHud := preload("airdrift_hud.gd")
 const AirdriftKillcamBodies := preload("airdrift_killcam_bodies.gd")
@@ -82,6 +83,8 @@ var zone_outlines: AirdriftZoneOutlines = null
 
 ## Z: drawing zones in the world. See [AirdriftZoneEditor].
 var zone_editor: AirdriftZoneEditor = null
+## F9: the in-game map editor over the workbench (see [AirdriftMapEdit]); null without the addon or before the workbench is up.
+var map_edit: GSGameMapEditMode = null
 
 ## Where the dead lie: gs-player-char's ragdolls, built from each death (the server's pick)
 ## under [member AirdriftGame.ragdoll_rules]. See [method fall].

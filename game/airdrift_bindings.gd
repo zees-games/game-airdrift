@@ -83,4 +83,5 @@ static func make() -> GSMenuBindings:
 	# No weapons or items to switch between here, so the wheel jumps (a bhop game wants a tick
 	# per press); two rebindable extra rows on gs_fps_jump, Space stays.
 	var _wheel := keys.add_wheel_jump("Movement")
+	GSGameMapEditMode.add_binding(keys)
 	return keys

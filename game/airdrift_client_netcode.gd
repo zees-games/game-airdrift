@@ -152,6 +152,8 @@ func _use_key_frame(delta: float) -> void:
 func fire_wanted() -> bool:
 	if touch != null and touch.fire_held():
 		return true
+	if map_edit != null and map_edit.is_active():
+		return false
 	return mouse_drives_view() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 

@@ -55,6 +55,10 @@ func _build_workbench() -> void:
 	workbench.config = {"enabled": false}
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		workbench.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
+	# Offline the game is its own authority: its zones come from a `map_zone` profile the editor writes.
+	if game.map_zone_profiles == null:
+		game.map_zone_profiles = GSZoneOverrides.make_set(AirdriftGame.CONFIG_GAME_ID)
+	workbench.add_set(game.map_zone_profiles, "Map zones")
 	var started := workbench.start()
 	if started.ok and workbench.api != null:
 		game.config_binder.attach(workbench.api.runtime)
@@ -65,6 +69,7 @@ func _build_workbench() -> void:
 	platform.add_workbench(workbench)
 	platform.menu = null
 	platform.console = null
+	_start_map_edit(workbench)
 
 
 ## Online: no local trust and no panel until the server names this player an admin (sv_workbench_remote).
@@ -86,6 +91,12 @@ func _start_remote_workbench() -> void:
 	platform.add_workbench(wb)
 	platform.menu = null
 	platform.console = null
+	_start_map_edit(wb)
+
+
+## F9: the in-game map editor (gs-game), over this workbench; null when the addon is absent.
+func _start_map_edit(wb: GSGameWorkbench) -> void:
+	map_edit = AirdriftMapEdit.attach(self, wb, game, func() -> Variant: return player)
 
 
 func _say_ready() -> void:
