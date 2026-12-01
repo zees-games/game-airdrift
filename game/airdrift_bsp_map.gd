@@ -134,7 +134,7 @@ func _construct() -> void:
 		return
 	var dir := manifest_path.get_base_dir()
 	tier = int(manifest.get("tier", 3))
-	_texture_reads.request(manifest, dir, textures_threaded)
+	_texture_reads.request_reads(manifest, dir, textures_threaded)
 
 	var bounds: Dictionary = manifest.get("bounds", {})
 	_bounds_min = _vec(bounds.get("min", [0, 0, 0]))
@@ -155,7 +155,7 @@ func _construct() -> void:
 		GSLog.error(CHANNEL, "the mesh binary is missing or empty", {
 			"path": dir.path_join("%s.bin" % manifest.get("id", "")),
 		})
-		_texture_reads.drop()
+		_texture_reads.drop_reads()
 		return
 
 	# One MeshInstance3D per 256 surfaces (the engine's cap); the first is named `World`.
@@ -178,7 +178,7 @@ func _construct() -> void:
 		_draw_global_world()
 
 	_apply_lighting(dir)
-	_texture_reads.drop()
+	_texture_reads.drop_reads()
 	GSLog.info(CHANNEL, "imported map built", {
 		"map": str(manifest.get("id", "?")),
 		"surfaces": written,
@@ -754,7 +754,7 @@ func _sky_water_tint(lighting: Dictionary, dir: String) -> Color:
 func _load_texture(path: String) -> Texture2D:
 	if path.is_empty():
 		return null
-	var read := _texture_reads.take(path)
+	var read := _texture_reads.take_read(path)
 	if read is Texture2D:
 		return read
 	if ResourceLoader.exists(path):

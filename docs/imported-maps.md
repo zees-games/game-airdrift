@@ -134,7 +134,7 @@ Needs numpy, scipy and trimesh, and refuses a map whose zones file has no attrib
 
 ## Texture reads (`airdrift_map_textures_threaded`, default on)
 
-A manifest build asks for its lightmap, sky faces and every surface texture at once on the loader's worker threads (gs-core `GSThreadedReads`, API 58; `game/airdrift_map_texture_reads.gd`), then takes each as it draws. Off, or on an older gs-core or the web build, each texture loads in turn as before. `tools/map_build_probe.tscn` times a `surf_mesa` build both ways.
+A manifest build asks for its lightmap, sky faces and every surface texture at once on the loader's worker threads (gs-core `GSThreadedReads`, API 58; `game/airdrift_map_texture_reads.gd`), then takes each as it draws. Off, or on an older gs-core, the web build or a headless run, each texture loads in turn as before: under the headless dummy renderer, textures made on worker threads leaked at exit (`headless_bots`, `headless_mechanics`), so dedicated servers and suites keep the serial path. `tools/map_build_probe.tscn` times a `surf_mesa` build both ways, so it needs a windowed run.
 
 ## Pilot: drawing through gs-map's world document (`airdrift_global_worlds`, default off)
 
