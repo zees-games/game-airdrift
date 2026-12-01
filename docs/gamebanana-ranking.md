@@ -245,4 +245,6 @@ The rest of the 2026-10-26 "Next by likes" bunny-hop list, then surf maps from t
 | [122039](https://gamebanana.com/mods/122039) | surf_fastspiral_retro | downloaded, pending/: start and finish not read from its penalty room and pads |
 | [121859](https://gamebanana.com/mods/121859) | surf_construction | downloaded, pending/: three levels run as a timed round with jails |
 
-**Next**: page 3 of the Bunny Hop most-liked browse, and further Surf candidates.
+Run 1500 (Bunny Hop pages 3-4): imported bhop_focus_v2 (125048), bhop_haddock (125175), bhop_eosin (124954), bhop_gigantic_citadel_v3 (125120); pending with reasons in `inspirations/g2gfast/pending/README.md`: boredom, blend_v2, sourcejump, tumi, aamu2_u2, symbiotic.
+
+**Next**: page 5 of the Bunny Hop most-liked browse, and further Surf candidates.

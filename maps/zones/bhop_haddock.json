@@ -1,0 +1,36 @@
+{
+ "id": "bhop_haddock",
+ "author": "HaddocK",
+ "attribution": {
+  "author": "HaddocK",
+  "source": "https://gamebanana.com/mods/125175 (Key Author: HaddocK; Counter-Strike: Source; licence CC BY-NC-ND 4.0, the page forbids commercial use only and says nothing against porting)",
+  "archive": "bhop_haddock_3.rar",
+  "recorded": "2026-12-01"
+ },
+ "notes": "Credit, and zones from the first spawn point and the trigger aimed at the destination `finalroom` (chk-maps run 1500). Not published.",
+ "zones": [
+  {
+   "kind": "START",
+   "track": 0,
+   "around": {
+    "point": [
+     -1256,
+     -472,
+     -320
+    ],
+    "extents": [
+     256,
+     256,
+     120
+    ]
+   },
+   "note": "box around the first spawn point"
+  },
+  {
+   "kind": "END",
+   "track": 0,
+   "teleport_to": "finalroom",
+   "note": "the trigger_teleport aimed at `finalroom`"
+  }
+ ]
+}

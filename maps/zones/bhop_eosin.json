@@ -1,0 +1,37 @@
+{
+ "id": "bhop_eosin",
+ "author": "Aviv",
+ "attribution": {
+  "author": "Aviv",
+  "source": "https://gamebanana.com/mods/124954 (Key Author: Aviv; Counter-Strike: Source; licence CC BY-NC-ND 4.0, the page forbids commercial use only and says nothing against porting)",
+  "archive": "bhop_eosin.zip",
+  "recorded": "2026-12-01"
+ },
+ "notes": "Credit, and zones from the first spawn point and the trigger aimed at the destination `endroom` (chk-maps run 1500). Not published.",
+ "zones": [
+  {
+   "kind": "START",
+   "track": 0,
+   "around": {
+    "point": [
+     9792,
+     12380,
+     648
+    ],
+    "extents": [
+     256,
+     256,
+     120
+    ]
+   },
+   "note": "box around the first spawn point"
+  },
+  {
+   "kind": "END",
+   "track": 0,
+   "teleport_to": "endroom",
+   "all": true,
+   "note": "the trigger_teleport aimed at `endroom`"
+  }
+ ]
+}

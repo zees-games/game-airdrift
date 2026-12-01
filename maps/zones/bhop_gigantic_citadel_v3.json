@@ -1,0 +1,36 @@
+{
+ "id": "bhop_gigantic_citadel_v3",
+ "author": "teh_grave",
+ "attribution": {
+  "author": "teh_grave",
+  "source": "https://gamebanana.com/mods/125120 (Key Author: teh_grave; Counter-Strike: Source; licence CC BY-NC-ND 4.0, the page forbids commercial use only and says nothing against porting)",
+  "archive": "bhop_gigantic_citadel_v3.zip",
+  "recorded": "2026-12-01"
+ },
+ "notes": "Credit, and zones from the first spawn point and the trigger aimed at the destination `tele_bhop_end` (chk-maps run 1500). Not published.",
+ "zones": [
+  {
+   "kind": "START",
+   "track": 0,
+   "around": {
+    "point": [
+     -5856,
+     6752,
+     -320
+    ],
+    "extents": [
+     256,
+     256,
+     120
+    ]
+   },
+   "note": "box around the first spawn point"
+  },
+  {
+   "kind": "END",
+   "track": 0,
+   "teleport_to": "tele_bhop_end",
+   "note": "the trigger_teleport aimed at `tele_bhop_end`"
+  }
+ ]
+}
