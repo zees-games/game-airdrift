@@ -14,11 +14,13 @@ var _entered := 0
 var _completed := 0
 ## A drawn share below this is a map that went back to flat colours; water and foliage cards are generated on purpose (aztec and beginner are a quarter water).
 const MIN_PHOTO_SHARE := 0.7
+## How long a world document may take to build before the check calls it failed.
+const WORLD_WAIT_MSEC := 20000
 
 
 
 func _ready() -> void:
-	GSLog.set_level(GSLog.Level.ERROR)
+	GSLog.set_level(GSLog.Level.WARN)
 	_run.call_deferred()
 
 
@@ -36,8 +38,8 @@ func _run() -> void:
 		if def == null:
 			_done()
 			continue
-		var legacy := _build(def, false)
-		var global := _build(def, true)
+		var legacy := await _build(def, false)
+		var global := await _build(def, true)
 		_check(legacy.global_world == null, "%s: the switch off draws nothing from the world document" % id)
 		_check(global.global_world != null, "%s: the switch on builds the world document" % id)
 		if global.global_world == null:
@@ -92,6 +94,11 @@ func _build(def: GSMapDef, on: bool) -> AirdriftBspMap:
 	map.global_worlds = on
 	map.build_from(def)
 	add_child(map)
+	if on:
+		# The world builds on gs-map's sliced build over frames: wait for it (a failed build never arrives).
+		var deadline := Time.get_ticks_msec() + WORLD_WAIT_MSEC
+		while map.global_world == null and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
 	return map
 
 
