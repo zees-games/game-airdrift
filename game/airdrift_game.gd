@@ -389,6 +389,9 @@ func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
 			GSLog.warn(CHANNEL, "a saved zone file could not be read; the map's own zones are used",
 				{"path": drawn, "why": loaded_zones.error.message})
 
+	if authoritative and map_zone_profiles != null:
+		zones = AirdriftMapZoneProfile.merged(zones, GSZoneOverrides.load_zones(map_zone_profiles, String(map.id)))
+
 	if zones == null and maps.zones_json != "":
 		var parsed := GSTimerZoneSet.from_json(maps.zones_json)
 		if parsed.ok:

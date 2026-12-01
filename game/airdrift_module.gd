@@ -352,6 +352,8 @@ func _make_workbench() -> GSResult:
 		workbench.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
 	if _noblock_made.ok:
 		workbench.add_set((_noblock_made.value as GSGameNoblock).binder.profile_set(), "Block rules")
+	game.map_zone_profiles = GSZoneOverrides.make_set(AirdriftGame.CONFIG_GAME_ID)
+	workbench.add_set(game.map_zone_profiles, "Map zones")
 	add_child(workbench)
 	var started := workbench.start()
 	_wb_runtime = workbench.api.runtime if started.ok and workbench.api != null else null

@@ -3,6 +3,7 @@ extends "airdrift_game_content.gd"
 const AirdriftAvatars := preload("airdrift_avatars.gd")
 const AirdriftBspMap := preload("airdrift_bsp_map.gd")
 const AirdriftCamera := preload("airdrift_camera.gd")
+const AirdriftMapZoneProfile := preload("airdrift_map_zone_profile.gd")
 const AirdriftCombat := preload("airdrift_combat.gd")
 const AirdriftEffects := preload("airdrift_effects.gd")
 const AirdriftEvents := preload("net/airdrift_events.gd")
@@ -736,3 +737,6 @@ func apply_rotation() -> void:
 	maps.rotation.order = []
 	for map: GSMapDef in maps.catalogue.maps:
 		map.in_rotation = map.kind != GSMapDef.KIND_ARENA
+
+## Zones admins placed per map (gs-spawn's `map_zone` profiles); read when a map loads, on top of the map's own. Null until the server's workbench builds it.
+var map_zone_profiles: GSProfileSet = null
