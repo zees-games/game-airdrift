@@ -1,6 +1,6 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://avatars/kenney/Textures/texture-g.png" id="1_v8bg2"]
+[ext_resource type="Texture2D" path="kenney/Textures/texture-g.png" id="1_v8bg2"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7yjaa"]
 resource_name = "texture-g"

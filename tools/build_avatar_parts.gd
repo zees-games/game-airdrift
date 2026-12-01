@@ -163,7 +163,10 @@ func _write(source: Node, letter: String, head_only: bool, scale: float) -> int:
 		return 1
 
 	var path := "%s/%s_kenney_%s.tscn" % [OUT_DIR, slot, letter]
-	var saved := ResourceSaver.save(scene, path)
+	# Relative paths (kenney/Textures/...): a delivered pack mounts under res://gs_cloud/..., the pack
+	# drops the .png sources, so the publisher cannot rebase an absolute texture path
+	# (tools/test_pack_refs.py). Relative paths resolve against the scene at any mount point.
+	var saved := ResourceSaver.save(scene, path, ResourceSaver.FLAG_RELATIVE_PATHS)
 	root.free()
 	if saved != OK:
 		printerr("could not write %s" % path)
