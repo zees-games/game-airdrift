@@ -99,14 +99,23 @@ func _say_ready() -> void:
 ## Offline the first map is already up (the game loads it inside its own `_ready`); connected
 ## it arrives with the server's `load`.
 func _wire_gate_to_maps() -> void:
+	# GSMapSession waits a frame after `changing`, so the cover is drawn before the heavy unload.
 	game.maps.changing.connect(
-		func(_from: GSMapDef, _to: GSMapDef) -> void: gate.hold(&"map", "Loading the map")
+		func(_from: GSMapDef, _to: GSMapDef) -> void:
+			await platform.begin_map_change("Loading the map")
 	)
 	game.maps.changed.connect(
-		func(_map: GSMapDef, _loaded: Node) -> void: gate.release(&"map")
+		func(_map: GSMapDef, _loaded: Node) -> void: platform.end_map_change()
 	)
+	# A failed change lets go too; otherwise the cover stays up for the gate's whole timeout.
+	game.maps.change_failed.connect(_on_map_change_failed)
 	if game.maps.current != null:
 		gate.release(&"map")
+
+
+func _on_map_change_failed(map: GSMapDef, reason: String) -> void:
+	platform.end_map_change()
+	GSLog.error("g2g.client", "the map change failed", {"map": String(map.id) if map != null else "?", "why": reason})
 
 
 ## True while the load gate covers the screen: no key, no mouse turn, no run.
