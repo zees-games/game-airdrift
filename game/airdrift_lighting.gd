@@ -63,6 +63,8 @@ static func builtin(parent: Node3D) -> DirectionalLight3D:
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		p.brightness_reference = 700.0
 		p.ambient_energy = 0.62
+	# Softer sun shadow edges on the hand-built maps (gs-lighting API 11; the rig applies it).
+	p.sun_shadow_blur = 1.5
 	var sun := GSLightRig.apply(parent, GSLightDocument.from_dictionary(DAYLIGHT), p)
 	var top: Array = DAYLIGHT["sky_top"]
 	for child in parent.get_children():
@@ -73,8 +75,6 @@ static func builtin(parent: Node3D) -> DirectionalLight3D:
 		if mat != null:
 			mat.sky_top_color = Color(float(top[0]), float(top[1]), float(top[2]))
 			mat.ground_bottom_color = mat.sky_top_color
-	if sun != null and sun.shadow_enabled:
-		sun.shadow_blur = 1.5
 	return sun
 
 
