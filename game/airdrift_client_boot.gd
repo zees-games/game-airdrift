@@ -59,6 +59,8 @@ func _build_workbench() -> void:
 	if game.map_zone_profiles == null:
 		game.map_zone_profiles = GSZoneOverrides.make_set(AirdriftGame.CONFIG_GAME_ID)
 	workbench.add_set(game.map_zone_profiles, "Map zones")
+	if game.player_stack != null and game.player_stack.spawn_overrides != null:
+		workbench.add_set(game.player_stack.spawn_overrides, "Spawn points (per map)")
 	var started := workbench.start()
 	if started.ok and workbench.api != null:
 		game.config_binder.attach(workbench.api.runtime)

@@ -44,6 +44,8 @@ var roster: GSPlayerRoster = null
 var teams: GSTeamRoster = null
 var classes: GSPlayerClassManager = null
 var spawns: GSSpawnDirector = null
+## The per-map spawn edits an admin authors in the workbench (`spawn` profile kind); [method refresh_spawns] applies them over the track starts.
+var spawn_overrides: GSProfileSet = GSSpawnOverrides.make_set(AirdriftGame.CONFIG_GAME_ID)
 var spectate: GSTeamSpectate = null
 
 var _registered: bool = false
@@ -254,7 +256,14 @@ func refresh_spawns() -> void:
 		site.id = StringName(GSTimerTrack.short_name_of(track))
 		spawns.add_site(site)
 
+	_apply_spawn_overrides()
+
 	GSLog.debug(CHANNEL, "start sites", {"count": spawns.sites().size()})
+
+
+func _apply_spawn_overrides() -> void:
+	if not spawns.load_overrides(spawn_overrides, String(_sites_from)).ok:
+		GSLog.warn(CHANNEL, "spawn overrides not read")
 
 
 func _build_spectate() -> void:

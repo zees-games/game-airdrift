@@ -355,6 +355,8 @@ func _make_workbench() -> GSResult:
 		workbench.add_set((_noblock_made.value as GSGameNoblock).binder.profile_set(), "Block rules")
 	game.map_zone_profiles = GSZoneOverrides.make_set(AirdriftGame.CONFIG_GAME_ID)
 	workbench.add_set(game.map_zone_profiles, "Map zones")
+	if game.player_stack != null and game.player_stack.spawn_overrides != null:
+		workbench.add_set(game.player_stack.spawn_overrides, "Spawn points (per map)")
 	add_child(workbench)
 	var started := workbench.start()
 	_wb_runtime = workbench.api.runtime if started.ok and workbench.api != null else null
