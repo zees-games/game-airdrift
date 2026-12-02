@@ -69,6 +69,8 @@ const VERTEX_FLOATS := 10          # position 3, normal 3, uv 2, uv2 2
 
 ## Draw from the gs-map world document when one is found (see [member AirdriftConfig.global_worlds]). Set before [method build_from].
 var global_worlds := false
+## A world document prefix (no extension) to draw from instead of looking under `worlds/`; the map roam names a staged pack's.
+var world_prefix_override := ""
 ## The [GSMapWorld] drawn in place of the manifest's surfaces, or null. Behind a closed load gate it is built over
 ## frames ([GSMapSlicedBuild]) and set when done; with no gate, or `--map_slice_ms=0`, in the same frame.
 var global_world: GSMapWorld = null
@@ -248,7 +250,9 @@ func _read_manifest() -> bool:
 
 ## Where the world document for [param id] is, without extension, or "".
 func _world_prefix(id: String) -> String:
-	var prefix := AirdriftPaths.rebase("res://worlds").path_join(id)
+	var prefix := world_prefix_override
+	if prefix.is_empty():
+		prefix = AirdriftPaths.rebase("res://worlds").path_join(id)
 	return prefix if FileAccess.file_exists(prefix + ".json") and FileAccess.file_exists(prefix + ".bin") else ""
 
 
