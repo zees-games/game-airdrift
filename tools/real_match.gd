@@ -23,3 +23,12 @@ func _default_maps() -> PackedStringArray:
 
 func _change_map(_map_id: String, _mode: String) -> GSResult:
 	return GSResult.success(null)
+
+
+## A surf run is driven by the player: hold forward so the clip shows the run (the timer starting, speed climbing), not a player idling in the start zone.
+func _arm(clip: String) -> Node:
+	var me: Node = await super._arm(clip)
+	if me != null:
+		for action in [&"gs_fps_forward"]:
+			Input.action_press(action)
+	return me
