@@ -38,6 +38,12 @@ func _run() -> void:
 	_clean()
 	_test_listing()
 	_clean()
+	if GSAddonApi.build_level("gs_map") >= 45:
+		expected += 1
+		await _test_disabled_spawn()
+	else:
+		print("-- disabled spawn skipped: gs-map API %d < 45 (the floor stays 23 while the live shell pins it)" % GSAddonApi.build_level("gs_map"))
+	_clean()
 	_copy_tree(FIXTURE_DIR, RES_FOLDER.path_join("convert"), ["fixture.json", "fixture.bin"])
 	await _test_load(&"fixture_local", "res://addons/maps")
 	_clean()
@@ -121,6 +127,40 @@ func _test_load(id: StringName, root: String) -> void:
 		var hit := bsp.get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 50.0))
 		_check(not hit.is_empty(), "the spawn stands over its floor", str(at))
+	game.queue_free()
+	await get_tree().process_frame
+	_finished += 1
+
+
+## The world document's `disabled` spawn tag (gs-map API 45, gs-spawn's rule) keeps a spawn from being the start.
+func _test_disabled_spawn() -> void:
+	_entered += 1
+	print("-- a disabled spawn is not the start")
+	DirAccess.make_dir_recursive_absolute(RES_FOLDER.path_join("convert"))
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_DIR.path_join("fixture.json")))
+	doc["spawns"] = [{"at": [1, 2, 3], "yaw": 0.0, "team": "any", "disabled": true},
+		{"at": [4, 5, 6], "yaw": 0.0, "team": "any", "modes": ["ffa"]}]
+	var out := FileAccess.open(RES_FOLDER.path_join("convert/fixture.json"), FileAccess.WRITE)
+	out.store_string(JSON.stringify(doc))
+	out.close()
+	DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture.bin"), RES_FOLDER.path_join("convert/fixture.bin"))
+	AirdriftMapCatalogue.list_local = true
+	var config := AirdriftConfig.new()
+	config.records_directory = ""
+	config.map_seconds = 0.0
+	config.initial_map = &"fixture_local"
+	var game := AirdriftGame.new()
+	game.config = config
+	add_child(game)
+	for _i in range(240):
+		await get_tree().process_frame
+		if game.maps != null and game.maps.current != null:
+			break
+	var bsp := game.current_map_node() as AirdriftBspMap
+	_check(bsp != null, "the map loads")
+	if bsp != null:
+		var at := bsp.spawn_for(GSTimerTrack.MAIN)
+		_check(at.distance_to(Vector3(4, 5, 6)) < 0.01, "the start is the spawn that is not disabled", str(at))
 	game.queue_free()
 	await get_tree().process_frame
 	_finished += 1
