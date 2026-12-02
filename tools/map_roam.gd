@@ -38,6 +38,8 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 		if map.global_world != null:
 			break
 		await holder.get_tree().process_frame
+	# Fail loudly: without the world document the legacy manifest meshes are drawn, which no player ever sees.
+	print("map_roam: %s global world %s" % [id, "built" if map.global_world != null else "MISSING (drawing the legacy meshes)"])
 	var spawns: Array[Vector3] = [map.spawn_for(0)]
 	# A surf map has no walkable floor for the tour, so each timer zone (start, stage, checkpoint, finish) is a viewpoint too.
 	for entry: Variant in map.manifest.get("zones", []):
