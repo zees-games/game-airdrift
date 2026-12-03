@@ -1,9 +1,8 @@
 extends RefCounted
 
-## An imported map's textures (lightmap, surface textures, packed sky faces) read on the loader's worker threads
-## through gs-core's GSThreadedReads (API 58), all asked before the first is needed, so the build waits for the
-## slowest file instead of the sum of them. `airdrift_map_textures_threaded` off, an older gs-core, or headless
-## (the dummy renderer leaks textures made on worker threads): plain loads.
+## An imported map's textures (lightmap, surface, sky faces) read on the loader's worker threads through gs-core's
+## GSThreadedReads (API 58), all asked up front so the build waits for the slowest file, not the sum.
+## Plain loads when `airdrift_map_textures_threaded` is off, gs-core is older, or headless (dummy renderer leaks).
 
 const READS_SCRIPT := "res://addons/gs_core/loading/gs_threaded_reads.gd"
 ## gs-core's API level with GSThreadedReads. The shell may ship an older gs-core, so the class is loaded by path.

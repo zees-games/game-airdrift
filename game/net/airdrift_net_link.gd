@@ -16,14 +16,13 @@ const AirdriftNetLink := preload("airdrift_net_link.gd")
 ## `unreliable`; what that becomes on the wire (UDP on a desktop, TCP in a browser) is the
 ## transport's decision, and this file names neither.
 
-const CHANNEL := "g2g.link"
-
 ## The node name both ends must use. It is the routing, so it is a constant.
 const NODE_NAME := &"G2G"
 
 
 func _init() -> void:
-	channel = CHANNEL
+	# The log channel GSGameNetLink logs under (legacy id, see CLAUDE.md).
+	channel = "g2g.link"
 
 
 ## Builds the link; the caller places it (see [GSGameLink.attach]).
