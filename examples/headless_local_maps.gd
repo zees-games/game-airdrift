@@ -89,8 +89,7 @@ func _test_listing() -> void:
 	_check(def != null and def.scene_path == AirdriftMapCatalogue.IMPORTED_SCENE, "built by the imported map scene")
 	# user://maps holds legacy imported maps too, at <id>/<id>.json, the layout this copy also has.
 	DirAccess.make_dir_recursive_absolute(USER_FOLDER)
-	for ext in [".json", ".bin"]:
-		DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture" + ext), USER_FOLDER.path_join("zz_local_maps_suite" + ext))
+	_copy_renamed_json()
 	_check(_ids().has(&"zz_local_maps_suite_local"), "a copy named like its folder is listed as local")
 	var legacy_ids := AirdriftMapCatalogue.scan().filter(func(m: GSMapDef) -> bool: return m.id == &"zz_local_maps_suite")
 	_check(legacy_ids.is_empty(), "the mesh folder is not read as a legacy imported map")
@@ -121,11 +120,15 @@ func _test_load(id: StringName, root: String) -> void:
 		"" if bsp == null else bsp.local_prefix)
 	_check(bsp != null and bsp.global_world != null and bsp.global_world.get_child_count() > 0, "the world is built")
 	if bsp != null:
-		await get_tree().physics_frame
-		await get_tree().physics_frame
 		var at := bsp.spawn_for(GSTimerTrack.MAIN)
-		var hit := bsp.get_world_3d().direct_space_state.intersect_ray(
-			PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 50.0))
+		var hit := {}
+		# The floor's shapes reach the physics server some steps after the build, later on a slow runner: poll, do not count frames.
+		for _step in range(300):
+			await get_tree().physics_frame
+			hit = bsp.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 50.0))
+			if not hit.is_empty():
+				break
 		_check(not hit.is_empty(), "the spawn stands over its floor", str(at))
 	game.queue_free()
 	await get_tree().process_frame
@@ -175,8 +178,7 @@ func _test_drops() -> void:
 	local_maps.set(&"zip_cache", ZIP_CACHE)
 	# A game has to start on a map: a local copy named like its folder, so the dropped fixture is the only new id.
 	DirAccess.make_dir_recursive_absolute(USER_FOLDER)
-	for ext in [".json", ".bin"]:
-		DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture" + ext), USER_FOLDER.path_join("zz_local_maps_suite" + ext))
+	_copy_renamed_json()
 	var config := AirdriftConfig.new()
 	config.records_directory = ""
 	config.map_seconds = 0.0
@@ -228,6 +230,16 @@ func _test_drops() -> void:
 	game.queue_free()
 	await get_tree().process_frame
 	_finished += 1
+
+
+## A copy named like its folder: gs-map lists `<name>.json` beside `<name>.bin`, but reads the file the manifest's `bin.file` names, so the manifest of the renamed pair names the renamed .bin.
+func _copy_renamed_json() -> void:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_DIR.path_join("fixture.json")))
+	doc["bin"]["file"] = "zz_local_maps_suite.bin"
+	var out := FileAccess.open(USER_FOLDER.path_join("zz_local_maps_suite.json"), FileAccess.WRITE)
+	out.store_string(JSON.stringify(doc))
+	out.close()
+	DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture.bin"), USER_FOLDER.path_join("zz_local_maps_suite.bin"))
 
 
 func _global(path: String) -> PackedStringArray:

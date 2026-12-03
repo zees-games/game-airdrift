@@ -21,6 +21,7 @@ func _run() -> void:
 	var config := AirdriftConfig.new()
 	config.records_directory = ""
 	config.map_seconds = 0.0
+	config.initial_map = &"bhop_g2g_intro"  # in this repository; the default imported map comes from a map pack CI does not check out
 	var game := AirdriftGame.new()
 	game.config = config
 	add_child(game)
@@ -28,7 +29,9 @@ func _run() -> void:
 		await get_tree().process_frame
 		if game.maps != null and game.maps.current != null:
 			break
-	_check(game.maps != null and game.maps.current != null, "a solo game is up on a map")
+	if not _check(game.maps != null and game.maps.current != null, "a solo game is up on a map"):
+		_report(CHECKS)
+		return
 	var map_id := String(game.maps.current.id)
 	game.map_zone_profiles = GSZoneOverrides.make_set(AirdriftGame.CONFIG_GAME_ID, PackedStringArray([ProjectSettings.globalize_path(ROOT)]))
 	game.map_zone_profiles.add_id(map_id)
