@@ -143,15 +143,15 @@ func _test_disabled_spawn() -> void:
 	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_DIR.path_join("fixture.json")))
 	doc["spawns"] = [{"at": [1, 2, 3], "yaw": 0.0, "team": "any", "disabled": true},
 		{"at": [4, 5, 6], "yaw": 0.0, "team": "any", "modes": ["ffa"]}]
-	var out := FileAccess.open(RES_FOLDER.path_join("convert/fixture.json"), FileAccess.WRITE)
+	var out := FileAccess.open(RES_FOLDER.path_join("convert/zz_disabled_spawn.json"), FileAccess.WRITE)
 	out.store_string(JSON.stringify(doc))
 	out.close()
-	DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture.bin"), RES_FOLDER.path_join("convert/fixture.bin"))
+	DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture.bin"), RES_FOLDER.path_join("convert/zz_disabled_spawn.bin"))
 	AirdriftMapCatalogue.list_local = true
 	var config := AirdriftConfig.new()
 	config.records_directory = ""
 	config.map_seconds = 0.0
-	config.initial_map = &"fixture_local"
+	config.initial_map = &"zz_disabled_spawn_local"
 	var game := AirdriftGame.new()
 	game.config = config
 	add_child(game)
