@@ -16,8 +16,8 @@ extends "headless_client_solo.gd"
 ##
 ## Exits non-zero on any failure.
 
-const CHECKS := 106
-const SECTIONS := 18
+const CHECKS := 108
+const SECTIONS := 19
 
 
 func _ready() -> void:
@@ -64,6 +64,7 @@ func _run() -> void:
 	await _test_the_wheel_jumps()
 	await _test_the_fire_bit_follows_the_trigger()
 	_test_solo_in_the_shell()
+	_test_a_failed_first_map_is_said()
 	await _test_the_collection_fills_m()
 	await _test_the_stage_splits_panel()
 	await _test_the_end_of_a_deathmatch()

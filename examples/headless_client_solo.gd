@@ -199,6 +199,20 @@ func _test_the_collection_fills_m() -> void:
 	_done()
 
 
+## A first map that cannot load is a visible, persistent message, never an empty grey world.
+func _test_a_failed_first_map_is_said() -> void:
+	_section("a first map that fails to load covers the screen with the reason")
+	_client.game.first_map_failed.emit(&"zz_missing_map", "no such map in this build")
+	var cover := _client.get_node_or_null("MapErrorCover")
+	_check(cover != null and cover.visible, "the failure puts a cover on the client")
+	var label := cover.find_children("*", "Label", true, false) if cover != null else []
+	_check(not label.is_empty() and "zz_missing_map" in label[0].text and "no such map" in label[0].text,
+		"the cover names the map and the reason", "" if label.is_empty() else label[0].text)
+	if cover != null:
+		cover.queue_free()
+	_done()
+
+
 func _section(title: String) -> void:
 	_entered += 1
 	print("")

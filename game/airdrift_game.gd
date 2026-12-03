@@ -75,6 +75,8 @@ func _ready() -> void:
 		_adopt_descriptor_owner()
 		var started: GSResult = await change_map(config.initial_map, true)
 		GSLog.result(CHANNEL, "loading the first map", started)
+		if not started.ok:
+			first_map_failed.emit(config.initial_map, started.error.message)
 
 
 ## The timer's configuration for this game; static so a suite can read it without a world.

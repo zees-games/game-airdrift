@@ -232,14 +232,10 @@ func _test_drops() -> void:
 	_finished += 1
 
 
-## A copy named like its folder: gs-map lists `<name>.json` beside `<name>.bin`, but reads the file the manifest's `bin.file` names, so the manifest of the renamed pair names the renamed .bin.
+## A copy named like its folder: a plain rename of the pair, the manifest still naming fixture.bin (gs-map API 48 falls back to <name>.bin).
 func _copy_renamed_json() -> void:
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE_DIR.path_join("fixture.json")))
-	doc["bin"]["file"] = "zz_local_maps_suite.bin"
-	var out := FileAccess.open(USER_FOLDER.path_join("zz_local_maps_suite.json"), FileAccess.WRITE)
-	out.store_string(JSON.stringify(doc))
-	out.close()
-	DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture.bin"), USER_FOLDER.path_join("zz_local_maps_suite.bin"))
+	for ext in ["json", "bin"]:
+		DirAccess.copy_absolute(FIXTURE_DIR.path_join("fixture." + ext), USER_FOLDER.path_join("zz_local_maps_suite." + ext))
 
 
 func _global(path: String) -> PackedStringArray:

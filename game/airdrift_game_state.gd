@@ -34,6 +34,9 @@ const GHOST_SESSION := 900000001
 
 signal map_ready(map: GSMapDef)
 
+## The game's own first map did not load (not found, not downloadable): the client says so on screen.
+signal first_map_failed(map_id: StringName, reason: String)
+
 signal run_filed(player_id: StringName, run: GSTimerRun, rank: int, reason: String)
 
 ## Where a player stands on the board they are on: [code]{pb, wr, rank, total}[/code],

@@ -35,6 +35,7 @@ func _ready() -> void:
 	if _offline:
 		_offer_solo_maps()
 	game.covered = _covered
+	game.first_map_failed.connect(_on_first_map_failed)
 	add_child(game)
 	if _offline:
 		_offer_collection()
@@ -66,7 +67,6 @@ func _ready() -> void:
 
 	_build_ragdolls()
 	_build_killcam()
-
 	_build_zone_tools()
 
 	if _offline:

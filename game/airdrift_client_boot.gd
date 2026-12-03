@@ -620,6 +620,13 @@ func _on_hello(player_id: int) -> void:
 ## gs-map keeps a refusal silent on purpose. The client is the one end that knows, so it
 ## is the one that acts, with the reason on the way out rather than a connection that
 ## simply goes strange.
+func _on_first_map_failed(map_id: StringName, reason: String) -> void:
+	GSLog.error("g2g.client", "the first map could not be loaded", {"map": String(map_id), "why": reason})
+	if gate != null:
+		gate.release(&"map")
+	AirdriftMapErrorCover.show_on(self, map_id, reason)
+
+
 func _on_map_refused(map_id: StringName, reason: String) -> void:
 	var text := "Cannot follow the server to %s: %s" % [String(map_id), reason]
 	if hud != null:
