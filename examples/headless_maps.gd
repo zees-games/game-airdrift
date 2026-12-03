@@ -26,17 +26,17 @@ const BhopStages := preload("res://maps/bhop_g2g_stages.gd")
 ## Checks that do not depend on how many maps are on disk. `_test_zones_have_floor`
 ## adds one per hand-written map and `_test_maps_are_surveyed` six, which is a number
 ## this file deliberately does not write down -- see [method _test_zones_have_floor].
-const EXPECTED_FIXED_CHECKS := 42
+const EXPECTED_FIXED_CHECKS := 46
 
 ## Checks each hand-written map adds: one for its zones' floor, one for the collision audit, six for its survey.
 const CHECKS_PER_MAP := 8
 
-const CHECKS := 66
+const CHECKS := 70
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so. The CHECKS
 ## total above is the other half — see docs/testing.md.
-const SECTIONS := 9
+const SECTIONS := 10
 
 ## Hand-written maps whose survey finds a tilted slab a player can STAND on, and how
 ## many. Asserted both ways, like `headless_imported`'s `ARRIVES_IN_PIT`: a map not
@@ -82,6 +82,7 @@ func _run() -> void:
 	_test_derivations()
 	await _test_rescan()
 	await _test_boot_race()
+	await _test_first_map_fallback()
 	_test_rotation_file()
 	await _test_client_config()
 	await _test_zones_have_floor()
@@ -329,6 +330,34 @@ func _test_boot_race() -> void:
 	var now := "" if slow.maps == null or slow.maps.current == null else String(slow.maps.current.id)
 	_check(now == "surf_g2g_intro", "and the late boot fetch does not switch it back", now)
 	slow.queue_free()
+	_done()
+
+
+## A first map that is not in the build (a native export holds no imported maps and, offline, no cloud client)
+## starts a built-in map and says so, instead of an empty world.
+func _test_first_map_fallback() -> void:
+	_section("first map fallback")
+	var config := AirdriftConfig.new()
+	config.records_directory = ""
+	config.map_seconds = 0.0
+	config.initial_map = &"zz_not_in_this_build"
+	var fell: Array = []
+	var failed: Array = []
+	var lost := AirdriftGame.new()
+	lost.config = config
+	lost.first_map_fell_back.connect(func(wanted: StringName, used: StringName, _why: String) -> void: fell.append([wanted, used]))
+	lost.first_map_failed.connect(func(id: StringName, _why: String) -> void: failed.append(id))
+	add_child(lost)
+	for _i in range(240):
+		await get_tree().process_frame
+		if lost.maps != null and lost.maps.current != null:
+			break
+	var now := "" if lost.maps == null or lost.maps.current == null else String(lost.maps.current.id)
+	_check(now == String(AirdriftMapCatalogue.fallback_id()) and now != "", "a missing first map starts the built-in one", now)
+	_check(fell.size() == 1 and fell[0][0] == &"zz_not_in_this_build", "and the fall back is announced with the map asked for")
+	_check(failed.is_empty(), "and it is not reported as a failure")
+	_check(String(AirdriftMapCatalogue.fallback_id()) == "bhop_g2g_intro", "the fall back is the first built-in id in text order")
+	lost.queue_free()
 	_done()
 
 

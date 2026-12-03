@@ -76,7 +76,25 @@ func _ready() -> void:
 		var started: GSResult = await change_map(config.initial_map, true)
 		GSLog.result(CHANNEL, "loading the first map", started)
 		if not started.ok:
+			started = await _first_map_fallback(config.initial_map, started)
+		if not started.ok:
 			first_map_failed.emit(config.initial_map, started.error.message)
+
+
+## The first map is not in this build and could not be fetched (a native export carries no imported maps, and
+## offline there is no cloud client): play a map the build ships rather than an empty world. Fails with the
+## original result when there is none, so the caller still says why.
+func _first_map_fallback(wanted: StringName, failed: GSResult) -> GSResult:
+	var id := AirdriftMapCatalogue.fallback_id()
+	if id == &"" or id == wanted:
+		return failed
+	GSLog.warn(CHANNEL, "the first map is unavailable, starting a built-in one: %s -> %s (%s)" % [  # perf-lint: allow string_build (once)
+		wanted, id, failed.error.message])
+	var changed: GSResult = await change_map(id, true)
+	if not changed.ok:
+		return failed
+	first_map_fell_back.emit(wanted, id, failed.error.message)
+	return changed
 
 
 ## The timer's configuration for this game; static so a suite can read it without a world.

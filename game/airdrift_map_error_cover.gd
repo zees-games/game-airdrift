@@ -1,10 +1,20 @@
 class_name AirdriftMapErrorCover
 extends CanvasLayer
 ## What a client shows when its first map could not be loaded: a full-screen, persistent message,
-## never the empty grey world the player used to be left with (a native export with no map pack and no
-## way to download one). It stays up; the player quits or fixes the pack and restarts.
+## never an empty grey world (a native export with no map pack and no way to download one). It stays up; the player quits or fixes the pack and restarts.
 
 const LAYER := 128
+
+
+## Connects [param game]'s first-map signals: a failure goes to [param on_failed] (the client's cover and gate),
+## a replacement by a shipped map becomes a notice on the client's HUD saying which map and why.
+static func wire(game: Node, client: Node, on_failed: Callable) -> void:
+	game.first_map_failed.connect(on_failed)
+	game.first_map_fell_back.connect(func(wanted: StringName, used: StringName, reason: String) -> void:
+		var text := "Could not load %s (%s); playing %s." % [String(wanted), reason, String(used)]  # perf-lint: allow string_build (once)
+		GSLog.warn("g2g.client", text)
+		if client.hud != null:
+			client.hud.notice(text))
 
 
 ## Builds the cover and adds it under [param parent]. [param reason] is the failure's message.

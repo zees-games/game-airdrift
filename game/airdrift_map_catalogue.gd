@@ -290,6 +290,14 @@ static func is_mesh_manifest(path: String) -> bool:
 	return FileAccess.get_file_as_string(path).contains(MESH_FORMAT)
 
 
+## The map a build with no pack falls back to when its first map is missing: the first built-in id in text order
+## (see the scan-order rule), or empty when the build ships none.
+static func fallback_id() -> StringName:
+	var ids := _scene_ids(BUILT_IN_DIR)
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return ids[0] if not ids.is_empty() else &""
+
+
 static func _built_in() -> Array[GSMapDef]:
 	var out: Array[GSMapDef] = []
 	for id in _scene_ids(BUILT_IN_DIR):
