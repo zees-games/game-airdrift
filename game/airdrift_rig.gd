@@ -119,9 +119,10 @@ func dress(
 	return built
 
 
-## Degrees a second a leg bone may turn on screen. gs-player-char 74 narrowed its default to 700 for Fatal Contact's knee pops; a runner's pinned foot
-## slides at that rate (headless_figure foot_slide 1.7 m/s at 4.8 m/s), and this game's pop limit (135) is met at 1300.
-const LEG_TURN_RATE := 1300.0
+## Degrees a second a leg bone may turn on screen; 0 switches the limit off. gs-player-char 74 narrowed its default to 700 for Fatal Contact's knee pops, and
+## a runner's pinned foot slides at any finite rate tried against the current addons (headless_figure foot_slide 1.7 m/s at 700, 0.9 at 1300, 4.8 m/s run).
+## The clip is the figure's own pose here and the pop limit (135) holds unlimited, so the limit is off.
+const LEG_TURN_RATE := 0.0
 
 
 ## How far under the person's full height a hat sits (the hair is the top).
