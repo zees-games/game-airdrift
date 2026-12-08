@@ -109,6 +109,7 @@ func dress(
 	person.name = "Person"
 	add_child(person)
 	var height := AirdriftMovement.player_height()
+	person.limb_turn_rate = LEG_TURN_RATE
 	person.build(AirdriftAvatars.look_of(p_avatar, StringName(str(get_meta(&"player_key", "")))), height)
 	# The people's heads are big: the crown is a few centimetres under the full height.
 	hat_mount.position = Vector3(0.0, height - HAT_DROP, 0.0)
@@ -116,6 +117,11 @@ func dress(
 	_apply_visibility()
 
 	return built
+
+
+## Degrees a second a leg bone may turn on screen. gs-player-char 74 narrowed its default to 700 for Fatal Contact's knee pops; a runner's pinned foot
+## slides at that rate (headless_figure foot_slide 1.7 m/s at 4.8 m/s), and this game's pop limit (135) is met at 1300.
+const LEG_TURN_RATE := 1300.0
 
 
 ## How far under the person's full height a hat sits (the hair is the top).

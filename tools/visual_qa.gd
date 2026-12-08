@@ -5,6 +5,7 @@ extends GSGameVisualQaCapture
 ## Third person and hitscan, so no weapon items. Views and frame saving: gs-game's GSGameVisualQaViews and GSGameVisualQaCapture.
 
 const AirdriftAvatars := preload("../game/airdrift_avatars.gd")
+const AirdriftRig := preload("../game/airdrift_rig.gd")
 
 const BODY_HEIGHT := 1.8
 const CLIPS: PackedStringArray = ["idle", "walk", "run", "crouch", "jump"]
@@ -57,6 +58,7 @@ func _stage(item: String, _clip: String) -> GSResult:
 	_figure.name = "Figure"
 	_holder.add_child(_figure)
 	_figure.global_position = Vector3.ZERO
+	_figure.limb_turn_rate = AirdriftRig.LEG_TURN_RATE
 	_figure.build(AirdriftAvatars.look_of(avatar, StringName(item)), BODY_HEIGHT)
 	return GSResult.success(item)
 

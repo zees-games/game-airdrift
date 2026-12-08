@@ -3,14 +3,8 @@ extends Node
 const ReplayFollow := preload("replay_follow.gd")
 
 ## A real client rides a map's recorded run on a real server, so a record is filed the way a person's is.
-##
-##     godot --headless --fixed-fps 128 --path . tools/ride_online.tscn -- tmcdev.net:6106 bhop_grove
-##     ... -- HOST:PORT MAP [NAME] [SECONDS]
-##
-## The client is the shipped one (res://game/g2g.tscn) joined over the wire; only its input is replaced: the
-## player's sampler hands the movement the command [ReplayFollow] works out from where the player is, as
-## follow_replay does offline. The server decides the time. Prints the admission time (connect to seated)
-## and the ride's progress, then exits. The map must already be on the server.
+## Run: godot --headless --fixed-fps 128 --path . tools/ride_online.tscn -- HOST:PORT MAP [NAME] [SECONDS]
+## Only the shipped client's input is replaced (ReplayFollow); the server decides the time. The map must already be on it.
 
 class Driver extends GSFpsSampler:
 	var follow: Object = null

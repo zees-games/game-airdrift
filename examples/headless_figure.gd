@@ -5,6 +5,7 @@ extends GSGameCheckSuite
 ## Run: godot --headless --path . res://examples/headless_figure.tscn
 
 const AirdriftConfig := preload("../game/airdrift_config.gd")
+const AirdriftRig := preload("../game/airdrift_rig.gd")
 const AirdriftMovement := preload("../game/airdrift_movement.gd")
 const AirdriftUnits := preload("../game/airdrift_units.gd")
 const THRESHOLDS := "res://tools/filmstrip_thresholds.json"
@@ -44,6 +45,7 @@ func _section(title: String) -> void:
 func _pace(pace: float, clip: String, fps: float) -> void:
 	var figure := GSHumanoidFigure.new()
 	add_child(figure)
+	figure.limb_turn_rate = AirdriftRig.LEG_TURN_RATE
 	figure.build(GSHumanoidLook.stock(9), AirdriftMovement.player_height())
 	var metrics := GSClipMetrics.new()
 	var dt := 1.0 / fps
