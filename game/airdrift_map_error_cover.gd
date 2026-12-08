@@ -1,5 +1,5 @@
-class_name AirdriftMapErrorCover
 extends CanvasLayer
+## No class_name: a mounted pack cannot resolve one; callers preload this file by path.
 ## What a client shows when its first map could not be loaded: a full-screen, persistent message,
 ## never an empty grey world (a native export with no map pack and no way to download one). It stays up; the player quits or fixes the pack and restarts.
 
@@ -18,8 +18,8 @@ static func wire(game: Node, client: Node, on_failed: Callable) -> void:
 
 
 ## Builds the cover and adds it under [param parent]. [param reason] is the failure's message.
-static func show_on(parent: Node, map_id: StringName, reason: String) -> AirdriftMapErrorCover:
-	var cover := AirdriftMapErrorCover.new()
+static func show_on(parent: Node, map_id: StringName, reason: String) -> CanvasLayer:
+	var cover := CanvasLayer.new()  # no instance state, so a plain layer is enough (a pack script cannot name its own class)
 	cover.name = "MapErrorCover"
 	cover.layer = LAYER
 	var back := ColorRect.new()
