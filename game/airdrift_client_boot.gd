@@ -1,5 +1,7 @@
 extends "airdrift_client_base.gd"
 
+const AirdriftMapErrorCover := preload("airdrift_map_error_cover.gd")
+
 ## The figure an avatar action plays on: that peer's player, or the local one offline.
 func _avatar_figure(peer_id: int) -> Object:
 	var who: AirdriftPlayer = null
