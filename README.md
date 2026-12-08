@@ -341,3 +341,16 @@ Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney textures are CC0, which is public domain.
+
+## Status: work in progress
+
+Airdrift is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 56k lines of GDScript, built on roughly 60 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Works today | Not ready yet |
+| --- | --- |
+| Surf and bunny-hop movement with a run timer | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Maps from the airdrift-maps and fc-surf-dm-maps packs | The classic surf and bunny-hop maps are marked WIP in the README itself |
+| Local online play and a dedicated server (`./game.sh online`, `./game.sh server`) | Map packs are converted progressively, so some maps are still rough |
+| A full headless test suite (`./game.sh test`) |  |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-airdrift/issues).
