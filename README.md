@@ -33,6 +33,48 @@ Real gameplay captured on a GPU. Click an image for full size.
 </tr>
 </table>
 
+## Download / Getting started
+
+The easiest path will be the bundled build on the [Releases page](https://github.com/zees-games/game-airdrift/releases). A bundled build is coming with the next release; until the Releases page lists one, use the developer path below.
+
+1. Install [Godot 4.7](https://godotengine.org/download).
+2. Download the release zip from the Releases page and unzip it.
+3. Open the project in Godot and press play.
+
+### For developers: GameSpice bootstrap
+
+You need [Godot 4.7](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons in:
+
+```bash
+git clone https://github.com/gamespice-platform/bootstrap.git
+cd gs-bootstrap
+./bootstrap.sh
+cd projects/game-airdrift
+./game.sh
+```
+
+On Windows, run `bootstrap.ps1` and open the project in Godot.
+
+| Command | What it does |
+| --- | --- |
+| `./game.sh` | Play offline, in a window |
+| `./game.sh online` | Start a local server and the browser client, and print the link |
+| `./game.sh online down` | Stop them |
+| `./game.sh server` | Start a local dedicated server only |
+| `./game.sh test` | Check every script and run every test suite |
+| `./game.sh help` | All options |
+
+`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this project. Run its `./setup.sh` once first.
+
+## What works today
+
+| Feature | State |
+| --- | --- |
+| Surf and bunny-hop movement with a run timer | works |
+| Maps from airdrift-maps and fc-surf-dm-maps | partial |
+| Local online play and dedicated server | works |
+| Headless test suite (`./game.sh test`) | works |
+
 ## How it plays
 
 Each map has a start zone and an end zone. Leaving the start zone starts your timer; reaching the end stops it. Your best time on each map, track and style is a record, and the fastest on the server is the world record. Some maps have stages and bonus tracks.
@@ -85,31 +127,6 @@ Every key can be rebound under **Esc, Controls**; bindings are saved on your dev
 | `!spec`, `!spec <name>`, `!spec free`, `!spec off` | Watch whoever is furthest into a run, a named player, a free camera, or stop |
 
 While you watch somebody, the list of others watching them is on the right. A server turns that off with `sv_spec_list 0`; you can hide it under **Esc, HUD & theme**.
-
-## Getting started
-
-You need [Godot 4.7](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons in:
-
-```bash
-git clone https://github.com/gamespice-platform/bootstrap.git
-cd gs-bootstrap
-./bootstrap.sh
-cd projects/game-airdrift
-./game.sh
-```
-
-On Windows, run `bootstrap.ps1` and open the project in Godot.
-
-| Command | What it does |
-| --- | --- |
-| `./game.sh` | Play offline, in a window |
-| `./game.sh online` | Start a local server and the browser client, and print the link |
-| `./game.sh online down` | Stop them |
-| `./game.sh server` | Start a local dedicated server only |
-| `./game.sh test` | Check every script and run every test suite |
-| `./game.sh help` | All options |
-
-`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this project. Run its `./setup.sh` once first.
 
 ## Running a server
 
@@ -323,6 +340,18 @@ Every game below runs on the same GameSpice addons as this one, which makes them
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Status
+
+Airdrift is still a big work in progress and in active development. A lot of it works (see above), but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 56k lines of GDScript, built on roughly 60 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Not ready yet |
+| --- |
+| Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| The classic surf and bunny-hop maps are marked WIP in the README itself |
+| Map packs are converted progressively, so some maps are still rough |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-airdrift/issues).
+
 ## Credits
 
 | Asset | Author / source | License | Where |
@@ -341,16 +370,3 @@ Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney textures are CC0, which is public domain.
-
-## Status: work in progress
-
-Airdrift is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 56k lines of GDScript, built on roughly 60 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
-
-| Works today | Not ready yet |
-| --- | --- |
-| Surf and bunny-hop movement with a run timer | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
-| Maps from the airdrift-maps and fc-surf-dm-maps packs | The classic surf and bunny-hop maps are marked WIP in the README itself |
-| Local online play and a dedicated server (`./game.sh online`, `./game.sh server`) | Map packs are converted progressively, so some maps are still rough |
-| A full headless test suite (`./game.sh test`) |  |
-
-Report problems on the [issue tracker](https://github.com/zees-games/game-airdrift/issues).
