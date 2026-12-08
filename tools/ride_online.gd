@@ -12,14 +12,14 @@ const ReplayFollow := preload("replay_follow.gd")
 ## follow_replay does offline. The server decides the time. Prints the admission time (connect to seated)
 ## and the ride's progress, then exits. The map must already be on the server.
 
-class Driver extends DotFpsSampler:
+class Driver extends GSFpsSampler:
 	var follow: Object = null
 	var player: Object = null
 
-	func sample(delta: float = 0.0) -> DotFpsCommand:
+	func sample(delta: float = 0.0) -> GSFpsCommand:
 		if follow == null or player == null:
-			return DotFpsCommand.new()
-		var c: DotFpsCommand = follow.command(player.controller.state, player.controller.tunables, delta)
+			return GSFpsCommand.new()
+		var c: GSFpsCommand = follow.command(player.controller.state, player.controller.tunables, delta)
 		follow.last_seen = player.controller.state.position
 		return c
 
@@ -27,7 +27,7 @@ class Driver extends DotFpsSampler:
 func _ready() -> void:
 	# The server routes RPCs by node path relative to its own root ("Server"); scope this tree the same way (see tmc_host.gd).
 	get_tree().set_multiplayer(MultiplayerAPI.create_default_interface(), get_path())
-	DotLog.set_level(DotLog.Level.WARN)
+	GSLog.set_level(GSLog.Level.WARN)
 	_run.call_deferred()
 
 
@@ -43,7 +43,7 @@ func _run() -> void:
 		print("[ride] %s: %s" % [id, why[0]])
 		get_tree().quit(1)
 		return
-	var link := DotClientLink.new()
+	var link := GSClientLink.new()
 	link.name = "Server"
 	link.player_name = who
 	link.transport_preference = "udp"
@@ -62,7 +62,7 @@ func _run() -> void:
 	client.set("mouse_capture_override", true)
 	add_child(client)
 	var settings: Object = client.get("presentation").get("settings")
-	settings.set("local_store", DotSettingsStoreMemory.new())
+	settings.set("local_store", GSSettingsStoreMemory.new())
 	settings.call("load_now")
 	while client.get("player") == null and Time.get_ticks_msec() - began < 120000:
 		await get_tree().create_timer(0.05).timeout
@@ -79,7 +79,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while (Time.get_ticks_msec() - t0) / 1000.0 < seconds:
 		await get_tree().create_timer(2.0).timeout
-		var s: DotFpsState = player.controller.state
+		var s: GSFpsState = player.controller.state
 		var el := (Time.get_ticks_msec() - t0) / 1000.0
 		print("[ride] t %.0f s frame %d/%d at %s speed %.0f left=%s" % [el, driver.follow.index, driver.follow.last, str(s.position.snapped(Vector3.ONE)), Vector2(s.velocity.x, s.velocity.z).length(), str(driver.follow.left_at)])
 		if driver.follow.index >= driver.follow.last - 2:
