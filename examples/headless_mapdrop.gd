@@ -8,7 +8,7 @@ const AirdriftClient := preload("../game/airdrift_client.gd")
 const AirdriftConfig := preload("../game/airdrift_config.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 const AirdriftMapCatalogue := preload("../game/airdrift_map_catalogue.gd")
-const AirdriftMapDrop := preload("../game/airdrift_map_drop.gd")
+const NEEDS_LEVEL := 52
 
 const FIXTURE_DIR := "res://examples/local_maps"
 ## Built outside the maps roots, then dropped.
@@ -22,6 +22,7 @@ const DROPPED := "user://maps/zz_mapdrop_drop"
 const SECTIONS := 3
 
 var _game: AirdriftGame = null
+var _client: AirdriftClient = null
 
 
 func _ready() -> void:
@@ -30,8 +31,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	if GSAddonApi.build_level("gs_map") < AirdriftMapDrop.NEEDS_LEVEL:
-		print("-- skipped: gs-map API %d < %d (no GSMapDropIntake)" % [GSAddonApi.build_level("gs_map"), AirdriftMapDrop.NEEDS_LEVEL])
+	if GSAddonApi.build_level("gs_map") < NEEDS_LEVEL:
+		print("-- skipped: gs-map API %d < %d (no GSMapDropIntake)" % [GSAddonApi.build_level("gs_map"), NEEDS_LEVEL])
 		_report_sections(0, 0, 0)
 		return
 	var entered := 0
@@ -47,6 +48,9 @@ func _run() -> void:
 		entered += 1
 		_test_cmdline()
 		finished += 1
+	if _client != null:
+		_client.game = null
+		_client.free()
 	if _game != null:
 		_game.queue_free()
 		await get_tree().process_frame
@@ -59,10 +63,9 @@ func _test_args() -> void:
 	print("-- the command line: config options are not drops, --map-path and bare paths are")
 	var folder := ProjectSettings.globalize_path(SOURCE.path_join("args"))
 	DirAccess.make_dir_recursive_absolute(folder)
-	var intake := AirdriftMapDrop.make()
-	if not _check(intake != null, "gs-map 30 makes the shared intake"):
-		return
-	_check(not bool(intake.get(&"watch_window")), "it leaves the window to the client (one HUD line for every drop)")
+	var intake := GSMapDropIntake.new()
+	intake.add_converted_maps()
+	AirdriftClient.install_intake_options(intake)
 	var kept: PackedStringArray = intake.call(&"strip_config_args", PackedStringArray(["--airdrift-records_directory", folder, "--gs_net.port", folder,
 		"--airdrift-auto_bhop", folder, "--g2g-no_such_key", folder, "--g2g-map_seconds=5", "--headless"]), intake.get(&"config_prefixes"), intake.get(&"option_takes_value"))
 	_check(kept == PackedStringArray([folder, folder, "--headless"]),
@@ -95,9 +98,10 @@ func _start_game() -> bool:
 			break
 	if not _check(_game.maps != null and _game.maps.current != null, "a solo game is up on a local map"):
 		return false
-	_game.map_drop = AirdriftMapDrop.make()
-	_game.add_child(_game.map_drop)
-	return _check(_game.map_drop != null, "with the intake every drop goes through")
+	_client = AirdriftClient.new()
+	_client.game = _game
+	_client._install_map_import()
+	return _check(_game.map_drop != null and _client.map_import != null, "with the shared import every drop goes through")
 
 
 func _test_window() -> void:
@@ -135,24 +139,21 @@ func _test_window() -> void:
 
 func _test_cmdline() -> void:
 	print("-- dropped on the executable / --map-path: added and said like a window drop")
-	var client := AirdriftClient.new()
-	client.game = _game
+	var client := _client
 	var id := StringName(MAP + GSMapLocalMaps.ID_SUFFIX)
 	var folder := SOURCE.path_join("exe").path_join(MAP)
 	_pack_as(folder, MAP)
-	var said := client._take_cmdline_drops(PackedStringArray(["--headless", "--map-path=" + ProjectSettings.globalize_path(folder)]))
+	var said := client._attach_cmdline_drops(PackedStringArray(["--headless", "--map-path=" + ProjectSettings.globalize_path(folder)]))
 	_check(said.begins_with("Added ") and said.contains(GSMapLocalMaps.TAG), "a --map-path map is added and said", said)
 	_check(_game.maps.catalogue.has(id), "M lists it")
 	_check(str((_game.map_drop.get(&"last_result") as Dictionary).get("source", "")) == "command line",
 		"the intake knows it came from the command line")
 	_wipe(DROPPED)
 	var _change := _game.rescan_maps()
-	said = client._take_cmdline_drops(PackedStringArray(["--headless", "res://examples/headless_mapdrop.tscn"]))
+	said = client._attach_cmdline_drops(PackedStringArray(["--headless", "res://examples/headless_mapdrop.tscn"]))
 	_check(said == "", "a start with no path adds nothing", said)
-	said = client._take_cmdline_drops(PackedStringArray([ProjectSettings.globalize_path(SOURCE.path_join("notes.txt"))]))
+	said = client._attach_cmdline_drops(PackedStringArray([ProjectSettings.globalize_path(SOURCE.path_join("notes.txt"))]))
 	_check(said.contains("not a map this game can load"), "a file dropped on the executable that is no map is refused", said)
-	client.game = null
-	client.free()
 
 
 func _pack_as(dir: String, map_name: String) -> void:

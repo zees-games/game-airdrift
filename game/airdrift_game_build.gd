@@ -3,7 +3,7 @@ extends "airdrift_game_state.gd"
 ## `sv_falldamage*` (gs-combat), explicitly off: a run is made of long drops and a landing must
 ## never cost the run or a life. No GSFallDamage is built, so only an edit here turns it on.
 var fall_rules: GSFallDamageRules = make_fall_rules()
-## Solo: gs-map's GSMapDropIntake (AirdriftMapDrop, API 26) every drop goes through, set by the client. Null on a server
+## Solo: gs-map's GSMapDropIntake (from [GSMapImport]) every drop goes through, set by the client. Null on a server
 ## and on older gs-map, where [method add_dropped_maps] copies through [method AirdriftMapCatalogue.accept_dropped].
 var map_drop: Node = null
 
@@ -210,21 +210,26 @@ func rescan_maps() -> Dictionary:
 
 
 ## Offline: copies the dropped [param paths] into `user://maps` and rescans, so each map joins M as "<title> (local)" at
-## once. With [member map_drop] (gs-map's GSMapDropIntake, API 26) set, every path goes through it, [param source] says
+## once. With [member map_drop] (gs-map's GSMapDropIntake) set, every path goes through it, [param source] says
 ## where it came from ("window", "command line") and a path holding no map is refused with what the game takes;
 ## otherwise [method AirdriftMapCatalogue.accept_dropped]. Returns the line to show: the maps added, and each path that is not
 ## a map with its reason. A server never lists local maps, so a drop there adds nothing to its rotation.
 func add_dropped_maps(paths: PackedStringArray, source := "window") -> String:
 	var result: Dictionary = map_drop.call(&"handle", paths, source) if map_drop != null else AirdriftMapCatalogue.accept_dropped(paths)
+	return on_maps_imported(result)
+
+
+## Rescans after an import and returns the line to show for the intake's [param result].
+func on_maps_imported(result: Variant) -> String:
 	var titles := PackedStringArray()
-	if not (result.get("added", []) as Array).is_empty():
+	if not ((result as Dictionary).get("added", []) as Array).is_empty():
 		var _change := rescan_maps()
-	for entry: Dictionary in result.get("added", []):
+	for entry: Dictionary in (result as Dictionary).get("added", []):
 		var id := StringName(str(entry["id"]))
 		if maps != null and maps.catalogue != null and maps.catalogue.has(id):
 			titles.append(maps.catalogue.get_map(id).label())
 	# gs-map has already logged each one.
-	var errors: PackedStringArray = result.get("errors", PackedStringArray())
+	var errors: PackedStringArray = (result as Dictionary).get("errors", PackedStringArray())
 	var lines := PackedStringArray()
 	if not titles.is_empty():
 		lines.append("Added %s. Press M to play it." % ", ".join(titles))

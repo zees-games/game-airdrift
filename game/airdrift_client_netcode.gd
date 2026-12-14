@@ -591,6 +591,8 @@ func _build_overlays() -> void:
 	add_child(menu)
 	var _set := menu.setup()
 	AirdriftMenuPages.install(menu, self)
+	if map_import != null:
+		var _row := GSMapImport.add_menu_row(menu, map_import)
 	_follow_hud()
 	# The console after the menu, so GSConsoleKit registers it as one of the menu's
 	# overlays: opening it then stops the runner through `overlays_changed` below.

@@ -10,7 +10,6 @@ const AirdriftConfig := preload("airdrift_config.gd")
 const AirdriftFlashlight := preload("airdrift_flashlight.gd")
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
-const AirdriftMapDrop := preload("airdrift_map_drop.gd")
 const AirdriftZoneEditor := preload("airdrift_zone_editor.gd")
 const AirdriftMapEdit := preload("airdrift_map_edit.gd")
 const AirdriftZoneOutlines := preload("airdrift_zone_outlines.gd")
@@ -77,6 +76,9 @@ var flashlight: AirdriftFlashlight = null
 ## Every menu this client draws (Escape, H, the map list, "Move HUD elements", the scoreboard), all gs-menu's,
 ## above the HUD and chat and below the console, which an operator must always reach. Pages: [AirdriftMenuPages].
 var menu: GSMenu = null
+## The shared map import (solo only): window and command-line drops, and the menu's "Import a map" row.
+var map_import: GSMapImport = null
+var _last_drop_text := ""
 
 ## Every zone drawn as a glowing box. See [AirdriftZoneOutlines].
 var zone_outlines: AirdriftZoneOutlines = null
@@ -254,33 +256,54 @@ func _offer_solo_maps() -> void:
 	game.offered_maps = offered
 
 
-## Solo only: a map folder or `.zip` dropped on the window or executable, or named by `--map-path=`, is copied into
-## `user://maps` and offered in M as "<title> (local)" ([method AirdriftGame.add_dropped_maps]); the HUD says what was added.
-## Needs gs-map 24 ([method AirdriftMapCatalogue.can_drop]), 26 for the intake and executable drop. Never online.
+## Solo only: a converted map folder or `.zip` dragged onto the window, dropped on the executable, named by `--map-path=` or
+## chosen with the menu's "Import a map" row is copied into `user://maps` and offered in M as "<title> (local)"
+## ([method AirdriftGame.on_maps_imported]); the HUD says what was added, or why a path is not a map. gs-map's [GSMapImport]
+## does the intake. Never online: a local map exists on this machine alone.
 func _watch_map_drops() -> void:
-	if not _offline or not is_inside_tree() or not AirdriftMapCatalogue.can_drop():
+	if not _offline or not is_inside_tree() or not AirdriftMapCatalogue.can_drop() or game == null:
 		return
-	if game != null and game.map_drop == null and GSAddonApi.build_level("gs_map") >= AirdriftMapDrop.NEEDS_LEVEL:
-		game.map_drop = AirdriftMapDrop.make()
-		if game.map_drop != null:
-			add_child(game.map_drop)
-	get_window().files_dropped.connect(func(files: PackedStringArray) -> void:
-		_say_drop(game.add_dropped_maps(files) if game != null else ""))
-	if game != null and game.map_drop != null:
-		_take_cmdline_drops.call_deferred(AirdriftMapDrop.cmdline())
+	_install_map_import()
+	_attach_cmdline_drops.call_deferred(PackedStringArray(OS.get_cmdline_args() + OS.get_cmdline_user_args()))
+
+
+## The shared map import (drop intake, picker), with this game's config options kept out of the dropped paths.
+func _install_map_import() -> void:
+	if map_import != null or game == null:
+		return
+	map_import = GSMapImport.install(self)
+	map_import.show_status = false
+	install_intake_options(map_import.intake)
+	game.map_drop = map_import.intake
+	map_import.imported.connect(_on_map_imported)
+	if menu != null:
+		var _row := GSMapImport.add_menu_row(menu, map_import)
+
+
+## Keeps this game's config options (`--airdrift-<key> <value>`, the old `--g2g-` prefix, `--config <file>`) out of the paths.
+static func install_intake_options(intake: GSMapDropIntake) -> void:
+	var config := AirdriftConfig.new()
+	intake.value_flags.append("--config")
+	intake.config_prefixes = PackedStringArray(["--airdrift-", "--g2g-"])
+	intake.option_takes_value = func(_prefix: String, stem: String) -> bool: return bool(intake.config_takes_value(config, stem))
+
+
+func _on_map_imported(result: Variant) -> void:
+	_last_drop_text = game.on_maps_imported(result) if game != null else ""
+	_say_drop(_last_drop_text)
 
 
 ## The maps dropped on the executable or named by `--map-path=` in [param args], added as a window drop is; returns the
 ## line said ("" when [param args] name no path).
-func _take_cmdline_drops(args: PackedStringArray) -> String:
+func _attach_cmdline_drops(args: PackedStringArray) -> String:
 	if game == null or game.map_drop == null:
 		return ""
 	var paths: PackedStringArray = game.map_drop.call(&"paths_in", args)
 	if paths.is_empty():
 		return ""
-	var text: String = game.add_dropped_maps(paths, "command line")
-	_say_drop(text)
-	return text
+	_last_drop_text = ""
+	var _result: Variant = game.map_drop.call(&"handle", paths, "command line")
+	return _last_drop_text
 
 
 func _say_drop(text: String) -> void:
