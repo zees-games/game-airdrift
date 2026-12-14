@@ -25,6 +25,7 @@ static func install(menu: GSMenu, client: Node) -> void:
 	# --- General: what the HUD shows, and chat ---------------------------------------
 	var general := menu.page(&"general")
 	general.blurb = "What the HUD shows, and chat."
+	GSMenuStock.add_suggested_maps_row(general)
 	var fps_row := general.take_row(&"show_fps")
 	var _comfort := general.remove_section(&"comfort")
 	var _interface := general.remove_section(&"interface")

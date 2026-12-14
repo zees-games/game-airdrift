@@ -611,7 +611,7 @@ func _build_overlays() -> void:
 	# (gs-vote's map menu, wired in [AirdriftModule]). By name, so a client shell older than the
 	# map menu still runs the game without it.
 	if menu.has_method(&"use_maps"):
-		var maps: Variant = menu.call(&"use_maps", func() -> Array: return AirdriftGame.menu_rows(game.map_rows()) if game != null else [],
+		var maps: Variant = menu.call(&"use_maps", func() -> Array: return AirdriftGame.menu_rows(game.map_rows(), GSMapSuggested.shown(presentation.settings if presentation != null else null)) if game != null else [],
 			change_from_menu)
 		if maps is Object:
 			(maps as Object).set(&"title", "Change map")

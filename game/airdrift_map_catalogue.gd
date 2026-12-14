@@ -412,7 +412,8 @@ static func at_directory(id: StringName, dir: String) -> GSMapDef:
 		})
 		return null
 
-	return _define(id, IMPORTED_SCENE, manifest, IMPORTED_AUTHOR)
+	# A mounted pack is a course the CDN publishes: one of the game's suggestions (GSMapSuggested).
+	return GSMapSuggested.mark(_define(id, IMPORTED_SCENE, manifest, IMPORTED_AUTHOR))
 
 
 static func _define(

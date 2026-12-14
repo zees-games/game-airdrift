@@ -49,6 +49,8 @@ static func schema() -> GSSettingsSchema:
 	_schema_audio(s)
 
 	# Everything else a game has: volumes, the window, the frame rate, the mouse, the theme.
+	# "Show suggested maps in map chooser" (gs-map's GSMapSuggested reads it): the CDN's published courses are the suggestions.
+	GSMenuStock.declare_suggested_maps(s)
 	return GSMenuStock.declare(s)
 
 

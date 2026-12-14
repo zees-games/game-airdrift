@@ -16,7 +16,7 @@ extends "headless_client_solo.gd"
 ##
 ## Exits non-zero on any failure.
 
-const CHECKS := 108
+const CHECKS := 112
 const SECTIONS := 19
 
 

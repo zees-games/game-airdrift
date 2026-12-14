@@ -86,6 +86,16 @@ func _test_solo_in_the_shell() -> void:
 		if "downloads when chosen" in (row["tags"] as Array):
 			tagged += 1
 	_check(tagged == offered.size(), "the menu says an unfetched course downloads when chosen")
+	# "Show suggested maps in map chooser": the CDN's courses are the suggestions, the player's own maps stay.
+	var kept := AirdriftGame.menu_rows(rows, false)
+	_check(shown.size() - kept.size() == offered.size(), "with Show suggested maps off the unfetched courses leave M",
+		"%d -> %d" % [shown.size(), kept.size()])
+	_check(AirdriftGame.menu_rows(rows, true).size() == shown.size(), "and with it on they are all listed")
+	_check(_client.presentation.settings.schema.has(GSMenuStock.SUGGESTED_MAPS_KEY) and GSMapSuggested.shown(_client.presentation.settings),
+		"the setting is declared and defaults on")
+	var _hid := _client.presentation.settings.set_value(GSMapSuggested.KEY, false)
+	_check(not GSMapSuggested.shown(_client.presentation.settings), "and the General row's setting turns it off")
+	var _back := _client.presentation.settings.set_value(GSMapSuggested.KEY, true)
 
 	_check_stock_course_list()
 

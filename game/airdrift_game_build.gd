@@ -120,9 +120,12 @@ static func user_zones_path(id: StringName) -> String:
 ## [method map_rows] as gs-menu's map menu draws them: the kind as the mode, the tier under
 ## it, "combat" for a map for the deathmatch layer, and "not in rotation" in the warning colour
 ## (every map, not the rotation: an operator keeps maps installed the rotation does not play).
-static func menu_rows(rows: Array) -> Array:
+## [param show_suggested] false leaves out the CDN's courses ([GSMapSuggested]), keeping the workshop's and the player's own.
+static func menu_rows(rows: Array, show_suggested: bool = true) -> Array:
 	var out: Array = []
 	for m: Dictionary in rows:
+		if not show_suggested and bool(m.get("suggested", false)):
+			continue
 		var tags: Array = []
 		if str(m.get("kind", "")) == "arena":
 			tags.append("combat")
@@ -153,13 +156,14 @@ func map_rows() -> Array:
 			"id": String(map.id), "name": map.label(), "tier": map.tier,
 			"kind": String(map.kind), "rotation": map.in_rotation and map.enabled,
 			"current": map.id == current, "workshop": AirdriftMapCatalogue.is_workshop(map),
+			"suggested": GSMapSuggested.is_suggested(map),
 		})
 	for raw in offered_maps:
 		if maps.catalogue.has(StringName(raw)):
 			continue
 		out.append({
 			"id": raw, "name": raw, "tier": 0, "kind": "", "rotation": true,
-			"current": false, "download": true,
+			"current": false, "download": true, "suggested": true,
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
 	return out
