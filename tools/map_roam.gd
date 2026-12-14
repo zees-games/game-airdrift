@@ -26,7 +26,36 @@ func _default_maps() -> PackedStringArray:
 func _load_map(id: String, holder: Node3D) -> Dictionary:
 	if not _dirs.has(id):
 		return {}
-	var dir := _dirs[id]
+	return await _built(id, _dirs[id], holder)
+
+
+## The unconverted `<id>_orig` pack (gs-map-convert `regen --orig-textures`, staged by `--orig-packs`) dropped into user://maps as a local map and drawn
+## the way the game draws one: gs-map's world with the original's own textures, the same brushes at the same coordinates as the converted map.
+func _load_original(id: String, holder: Node3D) -> Dictionary:
+	var src := _orig_packs.path_join(id + GSGameMapRoam.ORIG_SUFFIX)
+	if _orig_packs == "" or not DirAccess.dir_exists_absolute(src) or not AirdriftMapCatalogue.can_drop():
+		return {}
+	AirdriftMapCatalogue.accept_dropped(PackedStringArray([src]))
+	var entry := GSMapLocalMaps.find(StringName(id + GSGameMapRoam.ORIG_SUFFIX + GSMapLocalMaps.ID_SUFFIX))
+	if entry.is_empty():
+		return {}
+	var def := GSMapLocalMaps.to_def(entry)
+	def.meta["manifest"] = ""
+	def.meta["local_prefix"] = str(entry["prefix"])
+	var map := AirdriftBspMap.new()
+	holder.add_child(map)
+	if not map.build_from(def):
+		return {}
+	# The world is attached over frames; wait until it hangs under the map.
+	for i in 1200:
+		if map.global_world != null:
+			break
+		await holder.get_tree().process_frame
+	print("map_roam: %s global world %s" % [def.id, "built" if map.global_world != null else "MISSING (nothing is drawn)"])
+	return _result(map)
+
+
+func _built(id: String, dir: String, holder: Node3D) -> Dictionary:
 	var map := AirdriftBspMap.new()
 	map.global_worlds = true
 	map.world_prefix_override = "%s/worlds/%s/%s" % [dir, id, id]
@@ -40,6 +69,10 @@ func _load_map(id: String, holder: Node3D) -> Dictionary:
 		await holder.get_tree().process_frame
 	# Fail loudly: without the world document the legacy manifest meshes are drawn, which no player ever sees.
 	print("map_roam: %s global world %s" % [id, "built" if map.global_world != null else "MISSING (drawing the legacy meshes)"])
+	return _result(map)
+
+
+func _result(map: AirdriftBspMap) -> Dictionary:
 	var spawns: Array[Vector3] = [map.spawn_for(0)]
 	# A surf map has no walkable floor for the tour, so each timer zone (start, stage, checkpoint, finish) is a viewpoint too.
 	for entry: Variant in map.manifest.get("zones", []):
