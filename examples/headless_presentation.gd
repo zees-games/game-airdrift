@@ -12,7 +12,7 @@ extends "headless_presentation_chat.gd"
 ##
 ## Exits non-zero on any failure.
 
-const CHECKS := 235
+const CHECKS := 236
 const SECTIONS := 27
 
 

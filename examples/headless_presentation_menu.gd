@@ -52,7 +52,8 @@ func _test_the_menu_is_a_view_of_the_settings() -> void:
 	var switches := _live(menu.screen, "GSMenuSwitch")
 	# gs-menu adds its Scoreboard section (one switch per hideable column) to General.
 	var board_switches := menu.scoreboard_column_rows().size()
-	_check(switches.size() == 7 + board_switches, "the General page has a switch per HUD setting, zones and the counter included, plus gs-menu's scoreboard columns (%d)" % switches.size())
+	_check(switches.size() == 8 + board_switches, "the General page has a switch per HUD setting, zones, the counter and the suggested maps included, plus gs-menu's scoreboard columns (%d)" % switches.size())
+	_check(_row(menu, "suggested_maps_shown") != null, "one of them is the suggested-maps toggle")
 
 	(_row(menu, "show_speed") as Button).button_pressed = false
 	_check(not p.settings.get_bool(&"show_speed", true), "flipping one writes the setting it shows")

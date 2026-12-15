@@ -117,9 +117,8 @@ static func user_zones_path(id: StringName) -> String:
 	return "user://zones/%s.json" % String(id)
 
 
-## [method map_rows] as gs-menu's map menu draws them: the kind as the mode, the tier under
-## it, "combat" for a map for the deathmatch layer, and "not in rotation" in the warning colour
-## (every map, not the rotation: an operator keeps maps installed the rotation does not play).
+## [method map_rows] as gs-menu's map menu draws them: the kind as the mode, the tier under it, "combat" for a deathmatch-layer
+## map, and "not in rotation" in the warning colour (every map, not the rotation: an operator keeps maps the rotation skips).
 ## [param show_suggested] false leaves out the CDN's courses ([GSMapSuggested]), keeping the workshop's and the player's own.
 static func menu_rows(rows: Array, show_suggested: bool = true) -> Array:
 	var out: Array = []

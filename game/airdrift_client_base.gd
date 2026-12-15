@@ -256,10 +256,9 @@ func _offer_solo_maps() -> void:
 	game.offered_maps = offered
 
 
-## Solo only: a converted map folder or `.zip` dragged onto the window, dropped on the executable, named by `--map-path=` or
-## chosen with the menu's "Import a map" row is copied into `user://maps` and offered in M as "<title> (local)"
-## ([method AirdriftGame.on_maps_imported]); the HUD says what was added, or why a path is not a map. gs-map's [GSMapImport]
-## does the intake. Never online: a local map exists on this machine alone.
+## Solo only: a converted map folder or `.zip` dropped on the window or executable, named by `--map-path=` or chosen with
+## the menu's "Import a map" row is copied into `user://maps` and offered in M as "<title> (local)"
+## ([method AirdriftGame.on_maps_imported]); the HUD says what was added, or why not. gs-map's [GSMapImport] does the intake; never online.
 func _watch_map_drops() -> void:
 	if not _offline or not is_inside_tree() or not AirdriftMapCatalogue.can_drop() or game == null:
 		return
