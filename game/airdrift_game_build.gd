@@ -611,6 +611,16 @@ func restart_stage(id: StringName) -> GSResult:
 	return timers.request_stage(record_key(id), number)
 
 
+## The workbench's "restart round": every runner back at the start of the stage they are in
+## (a map has no rounds; this is [method restart_stage] for everyone).
+func restart_all_stages() -> GSResult:
+	var sent := 0
+	for id: Variant in players.keys():
+		if restart_stage(StringName(id)).ok:
+			sent += 1
+	return GSResult.success("%d runner(s) back at their stage start" % sent)
+
+
 ## The reason stage [param number] on [param id]'s track cannot be restarted, or null.
 func _no_restart_reason(id: StringName, number: int) -> Variant:
 	var found := timers.player(record_key(id))

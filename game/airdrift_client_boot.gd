@@ -55,6 +55,8 @@ func _build_workbench() -> void:
 	workbench.name = "Workbench"
 	workbench.listen_host_fn = platform.listen_host_fn
 	workbench.config = {"enabled": false}
+	# Offline there is no server console: a restart is every runner back at their stage start. Bots are the server's bot_quota, so no solo bot rows.
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult: return game.restart_all_stages()
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		workbench.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
 	# Offline the game is its own authority: its zones come from a `map_zone` profile the editor writes.
