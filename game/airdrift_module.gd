@@ -349,7 +349,7 @@ func _make_workbench() -> GSResult:
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
 	workbench.dedicated = DisplayServer.get_name() == "headless"
-	workbench.restart_round_fn = func(_args: Variant) -> GSResult: return game.restart_all_stages()
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult: return game.reset_all_stages()
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		workbench.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
 	if _noblock_made.ok:

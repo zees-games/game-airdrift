@@ -613,7 +613,7 @@ func restart_stage(id: StringName) -> GSResult:
 
 ## The workbench's "restart round": every runner back at the start of the stage they are in
 ## (a map has no rounds; this is [method restart_stage] for everyone).
-func restart_all_stages() -> GSResult:
+func reset_all_stages() -> GSResult:
 	var sent := 0
 	for id: Variant in players.keys():
 		if restart_stage(StringName(id)).ok:
