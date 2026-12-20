@@ -4,8 +4,8 @@ extends GSGameCheckSuite
 ## Run: godot --headless --path . res://examples/headless_workbench.tscn
 
 const AirdriftConfig := preload("../game/airdrift_config.gd")
-const CHECKS := 9
-const SECTIONS := 1
+const CHECKS := 12
+const SECTIONS := 2
 
 var _entered := 0
 var _completed := 0
@@ -46,6 +46,9 @@ func _run() -> void:
 	_check(not other.ok, "another actor is refused without a permit")
 	wb.permit_fn = func(actor: Variant, _flag: String) -> bool: return actor == "mod"
 	_check(wb.api.handle("mod", {"op": "set", "kind": kind, "id": binder.profile_id, "key": "score_limit", "value": 27}).ok, "a permitted actor edits")
+	_done()
+	_section("the pause menu Server page")
+	_section_server_page(wb)
 	wb.free()
 	_done()
 	_report_sections(_entered, _completed, SECTIONS, CHECKS)
