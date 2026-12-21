@@ -133,6 +133,8 @@ func _on_event(message: GSNetMessage) -> void:
 			var view := GSKillViewClip.unpack(event.body)
 			if bool(view["ok"]):
 				killview_received.emit(view["clip"], view["info"])
+		AirdriftEvents.Kind.ZONES:
+			zones_chunk_received.emit(event.body)
 		_:
 			if not weapon_net.apply(event.kind, reader, game.weapon_layer):
 				_on_watch_event(event.kind, reader)

@@ -101,6 +101,8 @@ enum Kind {
 	WEAPON_SETTLED,
 	## A dropped weapon is gone, taken or expired: its id.
 	WEAPON_GONE,
+	## A piece of the server's zone set, for a client with the zone editor (GSTimerZoneSync). Appended.
+	ZONES,
 }
 
 enum Ask {
@@ -133,6 +135,8 @@ enum Ask {
 	DROP_WEAPON,
 	## The use key went down (1) or up (0): the E-key pickup rules. Appended.
 	USE_KEY,
+	## One zone editor op (GSTimerZoneSync), peer to host: a sync request or an edit. Appended.
+	ZONES,
 }
 
 ## [constant Ask.SPECTATE]'s body. Numbered rather than signed because `write_int` is a

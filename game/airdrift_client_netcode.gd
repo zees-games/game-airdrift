@@ -94,6 +94,12 @@ func _build_netcode() -> GSResult:
 ## The bridge's signals that reach the HUD, the rules and the spectator lists.
 func _wire_bridge_feedback() -> void:
 	bridge.hello_received.connect(_on_hello)
+	bridge.zones_chunk_received.connect(func(bytes: PackedByteArray) -> void:
+		if zone_editor != null:
+			zone_editor.receive_chunk(bytes))
+	bridge.hello_received.connect(func(_player_id: int) -> void:
+		if zone_editor != null:
+			zone_editor.request_sync())
 	bridge.rules_received.connect(_on_rules)
 	bridge.spectate_received.connect(_on_spectate)
 	bridge.spectators_received.connect(func(target: StringName, names: PackedStringArray) -> void:
@@ -399,8 +405,10 @@ func _taken_before_player(event: InputEvent) -> bool:
 	# player too: the menu is how somebody stuck on a loading map leaves it.
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		if (event as InputEventKey).physical_keycode == KEY_ESCAPE:
-			if zone_editor != null and zone_editor.is_open():
-				zone_editor.close()
+			if zone_editor != null and zone_editor.is_open:
+				# Escape is the editor's first (a half-drawn zone, then the selection), and closes it otherwise.
+				if not zone_editor.handle_input(event):
+					zone_editor.close()
 				return true
 
 	return false
@@ -410,13 +418,9 @@ func _taken_before_player(event: InputEvent) -> bool:
 func _editor_or_spectate_input(event: InputEvent) -> bool:
 	# The zone editor takes its own keys and the left button while it is open; mouse look
 	# and movement carry on, because aiming IS how a corner is placed.
-	if zone_editor != null and zone_editor.is_open():
-		if event is InputEventKey and zone_editor.handle_key(event as InputEventKey):
-			get_viewport().set_input_as_handled()
-			return true
-		if event is InputEventMouseButton and zone_editor.handle_click(event as InputEventMouseButton):
-			get_viewport().set_input_as_handled()
-			return true
+	if zone_editor != null and zone_editor.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return true
 
 	# Spectating: the two buttons cycle whom. Pressed only — a release is not a second
 	# click — and only once the pointer is the view's, so the click that captures it in a
@@ -479,8 +483,6 @@ func _press_action(event: InputEvent) -> void:
 func apply_theme(palette: GSMenuPalette) -> void:
 	if hud != null:
 		hud.apply_theme(palette)
-	if zone_editor != null and menu != null:
-		zone_editor.kit = menu.kit
 
 
 ## The layout editor, from the menu's "Move HUD elements".
@@ -558,6 +560,13 @@ func menu_edit_layout() -> void:
 	open_hud_editor()
 
 
+func menu_open_zone_editor() -> void:
+	if zone_editor == null or (map_edit != null and map_edit.is_active()):
+		return
+	menu.close()
+	zone_editor.open()
+
+
 # Menus
 
 ## The pieces of the HUD a player can move, and what the editor calls them.
@@ -587,7 +596,7 @@ func _build_overlays() -> void:
 	# The console has the keyboard while it is open, and so does the zone editor's Escape.
 	menu.busy = func() -> bool:
 		return (presentation != null and presentation.swallows_input()) \
-			or (zone_editor != null and zone_editor.is_open())
+			or (zone_editor != null and zone_editor.is_open)
 	add_child(menu)
 	var _set := menu.setup()
 	AirdriftMenuPages.install(menu, self)
@@ -625,8 +634,6 @@ func _build_overlays() -> void:
 			hud.notice("Theme: %s" % palette.display_name)
 	)
 	_wire_scoreboard()
-	if zone_editor != null:
-		zone_editor.kit = menu.kit
 	_refresh_menu_words()
 
 	flashlight = AirdriftFlashlight.new()

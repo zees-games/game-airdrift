@@ -222,6 +222,8 @@ func _build_netcode() -> GSResult:
 			return bool((menu_half as Object).call(&"may_change", ctx))
 		return GSAdminFlags.granted(session.permissions, GSAdminFlags.CHANGEMAP)
 
+	_serve_zones()
+
 	# Avatar actions: the relay, and the loadouts the join/leave handlers below tell.
 	var avatar := GSGameAvatarActionRelay.serve(net, self, server)
 	if not avatar.ok:
@@ -244,6 +246,18 @@ func _build_netcode() -> GSResult:
 ## board, and a removal or wipe moves the totals of people who did nothing. Replaced, not "kept if better" (see `running_total`).
 	net.peer_schema_refused.connect(_refuse_peer)
 	return net.start()
+
+
+## The zone editor's server half: it saves where this server reads a map's own zones, for admins who may change maps.
+func _serve_zones() -> void:
+	var zones := GSTimerZoneHost.new(game.timers)
+	zones.session.save_path_fn = func(id: StringName) -> String: return AirdriftGame.user_zones_path(id)
+	zones.session.map_id_fn = func() -> StringName:
+		return game.maps.current.id if game.maps != null and game.maps.current != null else &"map"
+	zones.may_edit_fn = func(peer_id: int) -> bool:
+		var session := server.session_by_userid(bridge.player_for_peer(peer_id))
+		return session != null and GSAdminFlags.granted(session.permissions, GSAdminFlags.CHANGEMAP)
+	bridge.serve_zones(zones)
 
 
 ## The event carries `userid`, not `peer_id` — gs-2d-hungry's note on this, in full:

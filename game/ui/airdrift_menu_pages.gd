@@ -93,6 +93,10 @@ static func _add_gameplay_page(menu: GSMenu, client: Node, key_for: Callable) ->
 		func(_kit: GSMenuKit) -> Control: return _style_picker(client)).named(&"style")
 		.shown_when(func() -> bool: return not (client.call("menu_styles") as Array).is_empty()))
 
+	gameplay.section("Course").add(GSMenuRow.button("Zone editor",
+		"Draw, move and delete this map's zones with your own view. Saving on a server needs the map-change admin flag. Z opens it too.",
+		"Open zone editor", func() -> void: client.menu_open_zone_editor()).named(&"zone_editor"))
+
 	var view := gameplay.section("View")
 	view.add(GSMenuRow.live_toggle("Flashlight", "",
 		func() -> bool: return bool(client.call("menu_flashlight_on")),

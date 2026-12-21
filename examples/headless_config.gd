@@ -8,7 +8,6 @@ const AirdriftConfig := preload("../game/airdrift_config.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 const AirdriftMapMechanics := preload("../game/airdrift_map_mechanics.gd")
 const AirdriftUnits := preload("../game/airdrift_units.gd")
-const AirdriftZoneEditor := preload("../game/airdrift_zone_editor.gd")
 ## One directory per suite process (the probe child is handed its parent's): user:// is shared by
 ## every copy of this project on a box, and two suites at once wrote and deleted each other's cfg files.
 const ROOT_ARG := "--cfgroot="
@@ -75,11 +74,11 @@ func _run() -> void:
 	config.zone_editor_max_height = -16.0
 	_check(not config.validate().ok, "a negative height limit is refused, not clamped")
 	config.zone_editor_max_height = 2048.0
-	var at_cap := AirdriftZoneEditor.step_limited(99.0, 1.0, 99.0, "stage number")
+	var at_cap := GSTimerZoneTool.step_limited(99.0, 1.0, 99.0, "stage number")
 	_check(not at_cap.ok and at_cap.value == 99.0 and at_cap.message.contains("limit"), "past the limit the step fails loudly and keeps the value")
-	_check(AirdriftZoneEditor.step_limited(98.0, 1.0, 99.0, "stage number").value == 99.0, "up to the limit it steps")
-	_check(AirdriftZoneEditor.step_limited(99.0, 1.0, 0.0, "stage number").value == 100.0, "0 is unlimited: stage 100")
-	_check(AirdriftZoneEditor.step_limited(2048.0, 16.0, 0.0, "zone height").value == 2064.0, "0 is unlimited: height past 2048")
+	_check(GSTimerZoneTool.step_limited(98.0, 1.0, 99.0, "stage number").value == 99.0, "up to the limit it steps")
+	_check(GSTimerZoneTool.step_limited(99.0, 1.0, 0.0, "stage number").value == 100.0, "0 is unlimited: stage 100")
+	_check(GSTimerZoneTool.step_limited(2048.0, 16.0, 0.0, "zone height").value == 2064.0, "0 is unlimited: height past 2048")
 	_check(binder.schema()[0]["description"].length() > 5, "doc comments reach the schema")
 	_check(binder.write_schema(ROOT + "_schema_check.json").ok, "write_schema works")
 	var timer_config := AirdriftGame.make_timer_config(config, 64, true)

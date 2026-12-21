@@ -10,9 +10,7 @@ const AirdriftConfig := preload("airdrift_config.gd")
 const AirdriftFlashlight := preload("airdrift_flashlight.gd")
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
-const AirdriftZoneEditor := preload("airdrift_zone_editor.gd")
 const AirdriftMapEdit := preload("airdrift_map_edit.gd")
-const AirdriftZoneOutlines := preload("airdrift_zone_outlines.gd")
 const AirdriftHud := preload("airdrift_hud.gd")
 const AirdriftKillcamBodies := preload("airdrift_killcam_bodies.gd")
 const AirdriftEvents := preload("net/airdrift_events.gd")
@@ -80,11 +78,8 @@ var menu: GSMenu = null
 var map_import: GSMapImport = null
 var _last_drop_text := ""
 
-## Every zone drawn as a glowing box. See [AirdriftZoneOutlines].
-var zone_outlines: AirdriftZoneOutlines = null
-
-## Z: drawing zones in the world. See [AirdriftZoneEditor].
-var zone_editor: AirdriftZoneEditor = null
+## Z: drawing and changing zones in the world, and their glowing outlines.
+var zone_editor: GSTimerZoneEditor = null
 ## F9: the in-game map editor over the workbench (see [AirdriftMapEdit]); null without the addon or before the workbench is up.
 var map_edit: GSGameMapEditMode = null
 
@@ -423,8 +418,9 @@ func apply_client_settings() -> void:
 			st.get_bool(&"show_keys", true), st.get_bool(&"show_crosshair", true))
 		hud.apply_layout(_hud_layout(st))
 
-	if zone_outlines != null:
-		zone_outlines.visible = st.get_bool(&"show_zones", true)
+	if zone_editor != null:
+		zone_editor.show_when_closed = st.get_bool(&"show_zones", true)
+		zone_editor.outlines.visible = zone_editor.is_open or zone_editor.show_when_closed
 
 	if player != null and player.camera != null:
 		player.camera.fov_desired = float(st.get_int(&"field_of_view", 90))

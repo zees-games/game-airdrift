@@ -104,7 +104,7 @@ func _world_steps() -> Array[Callable]:
 			_client.zone_editor.open()
 			_wait = 10,
 		func() -> void:
-			_client.zone_editor.place()
+			_client.zone_editor.tool.primary()
 			var sampler := _client.player.sampler # looks back and down at the start zone
 			if sampler != null:
 				sampler.yaw += 25.0

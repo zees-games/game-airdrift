@@ -88,6 +88,8 @@ func remove_player(session_id: int) -> void:
 	_peer_of_player.erase(session_id)
 	_ready_peers.erase(peer_id)
 	_map_forget(peer_id)
+	if zone_host != null:
+		zone_host.forget(peer_id)
 
 	# Released BEFORE the game is told, and the ordering is load-bearing:
 	# game.remove_player emits player_removed, which _on_player_removed answers by
@@ -541,6 +543,20 @@ func _ask(kind: int, body: PackedByteArray) -> void:
 		net.send(AirdriftRequest.new(kind, body), 1)
 
 
+## One zone editor op, or its sync request.
+func ask_zones(bytes: PackedByteArray) -> void:
+	_ask(AirdriftEvents.Ask.ZONES, bytes)
+
+
+## Takes [param host] as the server's zone editor and sends what it says to the peers it names.
+func serve_zones(host: GSTimerZoneHost) -> void:
+	zone_host = host
+	host.send_fn = func(peer_id: int, bytes: PackedByteArray) -> void:
+		_tell(peer_id, AirdriftEvents.Kind.ZONES, bytes)
+	host.replied.connect(func(peer_id: int, text: String, _ok: bool) -> void:
+		_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(player_for_peer(peer_id), text)))
+
+
 # --- Server: answering ------------------------------------------------------
 
 ## The player asks to leave the kill view and respawn now.
@@ -569,6 +585,9 @@ func _on_request(message: GSNetMessage) -> void:
 	var reader := ask.reader()
 
 	match ask.kind:
+		AirdriftEvents.Ask.ZONES:
+			if zone_host != null:
+				zone_host.receive(peer_id, ask.body)
 		AirdriftEvents.Ask.STYLE:
 			if game.set_player_style(id, _style_id(AirdriftEvents.read_int(reader))):
 				_broadcast(AirdriftEvents.Kind.JOIN, _join_body(session_id))

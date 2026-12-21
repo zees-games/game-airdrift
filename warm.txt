@@ -913,8 +913,6 @@ game/airdrift_vote.gd
 game/airdrift_vote_map_source.gd
 game/airdrift_weapon_icons.gd
 game/airdrift_weapon_layer.gd
-game/airdrift_zone_editor.gd
-game/airdrift_zone_outlines.gd
 game/net/airdrift_event.gd
 game/net/airdrift_events.gd
 game/net/airdrift_events_tail.gd

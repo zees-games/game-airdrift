@@ -152,8 +152,6 @@ game/airdrift_textures.gd::long_block	14
 game/airdrift_units.gd::long_block	4
 game/airdrift_vote.gd::long_block	5
 game/airdrift_vote_map_source.gd::long_block	1
-game/airdrift_zone_editor.gd::long_block	1
-game/airdrift_zone_outlines.gd::long_block	1
 game/net/airdrift_event.gd::history	1
 game/net/airdrift_event.gd::long_block	1
 game/net/airdrift_events.gd::banner	8

@@ -97,7 +97,7 @@ static func _schema_hud(s: GSSettingsSchema) -> void:
 		.with_description("Where each dragged HUD element sits. Empty is the default layout."))
 
 	# Every start, stage and finish drawn as a glowing box. On by default: a line a runner
-	# cannot see is a line they find by failing. See AirdriftZoneOutlines.
+	# cannot see is a line they find by failing. See GSTimerZoneOutlines.
 	s.add(GSSettingsDef.boolean(&"show_zones", true, &"running").with_scope(
 		GSSettingsDef.Scope.ACCOUNT
 	).with_description("Draw the start, stage and finish zones as glowing boxes."))

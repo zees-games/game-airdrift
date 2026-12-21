@@ -99,27 +99,46 @@ func _ready() -> void:
 	set_process(true)
 
 
-## The zone outlines and the zone editor that draws on them, refreshed on every map.
+## Z: GameSpice Timer's zone editor, which also draws the zones a player is shown. Solo it edits this game's own
+## zones and saves beside them; connected it shows the server's set and sends each edit for an admin check.
 func _build_zone_tools() -> void:
-	zone_outlines = AirdriftZoneOutlines.new()
-	zone_outlines.name = "ZoneOutlines"
-	add_child(zone_outlines)
-	game.map_ready.connect(func(_map: GSMapDef) -> void: zone_outlines.refresh(game.timers.zones))
+	zone_editor = GSTimerZoneEditor.new()
+	zone_editor.name = "ZoneEditor"
+	zone_editor.world_parent = self
+	zone_editor.show_when_closed = true
+	var tool := zone_editor.tool
+	tool.unit_metres = AirdriftUnits.to_metres(1.0)
+	tool.max_height_units = game.config.zone_editor_max_height
+	tool.max_number = game.config.zone_editor_max_number
+	if _offline:
+		zone_editor.manager = game.timers
+		tool.session = GSTimerZoneEditSession.new(game.timers)
+		tool.session.save_path_fn = func(id: StringName) -> String: return AirdriftGame.user_zones_path(id)
+		tool.session.map_id_fn = func() -> StringName:
+			return game.maps.current.id if game.maps != null and game.maps.current != null else &"map"
+		tool.session.saved.connect(func(_path: String) -> void: GSWeb.sync_filesystem())
+	else:
+		# Not before the server has said hello: it takes nothing from a peer it has not seated.
+		zone_editor.send_fn = func(bytes: PackedByteArray) -> void:
+			if bridge != null and bridge.local_player_id > 0:
+				bridge.ask_zones(bytes)
+	zone_editor.message.connect(func(text: String, _ok: bool) -> void:
+		if hud != null:
+			hud.notice(text))
+	zone_editor.zones_changed.connect(func(zones: GSTimerZoneSet) -> void:
+		if zones != null and zones != game.timers.zones:
+			game.timers.set_zones(zones))
+	add_child(zone_editor)
+	game.map_ready.connect(func(_map: GSMapDef) -> void: _adopt_map_zones())
 	# The first map may already be up: an offline game loads it inside its own _ready.
 	if game.maps != null and game.maps.current != null:
-		zone_outlines.refresh(game.timers.zones)
+		_adopt_map_zones()
 
-	zone_editor = AirdriftZoneEditor.new()
-	zone_editor.name = "ZoneEditor"
-	zone_editor.game = game
-	zone_editor.client = self
-	zone_editor.outlines = zone_outlines
-	zone_editor.offline = _offline
-	zone_editor.send_line = func(line: String) -> void:
-		if link != null and link.has_method("send_chat"):
-			link.send_chat(line, false)
-	zone_editor.changed.connect(func() -> void: zone_outlines.refresh(game.timers.zones))
-	add_child(zone_editor)
+
+## This map's own zones until the server's arrive (a server without the editor never sends any).
+func _adopt_map_zones() -> void:
+	zone_editor.adopt(game.timers.zones)
+	zone_editor.request_sync()
 
 
 func open_menu(page: StringName = &"") -> void:

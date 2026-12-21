@@ -277,20 +277,27 @@ Most surf and bunny-hop maps name their own start, end, stages and bonuses, and 
 
 Zones are glowing boxes: green start, red finish, amber stages, cyan and magenta for a bonus. **Esc, General, Zones** turns them off.
 
-**Z** opens the zone editor. Aim at the floor; a marker snaps to a 16-unit grid.
+**Z** (or **Esc, Gameplay, Zone editor**) opens the zone editor, which is GameSpice Timer's. Aim at the floor; the box snaps to a 16-unit grid and follows your aim. Every zone kind can be placed with its parameters, and existing zones selected, moved, resized and deleted.
 
 | Key | What it does |
 | --- | --- |
-| **1**-**6** | Start, end, stage, checkpoint, stop, pit |
+| **E** or left click | Put a corner, or confirm a move or resize |
+| **G** or right click | Select the zone you aim at |
+| **1**-**6** | Start, end, stage, checkpoint, stop, pit; **F** cycles every kind |
 | **T** | Main track, bonus 1, bonus 2, ... |
 | **[** / **]** | Stage or checkpoint number (up to 99 by default; `airdrift_zone_editor_max_number`, 0 = unlimited) |
-| **PgUp** / **PgDn**, or the wheel | Height, 16 units at a time (128 by default, up to 2048; `airdrift_zone_editor_max_height`, 0 = unlimited) |
-| **E** or click | Put a corner; the box follows your aim until the second |
-| **Backspace** | Take the last zone back |
+| **B** | Box or prism |
+| **PgUp** / **PgDn**, or the wheel | Height, 16 units at a time (up to 2048 by default; `airdrift_zone_editor_max_height`, 0 = unlimited) |
+| **Arrows** | Nudge the selected zone (**Shift** for a bigger step) |
+| **M** / **V** | Move / resize the selected zone |
+| **X** | Set the selected zone's destination to where you stand |
+| **Del** | Delete the selected zone |
+| **Backspace** / **Y** | Undo / redo |
+| **Tab** | Free the cursor to use the panel |
 | **Enter** | Save |
-| **Z** or **Esc** | Close |
+| **Z** or **Esc** | Close (Esc cancels a draw first) |
 
-Offline it saves to `user://zones/<map>.json`, which the game loads in place of the map's own zones. On a server it sends the server's zone commands for you (these need the changemap flag). The console works too:
+Offline it saves to `user://zones/<map>.json`, which the game loads in place of the map's own zones. On a server the server applies each edit, saves it and sends it to the other players (saving needs the changemap flag). Nothing is republished. The console commands still work:
 
 ```
 airdrift_zone start          // start drawing a start zone

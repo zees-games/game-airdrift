@@ -100,6 +100,12 @@ var commands_fn: Callable = Callable()
 ## admins to ask about).
 var may_change_map_fn: Callable = Callable()
 
+## The server's half of the zone editor. Set by the module, which says who may edit; unset, a zone op is dropped.
+var zone_host: GSTimerZoneHost = null
+
+## A piece of the server's zone set arrived (client side).
+signal zones_chunk_received(bytes: PackedByteArray)
+
 ## `(peer: int) -> void`: a peer was admitted (it said READY and was seated). Set by the module to send the workbench's rows.
 var peer_ready_fn: Callable = Callable()
 
