@@ -14,9 +14,9 @@
    "track": 0,
    "around": {
     "point": [
-     3680,
-     1360,
-     273
+     3400,
+     -10304,
+     6592
     ],
     "extents": [
      256,
@@ -24,7 +24,7 @@
      120
     ]
    },
-   "note": "box around the first spawn point"
+   "note": "box around the spawn the importer starts a run at"
   },
   {
    "kind": "END",
