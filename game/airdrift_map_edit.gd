@@ -4,6 +4,7 @@ extends RefCounted
 
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftUnits := preload("airdrift_units.gd")
+const AirdriftTimerZones := preload("airdrift_timer_zone_provider.gd")
 
 ## How far the editor's aim reaches, in game units.
 const REACH_UNITS := 16384.0
@@ -29,6 +30,33 @@ static func attach(host: Node, wb: GSGameWorkbench, game: AirdriftGame, player_f
 	if rt != null:
 		rt.profile_changed.connect(func(kind: String, id: String, _rev: int) -> void: apply_live(game, kind, id))
 	return mode
+
+
+## Adds GameSpice Timer's zones to [param mode] as their own tab, and returns [param mode]. A second call changes nothing.
+static func offer_timer_zones(mode: GSGameMapEditMode, editor: GSTimerZoneEditor, offline: bool) -> GSGameMapEditMode:
+	if mode != null and editor != null and mode.find_provider(GSTimerZoneCatalog.ID) == null:
+		mode.register_provider(AirdriftTimerZones.new(editor, mode, offline))
+	return mode
+
+
+## Z: the editor opens on the timer zones, or closes when it is already showing them. False when it cannot show them here.
+static func toggle_timer_zones(mode: GSGameMapEditMode) -> bool:
+	if mode == null or mode.find_provider(GSTimerZoneCatalog.ID) == null:
+		return false
+	if mode.is_open() and mode.shell.model.active == mode.find_provider(GSTimerZoneCatalog.ID):
+		mode.close()
+		return true
+	return show_timer_zones(mode)
+
+
+## Opens the editor on the timer zones. False when it cannot show them here.
+static func show_timer_zones(mode: GSGameMapEditMode) -> bool:
+	if mode == null or mode.find_provider(GSTimerZoneCatalog.ID) == null:
+		return false
+	if not mode.is_open() and not mode.start().ok:
+		return false
+	mode.shell.model.open_tab(GSTimerZoneCatalog.ID)
+	return mode.shell.model.active == mode.find_provider(GSTimerZoneCatalog.ID)
 
 
 ## The zones placed in the editor for the shown map as editor entries (id, pos, yaw, zone, size, enabled).

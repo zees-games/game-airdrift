@@ -6,7 +6,7 @@ extends GSGameCheckSuite
 const AirdriftMapEdit := preload("../game/airdrift_map_edit.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 const AirdriftConfig := preload("../game/airdrift_config.gd")
-const CHECKS := 7
+const CHECKS := 10
 const ROOT := "user://zz_map_edit_suite"
 
 
@@ -47,4 +47,27 @@ func _run() -> void:
 	_check((game.timers.zones.zones.size() if game.timers.zones != null else 0) == after, "another map's profile changes nothing")
 	_check(AirdriftMapEdit._ray(null, Vector3.ZERO, Vector3.FORWARD).is_empty(), "no player, no aim ray")
 	_check(game.map_zone_profiles != null, "the game keeps its profile set")
+	_timer_zones(game)
 	_report(CHECKS)
+
+
+## Timer zones are a tab of the same editor, through the zone editor's own session.
+func _timer_zones(game: AirdriftGame) -> void:
+	var editor := GSTimerZoneEditor.new()
+	editor.manager = game.timers
+	editor.tool.session = GSTimerZoneEditSession.new(game.timers)
+	add_child(editor)
+	var mode := GSGameMapEditMode.new()
+	add_child(mode)
+	var before := mode.providers.size()
+	AirdriftMapEdit.offer_timer_zones(mode, editor, true)
+	AirdriftMapEdit.offer_timer_zones(mode, editor, true)
+	var tab := mode.find_provider(GSTimerZoneCatalog.ID) as AirdriftMapEdit.AirdriftTimerZones
+	if not _check(mode.providers.size() == before + 1 and tab != null and tab.refuse_reason().is_empty(), "the editor takes the timer zones once"):
+		return
+	tab.attach({})
+	var count := tab.rows().size()
+	var made := tab.create(str(GSTimerZone.Kind.STOP), Vector3.ZERO, Vector3.FORWARD)
+	_check(tab.rows().size() == count + 1 and game.timers.zones.get_zone(int(made)) != null, "a zone made there is live in the timers")
+	_check(tab.undo() and tab.rows().size() == count, "and undone there")
+	tab.detach()

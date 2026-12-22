@@ -102,7 +102,7 @@ func _start_remote_workbench() -> void:
 
 ## F9: the in-game map editor (gs-game), over this workbench; null when the addon is absent.
 func _start_map_edit(wb: GSGameWorkbench) -> void:
-	map_edit = AirdriftMapEdit.attach(self, wb, game, func() -> Variant: return player)
+	map_edit = AirdriftMapEdit.offer_timer_zones(AirdriftMapEdit.attach(self, wb, game, func() -> Variant: return player), zone_editor, _offline)
 
 
 func _say_ready() -> void:

@@ -456,8 +456,8 @@ func _press_action(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"airdrift_drop_weapon"):
 		bridge.ask_drop_weapon(true)
 	elif event.is_action_pressed(&"airdrift_zones"):
-		# While the in-game map editor is on, Z is its zone tool.
-		if zone_editor != null and not (map_edit != null and map_edit.is_active()):
+		# The map editor shows the timer zones; without it the zone editor's own menu does.
+		if zone_editor != null and not AirdriftMapEdit.toggle_timer_zones(map_edit):
 			zone_editor.toggle()
 	elif event.is_action_pressed(&"airdrift_checkpoint_save"):
 		if not _offline:
@@ -561,10 +561,11 @@ func menu_edit_layout() -> void:
 
 
 func menu_open_zone_editor() -> void:
-	if zone_editor == null or (map_edit != null and map_edit.is_active()):
+	if zone_editor == null:
 		return
 	menu.close()
-	zone_editor.open()
+	if not AirdriftMapEdit.show_timer_zones(map_edit):
+		zone_editor.open()
 
 
 # Menus

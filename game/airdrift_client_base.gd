@@ -420,7 +420,7 @@ func apply_client_settings() -> void:
 
 	if zone_editor != null:
 		zone_editor.show_when_closed = st.get_bool(&"show_zones", true)
-		zone_editor.outlines.visible = zone_editor.is_open or zone_editor.show_when_closed
+		zone_editor.outlines.visible = zone_editor.is_open or zone_editor.is_hosted or zone_editor.show_when_closed
 
 	if player != null and player.camera != null:
 		player.camera.fov_desired = float(st.get_int(&"field_of_view", 90))
