@@ -6,6 +6,7 @@ extends GSGameCheckSuite
 const AirdriftMapEdit := preload("../game/airdrift_map_edit.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 const AirdriftConfig := preload("../game/airdrift_config.gd")
+const MapEditProvider := preload("res://addons/gs_game/runtime/gs_game_map_edit_provider.gd")
 const CHECKS := 10
 const ROOT := "user://zz_map_edit_suite"
 
@@ -51,7 +52,7 @@ func _run() -> void:
 	_report(CHECKS)
 
 
-## Timer zones are a tab of the same editor, through the zone editor's own session.
+## Timer zones are a tab of the same editor, registered by the zone editor itself and edited through its session.
 func _timer_zones(game: AirdriftGame) -> void:
 	var editor := GSTimerZoneEditor.new()
 	editor.manager = game.timers
@@ -59,11 +60,8 @@ func _timer_zones(game: AirdriftGame) -> void:
 	add_child(editor)
 	var mode := GSGameMapEditMode.new()
 	add_child(mode)
-	var before := mode.providers.size()
-	AirdriftMapEdit.offer_timer_zones(mode, editor, true)
-	AirdriftMapEdit.offer_timer_zones(mode, editor, true)
-	var tab := mode.find_provider(GSTimerZoneCatalog.ID) as AirdriftMapEdit.AirdriftTimerZones
-	if not _check(mode.providers.size() == before + 1 and tab != null and tab.refuse_reason().is_empty(), "the editor takes the timer zones once"):
+	var tab := mode.find_provider(GSTimerZoneCatalog.ID) as MapEditProvider
+	if not _check(tab != null and tab.refuse_reason().is_empty(), "the editor takes the timer zones"):
 		return
 	tab.attach({})
 	var count := tab.rows().size()

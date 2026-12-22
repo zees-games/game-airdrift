@@ -1,14 +1,14 @@
 {
   "format": 1,
   "addons": {
-    "gs_game": 86,
+    "gs_game": 91,
     "gs_lighting": 11,
     "gs_map": 53,
     "gs_menu": 29,
     "gs_mobile": 1,
     "gs_player_controller": 27,
     "gs_replay": 6,
-    "gs_timer": 3,
+    "gs_timer": 4,
     "gs_ui": 13,
     "gs_vote": 17
   }

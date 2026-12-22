@@ -129,7 +129,6 @@ func _build_zone_tools() -> void:
 		if zones != null and zones != game.timers.zones:
 			game.timers.set_zones(zones))
 	add_child(zone_editor)
-	AirdriftMapEdit.offer_timer_zones(map_edit, zone_editor, _offline)
 	game.map_ready.connect(func(_map: GSMapDef) -> void: _adopt_map_zones())
 	# The first map may already be up: an offline game loads it inside its own _ready.
 	if game.maps != null and game.maps.current != null:
