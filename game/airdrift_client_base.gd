@@ -237,11 +237,12 @@ func cycle_spectate(forward: bool) -> void:
 ## Inside the browser shell's solo session (`gs_solo`), a pack's courses are named by the stock list and fetched from the shell's origin on demand, under its owner. A no-op
 ## anywhere else, so a desktop offline game lists what it holds. A session's start map (the site's "Play map", `?map=`) replaces the first course; the game fetches it like a pick.
 func _offer_solo_maps() -> void:
+	# Offline, in the shell or on a desktop, this process fetches its own maps, and they are published under an owner.
+	if game.config.map_content_owner.strip_edges().is_empty():
+		game.config.map_content_owner = AirdriftSoloMaps.OWNER
 	var solo := AirdriftSoloMaps.session()
 	if solo == null:
 		return
-	if game.config.map_content_owner.strip_edges().is_empty():
-		game.config.map_content_owner = AirdriftSoloMaps.OWNER
 	var offered := PackedStringArray(AirdriftSoloMaps.IDS)
 	var start := str(solo.get(&"start_map")) if &"start_map" in solo else ""
 	if AirdriftSoloMaps.valid_start_map(start):
