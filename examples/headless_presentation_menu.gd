@@ -166,8 +166,8 @@ func _test_a_theme_is_every_screen() -> void:
 	var s := AirdriftPresentation.schema()
 	var themes := GSMenuThemes.stock()
 	_check(themes.size() == GSMenuThemes.STOCK.size() and themes.size() >= 7 and s.find(&"ui_theme") != null
-		and StringName(str(s.find(&"ui_theme").default_value)) == &"midnight",
-		"every stock theme (seven or more), offered by a setting whose default is the palette the menus always had")
+		and StringName(str(s.find(&"ui_theme").default_value)) == themes.default_id(),
+		"every stock theme (seven or more), offered by a setting whose default is the theme list's own")
 	var row := AirdriftBindings.make().row_for_action(&"airdrift_theme_next")
 	_check(not row.is_empty() and str(row["default"]) == "P", "and a key that cycles them, P unless rebound")
 

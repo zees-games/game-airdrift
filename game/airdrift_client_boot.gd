@@ -787,14 +787,13 @@ func _restart_key(now_msec: int = -1) -> int:
 
 # Themes and the HUD's layout
 
-## The theme the menu just changed to, onto the HUD and the zone editor. The menus restyle
-## themselves (gs-menu rebuilds them rather than recolouring, for the reason its CLAUDE.md
-## gives); this is the half that is this game's.
-## gs-ui's pieces on the HUD (the hit marker, the damage numbers) in the menu's theme too,
-## live: the menu sets the theme on the HUD's root (gs-menu's `follow_hud`, by name for a
-## shell older than it). Not scaled by the HUD size setting: this HUD is laid out by the
-## player's own zone editor (`hud_positions`), in the frame's pixels. Whichever of the HUD and
-## the menu comes second calls it.
+## The menu's theme onto the HUD: this game's pieces, then gs-ui's (the hit marker, the damage
+## numbers) live through gs-menu's `follow_hud`, by name for a shell older than it. Not scaled by
+## the HUD size setting: this HUD is laid out by the player's own zone editor (`hud_positions`).
+## Whichever of the HUD and the menu comes second calls it.
 func _follow_hud() -> void:
-	if hud != null and menu != null and menu.has_method(&"follow_hud"):
+	if hud == null or menu == null:
+		return
+	hud.apply_theme(menu.palette())
+	if menu.has_method(&"follow_hud"):
 		menu.call(&"follow_hud", hud, null, false)
