@@ -778,3 +778,15 @@ static func _reference_of(record: Variant) -> Dictionary:
 	if not (record is GSTimerRecord):
 		return {"splits": {}, "total": 0.0}
 	return {"splits": (record as GSTimerRecord).splits.duplicate(true), "total": (record as GSTimerRecord).time}
+
+
+## The workbench's Match page (GSGameWorkbench), for the solo panel with no `map` command.
+func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when the panel opens
+	var ids: Array = map_rows().map(func(row: Dictionary) -> String: return str(row["id"]))  # perf-lint: allow untyped_array read when the panel opens
+	return {"maps": ids, "current": String(maps.current.id) if maps != null and maps.current != null else ""}
+
+
+## Starts the change; a download or a refusal is reported by the map session's own signals.
+func workbench_change_map(id: String) -> GSResult:
+	change_map(StringName(id))
+	return GSResult.success("changing to " + id)
