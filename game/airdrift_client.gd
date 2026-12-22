@@ -139,6 +139,8 @@ func _build_zone_tools() -> void:
 func _adopt_map_zones() -> void:
 	zone_editor.adopt(game.timers.zones)
 	zone_editor.request_sync()
+	# Also reached for a first map that was up before anything connected to map_ready.
+	_refresh_menu_words()
 
 
 func open_menu(page: StringName = &"") -> void:
