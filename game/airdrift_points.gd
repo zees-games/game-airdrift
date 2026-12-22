@@ -54,5 +54,5 @@ func _report(player_id: StringName, event_key: String) -> void:
 	var session: GSClientSession = _module.server.session_by_userid(text.substr(1).to_int())
 	if session == null:
 		return
-	var map := String(_game.maps.current.id) if _game.maps.current != null else ""
-	var _filed: GSResult = (load(HELPER_PATH) as GDScript).call(&"report", reporter, session, event_key, 1, {"map": map})
+	# The site's event schema takes only `humans` and `vsBot` in meta and refuses the batch on any other key.
+	var _filed: GSResult = (load(HELPER_PATH) as GDScript).call(&"report", reporter, session, event_key, 1, {})

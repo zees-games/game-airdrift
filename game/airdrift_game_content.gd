@@ -5,6 +5,7 @@ extends Node3D
 
 const AirdriftConfig := preload("airdrift_config.gd")
 const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
+const AirdriftMapLoader := preload("airdrift_map_loader.gd")
 const AirdriftSoloMaps := preload("airdrift_solo_maps.gd")
 
 const CHANNEL := "g2g"

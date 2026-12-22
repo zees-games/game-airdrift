@@ -1,8 +1,8 @@
-class_name AirdriftMapLoader
 extends GSMapLoader
 ## gs-map's loader, plus the server's own disk maps that are announced under a name no origin has
 ## ([constant AirdriftMapCatalogue.UNPUBLISHED]): their files are already here, so nothing is fetched.
 ## Only the names given to [method serve_from_disk] are treated so; a host's announcement is not.
+## Preloaded by path: a mounted pack's class_name is not registered in the host.
 
 ## content_id to the announced version.
 var _on_disk: Dictionary[StringName, String] = {}
