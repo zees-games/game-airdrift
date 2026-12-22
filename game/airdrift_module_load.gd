@@ -662,6 +662,9 @@ func _bind_shared_movement_names() -> void:
 func _bind_stats_report() -> void:
 	var _cv := GSGameStatsReport.bind(self,
 		func(on: bool) -> GSResult:
+			# The boards name players too, so 0 keeps them here as well; `report_to_backbone: false` keeps only the boards.
+			if game.boards != null:
+				game.boards.report_to_backbone = on and game.config.report_to_backbone
 			if game.progress == null or game.progress.stats == null:
 				return GSResult.fail(GSError.CODE_STATE, "No progress yet.")
 			if GSRegistry.get_service(GSGameStatsFeed.SERVICE) != game.progress.stats:

@@ -65,9 +65,11 @@ func _test_stats_report() -> void:
 	var _r0 := cv.set_value("0")
 	var _r1 := cv.set_value("1")
 	_check(progress.stats.report_to_backbone, "on with a backbone client makes the tracker report")
+	_check(game.boards.report_to_backbone == game.config.report_to_backbone, "and the boards follow report_to_backbone")
 	_check(progress.stats.get_node_or_null(GSGameStatsReport.TIMER_NAME) != null, "and adds the flush timer")
 	var _r2 := cv.set_value("0")
 	_check(not progress.stats.report_to_backbone, "off stops it again")
+	_check(not game.boards.report_to_backbone, "and the boards stop with it, whatever report_to_backbone says")
 	# The boards' reporter is handed the registered client, or no record ever reaches the site.
 	var was_reporting: bool = game.config.report_to_backbone
 	game.boards.reporter.client = null
@@ -81,6 +83,8 @@ func _test_stats_report() -> void:
 	game.config.report_to_backbone = was_reporting
 	GSRegistry.unregister_instance(&"gs_backbone_client", client)
 	client.free()
+	# Back to the default, so the later sections run with reporting as a server boots with it.
+	var _r4 := cv.set_value("1")
 
 	var recorder := GDScript.new()
 	recorder.source_code = "extends Node\nvar got: Array = []\nfunc report(key, event, count, meta):\n\tgot.append([key, event, count, meta])\n\treturn GSResult.success(null)\n"
