@@ -30,7 +30,7 @@
    "kind": "END",
    "track": 0,
    "teleport_to": "endroom",
-   "all": true,
+   "max_horizontal": 512,
    "note": "the trigger_teleport aimed at `endroom`"
   }
  ]
