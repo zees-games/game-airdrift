@@ -29,6 +29,9 @@ func _ready() -> void:
 	# A client is never the authority. Its timer is a display; its records go nowhere.
 	config.authoritative = _offline
 	config.initial_map = config.initial_map if _offline else &""
+	# Offline, this process fetches its own maps, and they are published under an owner.
+	if _offline and config.map_content_owner.strip_edges().is_empty():
+		config.map_content_owner = AirdriftSoloMaps.OWNER
 	game.config = config
 	# Maps copied in by hand are the player's own: offered alone, never named to a server.
 	AirdriftMapCatalogue.list_local = _offline

@@ -201,9 +201,10 @@ func _get_json(url: String) -> GSResult:
 
 ## A server names a disk-loaded map by the pack it is published as (`<owner>/<id>@<pack_version>`, a hash of the files,
 ## [method AirdriftMapCatalogue.pack_version]), so a client lacking it can fetch it; otherwise gs-map calls it local and the
-## client refuses the announce. Servers only. Built-in maps (no manifest) stay local.
+## client refuses the announce. Servers only: an offline game is its own authority ([member AirdriftMapCatalogue.list_local])
+## and has no client to tell, and a stamp there would download a map it already has. Built-in maps (no manifest) stay local.
 func _stamp_disk_map(map: GSMapDef) -> void:
-	if map == null or not config.authoritative or map.content_id != &"":
+	if map == null or not config.authoritative or AirdriftMapCatalogue.list_local or map.content_id != &"":
 		return
 	var manifest := str(map.meta.get("manifest", ""))
 	if manifest == "" or manifest.begins_with("res://gs_cloud"):

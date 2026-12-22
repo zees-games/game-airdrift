@@ -590,6 +590,12 @@ func _test_map_disk_stamped() -> void:
 		return
 	_server_game.config.map_content_owner = "someone"
 	_check(_server_game.maps.catalogue.add(map).ok, "and joins the server's catalogue")
+	var listed := AirdriftMapCatalogue.list_local
+	AirdriftMapCatalogue.list_local = true
+	var offline: GSResult = await _server_game.ensure_map_content(id)
+	AirdriftMapCatalogue.list_local = listed
+	_check(offline.ok and map.is_local(), "an offline game leaves it local, so it is never downloaded",
+		"%s %s" % [map.content_id, map.content_version])
 	var ensured: GSResult = await _server_game.ensure_map_content(id)
 	_check(ensured.ok and not map.is_local() and String(map.content_id) == "someone/%s" % id
 		and map.content_version == AirdriftMapCatalogue.pack_version(dir),
