@@ -6,6 +6,7 @@ const AirdriftMapCatalogue := preload("airdrift_map_catalogue.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 const AirdriftArsenal := preload("airdrift_arsenal.gd")
 const AirdriftWeaponIcons := preload("airdrift_weapon_icons.gd")
+const KeyDisplay := preload("airdrift_key_display.gd")
 
 var timer_hud: GSTimerHud = null
 ## The per-section sidebar on a staged map: left edge, vertically centred, so it shares
@@ -19,7 +20,7 @@ var _comparison: StringName = &"pb"
 ## The splits comparison the server last sent this client, which has no store of its own.
 ## Offline the game's own store answers and this stays empty.
 var _remote_reference: Dictionary = {}
-var _keys: Label = null
+var _keys: KeyDisplay = null
 var _status: Label = null
 var _spectating: Label = null
 var _spectators: PanelContainer = null
@@ -80,8 +81,8 @@ var _spectator_names := PackedStringArray()
 var clock_view: GSVoteClockView = null
 
 ## How far up from the bottom the notice line starts, in pixels: the clock block (92 up, about
-## 90 tall) plus a gap, in one place so moving the clock moves this.
-const NOTICE_CLEARANCE := 196.0
+## 110 tall) plus a gap, in one place so moving the clock moves this.
+const NOTICE_CLEARANCE := 216.0
 
 ## An administrator's `blind`, over the world and under the rest of the HUD: it takes the course
 ## away, not the runner's bearings, and chat and the console stay above it. Black, not white,

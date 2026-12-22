@@ -90,10 +90,10 @@ static func positions_to_text(value: Dictionary) -> String:
 
 
 ## The theme's HUD colours onto everything this HUD draws. [param palette] is the menu's
-## (gs-menu's `theme_changed`); null is the default theme, which is what a HUD built before
+## (gs-menu's `theme_changed`); null is the Console theme, which is what a HUD built before
 ## any menu — a suite, a server's preview — draws in.
 func apply_theme(palette: GSMenuPalette = null) -> void:
-	var p := palette if palette != null else GSMenuPalette.new()
+	var p := palette if palette != null else GSMenuThemes.stock().named(&"console")
 	if timer_hud != null:
 		timer_hud.panel_colour = p.hud_plate
 		timer_hud.neutral_colour = p.hud_text
@@ -102,23 +102,26 @@ func apply_theme(palette: GSMenuPalette = null) -> void:
 		timer_hud.behind_colour = p.hud_behind
 		timer_hud.queue_redraw()
 	if splits_panel != null:
-		# The plate stays the panel's own translucent one: it sits over the map, not over a
-		# theme's opaque card, and a heavier plate would be the loudest thing on the left.
+		# Lighter than the clock's card: a heavier plate would be the loudest thing on the left.
+		splits_panel.panel_colour = Color(p.hud_plate, p.hud_plate.a * 0.75)
 		splits_panel.neutral_colour = p.hud_text
 		splits_panel.ahead_colour = p.hud_ahead
 		splits_panel.behind_colour = p.hud_behind
 		splits_panel.dim_colour = Color(p.hud_text, 0.5)
 		splits_panel.queue_redraw()
 
-	# Text drawn straight over the world gets an outline in the theme's ink: the keys and
-	# the status line have no plate of their own, and white text over a pale sky, or a light
+	# Text drawn straight over the world gets an outline in the theme's ink: the status and
+	# notice lines have no plate of their own, and white text over a pale sky, or a light
 	# theme's dark text over a dark corridor, is otherwise not there.
-	for label in [_keys, _status, _notice, _spectating]:
+	for label in [_status, _notice, _spectating]:
 		if label == null:
 			continue
 		(label as Label).add_theme_color_override(&"font_color", p.hud_text)
 		(label as Label).add_theme_color_override(&"font_outline_color", p.hud_ink)
 		(label as Label).add_theme_constant_override(&"outline_size", 4)
+
+	if _keys != null:
+		_keys.apply_palette(p)
 
 	if _spectators != null:
 		_spectators.add_theme_stylebox_override(&"panel",

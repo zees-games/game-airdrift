@@ -58,14 +58,10 @@ func _ready() -> void:
 
 
 func _build_labels() -> void:
-	# The key display, directly under the clock; centred, and padded rather than
-	# proportional so the four keys do not jump sideways as they light up.
-	_keys = _label("Keys", HORIZONTAL_ALIGNMENT_CENTER)
-	_keys.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_keys.offset_left = 0.0
-	_keys.offset_right = 0.0
-	_keys.offset_top = -80.0
-	_keys.offset_bottom = -52.0
+	# The key display, directly under the clock, placed by `place()`.
+	_keys = KeyDisplay.new()
+	_keys.name = "Keys"
+	add_child(_keys)
 
 	# Reference rather than gameplay (map, track, time limit, rules), along the top.
 	_status = _label("Status", HORIZONTAL_ALIGNMENT_CENTER)
@@ -302,14 +298,8 @@ func _process(delta: float) -> void:
 	var buttons := cmd.buttons if cmd != null else 0
 
 	# No speed here: `GSTimerHud` draws it, and the same number twice was the old layout.
-	_keys.text = "%s %s %s %s    %s  %s" % [
-		"W" if move.y > 0.1 else "·",
-		"A" if move.x < -0.1 else "·",
-		"S" if move.y < -0.1 else "·",
-		"D" if move.x > 0.1 else "·",
-		"JUMP" if buttons & GSFpsCommand.BUTTON_JUMP else "····",
-		"DUCK" if buttons & GSFpsCommand.BUTTON_CROUCH else "····",
-	]
+	_keys.show_input(move, buttons & GSFpsCommand.BUTTON_JUMP != 0,
+		buttons & GSFpsCommand.BUTTON_CROUCH != 0)
 
 	# No track either: `GSTimerHud` draws it beside the style.
 	var parts := PackedStringArray([
