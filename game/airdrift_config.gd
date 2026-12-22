@@ -301,9 +301,10 @@ func map_content_id(id: StringName) -> String:
 ## A replay bot, as every community timer has. Needs [member record_replays].
 @export var show_replay_bot: bool = true
 
-## Whether published boards reach the TMC backbone. Off by default: it sends player
-## names and times off the server, and that is an operator's decision.
-@export var report_to_backbone: bool = false
+## Whether published boards reach the TMC backbone, like stats and achievements: on, and
+## quiet on a server with no backbone client. It sends player names and times off the
+## server; an operator turns it off here.
+@export var report_to_backbone: bool = true
 
 ## Whether the server counts per-player statistics and awards achievements.
 ##

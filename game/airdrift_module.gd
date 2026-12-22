@@ -6,6 +6,9 @@ extends "airdrift_module_cvars.gd"
 const NAME_PREFIX := "airdrift_"
 const OLD_NAME_PREFIX := "g2g_"
 const AirdriftMapEdit := preload("airdrift_map_edit.gd")
+const _Points := preload("airdrift_points.gd")
+
+var points: _Points = null
 
 ## The cvar aliases [method _add_old_names] set; the console is not the module's, so unload takes them back.
 var _old_cvar_names: PackedStringArray = PackedStringArray()
@@ -75,6 +78,12 @@ func _module_load() -> GSResult:
 	var serviced: GSResult = await _build_services()
 	GSLog.result(CHANNEL, "chat, voice and moderation", serviced)
 
+	# Again, now that the identity and services layers have had the chance to register a backbone client.
+	_bind_stats_report()
+	game._bind_board_reporter()
+	points = _Points.new()
+	points.attach(self)
+
 	var voted := _build_vote()
 	GSLog.result(CHANNEL, "the vote", voted)
 
@@ -86,6 +95,9 @@ func _module_load() -> GSResult:
 
 func _module_unload() -> void:
 	_remove_old_names()
+	if points != null:
+		points.release()
+		points = null
 	if game != null and game.progress != null and GSRegistry.get_service(GSGameStatsFeed.SERVICE) == game.progress.stats:
 		GSRegistry.unregister_instance(GSGameStatsFeed.SERVICE, game.progress.stats)
 	# The link and the runtime hold each other through broadcast.

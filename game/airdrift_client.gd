@@ -92,7 +92,7 @@ func _ready() -> void:
 	var listed := servers.setup()
 	GSLog.result("g2g.client", "the server browser", listed)
 
-	# The starter set: the equipped list needs a credential the client does not hold (the server reads it).
+	# The player's own equipped actions once signed in, the starter set until then.
 	GSLog.result("g2g.client", "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
 
 	_grab_mouse()

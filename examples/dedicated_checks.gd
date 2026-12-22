@@ -41,12 +41,19 @@ func _test_stats_report() -> void:
 	_section("stats_report")
 	var cv: GSConVar = server.console.find_cvar("stats_report")
 	var progress: Object = game.progress
-	_check(cv != null and cv.get_string() == "0", "stats_report is registered and off by default")
+	_check(cv != null and cv.get_string() == "1", "stats_report is registered and on by default")
 	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone,
-		"and the tracker does not report at boot")
+		"and the tracker stays quiet with no backbone client")
+	var module: Object = server.modules.get_module("airdrift")
+	var points: Object = module.get("points")
+	_check(points != null and points.reporter == null, "app points are off until configured")
+	_check(game.timers.player_finished.is_connected(points._on_finished) and game.timers.record_accepted.is_connected(points._on_record),
+		"and finishes and records are wired to them")
+	_check(AirdriftConfig.new().report_to_backbone, "boards report by default")
 	if cv == null or progress == null:
 		return
-	var _off := cv.set_value("1")
+	var _off := cv.set_value("0")
+	var _on := cv.set_value("1")
 	_check(not progress.stats.report_to_backbone, "on with no backbone client stays off, not a crash")
 
 	var client := Node.new()
@@ -74,6 +81,29 @@ func _test_stats_report() -> void:
 	game.config.report_to_backbone = was_reporting
 	GSRegistry.unregister_instance(&"gs_backbone_client", client)
 	client.free()
+
+	var recorder := GDScript.new()
+	recorder.source_code = "extends Node\nvar got: Array = []\nfunc report(key, event, count, meta):\n\tgot.append([key, event, count, meta])\n\treturn GSResult.success(null)\n"
+	var _r3 := recorder.reload()
+	var fake: Node = recorder.new()
+	var session := GSClientSession.new()
+	session.peer_id = 99010
+	session.userid = 9901
+	session.identity = GSAuthIdentity.new()
+	(session.identity as GSAuthIdentity).claims = {"scoped_key": "k1"}
+	var _adopted := server.adopt_session(session)
+	points.reporter = fake
+	points._report(&"u9901", "map_finished")
+	points._report(&"bot1", "map_finished")
+	var row := GSTimerRecord.new()
+	row.player_id = &"u9901"
+	points._on_record(row, null, 1)
+	points._on_record(row, null, 2)
+	var events: Array = (fake.get("got") as Array).map(func(e: Array) -> String: return "%s:%s" % [e[0], e[1]])
+	_check(events == ["k1:map_finished", "k1:server_record", "k1:personal_best"], "a finish and a record file app points for a player, not a bot", str(events))
+	points.reporter = null
+	var _released := server.release_session(session.peer_id)
+	fake.free()
 	_done()
 
 

@@ -16,7 +16,7 @@ extends "headless_client_solo.gd"
 ##
 ## Exits non-zero on any failure.
 
-const CHECKS := 112
+const CHECKS := 113
 const SECTIONS := 19
 
 
@@ -214,6 +214,7 @@ func _test_tab_holds_the_board() -> void:
 	tab.keycode = KEY_TAB
 	tab.pressed = true
 	_check(menu.handle_event(tab) and menu.scoreboard.is_open(), "Tab puts the board up")
+	_check(menu.page(&"store") != null, "and the menu has the app's Store page")
 	var rows := menu.scoreboard.rows()
 	_check(rows.any(func(r: Dictionary) -> bool: return bool(r.get("you", false)) and str(r.get("name", "")) == _client.player.display_name),
 		"with this runner on it, picked out", str(rows))

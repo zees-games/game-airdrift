@@ -633,6 +633,7 @@ func _build_overlays() -> void:
 		if hud != null:
 			hud.notice("Theme: %s" % palette.display_name)
 	)
+	_setup_store_page()
 	_wire_scoreboard()
 	_refresh_menu_words()
 
@@ -648,6 +649,15 @@ func _build_overlays() -> void:
 		presentation.settings.changed.connect(
 			func(_key: StringName, _value: Variant, _why: StringName) -> void: apply_client_settings()
 		)
+
+
+## The app's Store page, which GameSpice Game only adds by itself to a menu it built. By name, so an older shell goes without.
+func _setup_store_page() -> void:
+	if platform == null or not platform.has_method(&"add_store_panel"):
+		return
+	var _page: Variant = platform.call(&"add_store_panel", menu, func() -> String:
+		var auth: Object = GSRegistry.get_node_service(&"gs_auth_client")
+		return str(auth.call(&"account_key")) if auth != null and auth.has_method(&"account_key") else "")
 
 
 ## The Tab board. A timer server's board is not kills and deaths: it is each runner's style,

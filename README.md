@@ -232,11 +232,13 @@ Records are kept in files under `user://airdrift/records` unless you give the se
   "points_weighting": 0.975,
   "enforce_stages": true,
   "resume_seconds": 600,
-  "report_to_backbone": false
+  "report_to_backbone": true
 }
 ```
 
-`points_formula` is `curve`, `tiered` or `placement`. If the database will not open, the server logs an error and uses files for that session. With `report_to_backbone` on, times and ranking points are published to the server's page on GameSpice.
+`points_formula` is `curve`, `tiered` or `placement`. If the database will not open, the server logs an error and uses files for that session. `report_to_backbone` is on by default: times and ranking points, with player names, are published to the server's page on GameSpice when the server has a backbone client; set it to `false` to keep them on the server. Stats and achievements report the same way (`stats_report 0` turns that off).
+
+Signed-in players earn app points for finishing a map, a personal best and a server record (event keys `map_finished`, `personal_best`, `server_record`). What each is worth is set in the server's points config (`user://app_points.json` or `GS_POINTS_*`).
 
 ### Admin commands
 

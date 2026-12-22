@@ -32,7 +32,6 @@ var _loaded_platform := false
 func _build_identity() -> GSResult:
 	identity = AirdriftIdentity.new()
 	identity.name = "Identity"
-	identity.report_to_backbone = game.config.report_to_backbone
 	add_child(identity)
 
 	var ready: GSResult = await identity.setup()
@@ -659,7 +658,7 @@ func _bind_shared_movement_names() -> void:
 	var _made := _shared_names.bind_cvars(Callable(self, "add_cvar"), GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY)
 
 
-## The family `stats_report` cvar (off by default); the tracker is registered when first needed, since the progress node may not exist at load.
+## The family `stats_report` cvar (on by default; bound again once the services are up, for a backbone client they registered); the tracker is registered when first needed, since the progress node may not exist at load.
 func _bind_stats_report() -> void:
 	var _cv := GSGameStatsReport.bind(self,
 		func(on: bool) -> GSResult:

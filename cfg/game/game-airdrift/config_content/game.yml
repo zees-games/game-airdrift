@@ -49,8 +49,8 @@
 # record_replays: true
 # Whether the server record's replay runs the map as a ghost everybody can see — A replay bot, as every commu...
 # show_replay_bot: true
-# Whether published boards reach the TMC backbone. Off by default: it sends player names and times off the se...
-# report_to_backbone: false
+# Whether published boards reach the TMC backbone, like stats and achievements: on, and quiet on a server wit...
+# report_to_backbone: true
 # Whether the server counts per-player statistics and awards achievements.
 # keep_progress: true
 # The highest stage or checkpoint number the zone editor's ] key reaches. 0 is unlimited. At the limit the ke... [0..1000000]
