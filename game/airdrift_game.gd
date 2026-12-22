@@ -178,6 +178,7 @@ func _build_maps() -> void:
 	maps.name = "Maps"
 	maps.world_ref = GSNodeRef.of_path(^"../World")
 	add_child(maps)
+	maps.loader = AirdriftMapLoader.new()
 
 	maps.catalogue = _map_catalogue()
 

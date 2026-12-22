@@ -185,6 +185,9 @@ var _timers_fed_for: int = -1
 ## reports a refused announce with no map, because it refused to make one.
 var _map_handling: StringName = &""
 
+## Client: whether that announce is of a server's own unpublished files, which no client can download.
+var _map_unpublished: bool = false
+
 ## Client: the map the server is simulating, as its last `load` said. See [method in_transit].
 var _server_map: StringName = &""
 

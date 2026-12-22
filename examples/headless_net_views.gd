@@ -1,4 +1,4 @@
-extends "headless_net_maps.gd"
+extends "headless_net_disk_maps.gd"
 
 ## game-airdrift's netcode suite, the sections about what a client sees of others: the remote
 ## workbench, ghosts and solid players, blind and beacon, spectating, hunters, leaving, votes and the clock.

@@ -54,6 +54,10 @@ const STRIPPED := [".remap", ".import"]
 ## map is this game's own, and an import with no credit in its zones file says so. Both
 ## are placeholders rather than names, and [method credit] is how anything that shows a
 ## player who made a map tells the two apart (`[credit-1]`).
+## Starts the content version a server announces for a disk map that matches no published pack
+## (see `AirdriftGame._name_disk_map`): there is nothing to download, and the client says so.
+const UNPUBLISHED := "unpublished-"
+
 const BUILT_IN_AUTHOR := "airdrift"  # legacy id: saved-data/wire name kept so existing data and published packs keep working
 const IMPORTED_AUTHOR := "imported"
 

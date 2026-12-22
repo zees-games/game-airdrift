@@ -253,12 +253,9 @@ game/airdrift_game_content.gd::_latest_map_version::dynamic_call	3
 game/airdrift_game_content.gd::_latest_map_version::string_build	2
 game/airdrift_game_content.gd::_mark_delivered::alloc	1
 game/airdrift_game_content.gd::_mark_delivered::string_build	1
-game/airdrift_game_content.gd::_stamp_disk_map::alloc	1
-game/airdrift_game_content.gd::_stamp_disk_map::dynamic_call	1
-game/airdrift_game_content.gd::_stamp_disk_map::string_build	1
-game/airdrift_game_content.gd::ensure_map_content::alloc	5
+game/airdrift_game_content.gd::ensure_map_content::alloc	4
 game/airdrift_game_content.gd::ensure_map_content::dynamic_call	3
-game/airdrift_game_content.gd::ensure_map_content::string_build	4
+game/airdrift_game_content.gd::ensure_map_content::string_build	3
 game/airdrift_game_content.gd::ensure_map_content::untyped_array	1
 game/airdrift_game_content.gd::fetch_content_maps::alloc	7
 game/airdrift_game_content.gd::fetch_content_maps::singleton_lookup	1
@@ -283,7 +280,7 @@ game/airdrift_game_state.gd::board_definitions::alloc	1
 game/airdrift_game_state.gd::set_tick_rate::alloc	1
 game/airdrift_hud.gd::<members>::untyped_array	1
 game/airdrift_hud.gd::_process::alloc	1
-game/airdrift_hud.gd::_process::string_build	2
+game/airdrift_hud.gd::_process::string_build	1
 game/airdrift_hud.gd::_weapon_defs::untyped_array	1
 game/airdrift_hud.gd::apply_standing::untyped_array	1
 game/airdrift_hud.gd::now_playing_text::string_build	2

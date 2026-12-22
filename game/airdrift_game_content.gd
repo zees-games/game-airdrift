@@ -52,7 +52,7 @@ func ensure_map_content(id: StringName) -> GSResult:
 		return GSResult.fail(GSError.CODE_INVALID, "No map id.")
 
 	if maps != null and maps.catalogue != null and maps.catalogue.has(id):
-		_stamp_disk_map(maps.catalogue.get_map(id))
+		await _load_disk_map_name(maps.catalogue.get_map(id))
 		return GSResult.success(null)
 
 	if _map_content_seen.has(id):
@@ -96,8 +96,17 @@ func ensure_map_content(id: StringName) -> GSResult:
 			offered_maps.remove_at(offered_maps.find(String(id)))
 		return res.wrap("could not fetch the map %s" % id)
 
-	# `ensure` returns the entry scene path or the mount prefix; the catalogue wants the directory.
-	var where := str(res.value)
+	var added := _load_delivered(id, str(res.value))
+
+	if added.ok:
+		_map_content_seen[id] = true
+
+	return added
+
+
+## Puts the delivered map [param id] in the catalogue (replacing a disk copy), from what `ensure` answered:
+## the entry scene path or the mount prefix. The catalogue wants the directory.
+func _load_delivered(id: StringName, where: String) -> GSResult:
 	var dir := where.get_base_dir() if where.ends_with(".json") else where
 	var map := AirdriftMapCatalogue.at_directory(id, dir)
 
@@ -114,7 +123,6 @@ func ensure_map_content(id: StringName) -> GSResult:
 	if not added.ok:
 		return added
 
-	_map_content_seen[id] = true
 	GSLog.info(CHANNEL, "a map was added from delivered content", {
 		"map": String(id), "version": map.content_version, "dir": dir
 	})
@@ -199,16 +207,80 @@ func _get_json(url: String) -> GSResult:
 	return res
 
 
-## A server names a disk-loaded map by the pack it is published as (`<owner>/<id>@<pack_version>`, a hash of the files, [method AirdriftMapCatalogue.pack_version]), so a client lacking it can fetch it; otherwise gs-map calls it local and the client refuses the announce.
-## Servers only: an offline game is its own authority ([member AirdriftMapCatalogue.list_local]) and has no client to tell, and a stamp there would download a map it already has. Built-in maps (no manifest) stay local.
-func _stamp_disk_map(map: GSMapDef) -> void:
-	if map == null or not config.authoritative or AirdriftMapCatalogue.list_local or map.content_id != &"":
+## Names a disk-loaded map for the announce: a published pack only when its geometry is this server's byte for byte (the server then plays that copy), else `<owner>/<id>@`[constant AirdriftMapCatalogue.UNPUBLISHED]`<hash>`, which only a client with the same files can follow.
+## Servers only: an offline game is its own authority ([member AirdriftMapCatalogue.list_local]). Built-in maps (no manifest) stay local. Never fails the map change; an unverified map is asked about again next time.
+func _load_disk_map_name(map: GSMapDef) -> void:
+	if map == null or not config.authoritative or AirdriftMapCatalogue.list_local:
+		return
+	if map.content_id != &"" and not map.content_version.begins_with(AirdriftMapCatalogue.UNPUBLISHED):
 		return
 	var manifest := str(map.meta.get("manifest", ""))
 	if manifest == "" or manifest.begins_with("res://gs_cloud"):
 		return
-	map.content_id = StringName(config.map_content_id(map.id))
-	map.content_version = AirdriftMapCatalogue.pack_version(manifest.get_base_dir())
+	var id := map.id
+	var dir := manifest.get_base_dir()
+	var hashed := AirdriftMapCatalogue.pack_version(dir)
+	var content_id := config.map_content_id(id)
+	var why := "there is no content client to check the published pack with"
+	var cloud: Object = GSRegistry.get_service(map_content_service)
+
+	if cloud != null and cloud.has_method("ensure") and cloud.has_method("resolve_manifest"):
+		var versions := PackedStringArray()
+		var pinned := PackedStringArray(_pinned_maps.get(id, []))
+		if not pinned.is_empty():
+			content_id = pinned[0]
+			versions.append(pinned[1])
+		else:
+			# The newest release, else what `tools/publish_maps.gd` would have called these files.
+			var newest := str(_offered_versions.get(id, ""))
+			if newest == "":
+				newest = await _latest_map_version(cloud, content_id)
+			if newest != "":
+				versions.append(newest)
+			if not versions.has(hashed):
+				versions.append(hashed)
+
+		for version in versions:
+			var found: Variant = await cloud.call("resolve_manifest", StringName(content_id), version)
+			if not (found is GSResult) or not (found as GSResult).ok:
+				why = "%s@%s is not published where this server looks" % [content_id, version]
+				continue
+			var differs := _load_differing_file(dir, id, (found as GSResult).value)
+			if differs != "":
+				why = "%s differs from the published %s@%s" % [differs, content_id, version]
+				continue
+			var got: Variant = await cloud.call("ensure", StringName(content_id), version)
+			if not (got is GSResult) or not (got as GSResult).ok:
+				why = "%s@%s could not be downloaded" % [content_id, version]
+				continue
+			var adopted := _load_delivered(id, str((got as GSResult).value))
+			if adopted.ok:
+				return
+			why = adopted.error.message
+
+	map.content_id = StringName(content_id)
+	map.content_version = AirdriftMapCatalogue.UNPUBLISHED + hashed.get_slice("-", 1)
+	# Named for the peers only: this server loads the files it has.
+	(maps.loader as AirdriftMapLoader).serve_from_disk(map)
+	GSLog.warn(CHANNEL, "players without this map cannot download it from this server", {
+		"map": String(id), "why": why, "dir": dir,
+		"remedy": "publish these files (tools/publish_maps.sh), or remove the local copy so the published one is played",
+	})
+
+
+## The first file that decides the geometry ([code]<id>.json[/code], [code].bin[/code], [code].doc.json[/code]) which
+## [param published] does not hold with the bytes [param dir] has, or "". Textures and lightmaps only change the look.
+func _load_differing_file(dir: String, id: StringName, published: GSCloudManifest) -> String:
+	var theirs: Dictionary[String, String] = {}
+	for file in published.files:
+		theirs[file.path] = file.sha256.to_lower()
+	for suffix in [".json", ".bin", ".doc.json"]:
+		var name := String(id) + str(suffix)
+		var path := dir.path_join(name)
+		var mine := FileAccess.get_sha256(path) if FileAccess.file_exists(path) else ""
+		if mine != theirs.get(name, ""):
+			return name
+	return ""
 
 
 ## Names the content id and version of a map that came out of a gs-cloud mount, so a client can be sent it.

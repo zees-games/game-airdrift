@@ -456,6 +456,7 @@ func _on_map_message(payload: Dictionary) -> void:
 		if GSMapMessage.kind_of(payload) == GSMapMessage.KIND_ANNOUNCE and def is Dictionary
 		else &""
 	)
+	_map_unpublished = def is Dictionary and str((def as Dictionary).get("content_version", "")).begins_with(AirdriftMapCatalogue.UNPUBLISHED)
 	map_client.handle(payload)
 	_map_handling = &""
 
@@ -471,6 +472,10 @@ func _on_map_fetch_failed(map: GSMapDef, error: GSError) -> void:
 	var why := error.message if error != null else "unknown"
 	if error != null and error.detail != "":
 		why = "%s (%s)" % [why, error.detail]
+	# gs-map only knows the announce is unusable; the server's version says why, and what to do about it.
+	if _map_unpublished:
+		why = ("the server plays its own copy of %s, which is not published, so it cannot be downloaded. "
+			+ "Ask its owner to publish the map, or for the same files") % id
 	GSLog.warn(CHANNEL, "cannot follow the server to its map", {"map": String(id), "why": why})
 	map_refused.emit(id, why)
 
