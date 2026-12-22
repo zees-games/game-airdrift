@@ -1,6 +1,12 @@
 extends "dedicated_votes.gd"
 const AirdriftTestPorts := preload("test_ports.gd")
 
+
+class _Account extends RefCounted:
+	var uid := "suite:banned"
+	var is_guest := false
+
+
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	GSLog.signals().record.connect(_on_log_record)
@@ -38,6 +44,7 @@ func _run() -> void:
 		_test_replay_bot_cvar()
 		_test_query_and_chat()
 		await _test_services()
+		await _check_ban_follows_the_account()
 		await _test_browser()
 		_test_vote()
 		await _test_map_menu_permissions()
@@ -708,3 +715,18 @@ func _test_exits_clean(probe: Array) -> void:
 	_check(not hung and not text.contains("still in use at exit"), "and no resource",
 		"it was killed before it reached its exit" if hung else ExitProbe.line_with(text, "still in use at exit"))
 	_done()
+
+
+## A ban is filed under the account and asked for by the account. A seat number is handed out again from 1 at
+## every start, so a stored ban on one would turn away a stranger.
+func _check_ban_follows_the_account() -> void:
+	var services: Object = server.modules.get_module("airdrift").get("services")
+	var moderation: GSModerationManager = services.get("moderation")
+	var seat := GSClientSession.new(1, 1)
+	seat.identity = _Account.new()
+	for uid: String in ["1", "suite:banned"]:
+		var ban: GSResult = await moderation.issue(GSPunishment.Kind.BAN, GSPunishmentSubject.for_uid(uid), "testing", "suite", 3600)
+		var admitted: GSResult = services.call("check_admission", seat)
+		_check(ban.ok and admitted.ok == (uid == "1"), "a ban on %s is about that account" % uid)
+		if ban.ok:
+			await moderation.revoke((ban.value as GSPunishment).id, "suite", "over")

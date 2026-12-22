@@ -159,7 +159,7 @@ func _build_moderation() -> GSResult:
 	# served to the next player to join.
 	moderation.key_for_peer = func(peer: int) -> String:
 		var session := server.session_of(peer)
-		return "" if session == null else GSPunishmentSubject.for_uid(str(session.userid))
+		return "" if session == null else GSPunishmentSubject.for_uid(session.uid())
 
 	add_child(moderation)
 
@@ -649,7 +649,7 @@ func check_admission(session: GSClientSession) -> GSResult:
 	if moderation == null or session == null:
 		return GSResult.success(null)
 
-	return moderation.check_admission(str(session.userid), session.address)
+	return moderation.check_admission(session.uid(), session.address)
 
 
 func _player_of(peer: int) -> AirdriftPlayer:
