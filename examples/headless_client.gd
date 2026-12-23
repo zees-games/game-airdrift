@@ -16,7 +16,7 @@ extends "headless_client_solo.gd"
 ##
 ## Exits non-zero on any failure.
 
-const CHECKS := 113
+const CHECKS := 114
 const SECTIONS := 19
 
 
@@ -56,7 +56,7 @@ func _run() -> void:
 	await _test_spectating_holds_the_runner()
 	_test_r_once_and_twice()
 	_test_p_cycles_the_theme()
-	_test_tab_holds_the_board()
+	await _test_tab_holds_the_board()
 	await _test_the_layout_editor_is_an_overlay()
 	await _test_the_camera_is_the_watched_players()
 	await _test_a_dead_body_falls()
@@ -223,6 +223,9 @@ func _test_tab_holds_the_board() -> void:
 	tab.pressed = false
 	var _up := menu.handle_event(tab)
 	_check(not menu.scoreboard.is_open(), "letting go puts it away")
+	# The shared interactive board: right button, profile click on a player but not a bot, row menu.
+	var probe: Dictionary = await GSMenuScoreboardProbe.run(menu.scoreboard, get_tree())
+	_check(bool(probe.get("ok", false)), "the board goes interactive, a click opens a player's profile and a right click gives a menu", str(probe))
 	_done()
 
 
