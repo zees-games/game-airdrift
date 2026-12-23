@@ -32,8 +32,8 @@ class FakeSolo extends Node:
 func _test_solo_in_the_shell() -> void:
 	_section("solo in the browser shell: Leave and the course list")
 	var before_label := _client.menu_leave_label()
-	_check(_client.game.offered_maps.is_empty() and AirdriftSoloMaps.session() == null,
-		"outside a solo session nothing is offered on M", str(_client.game.offered_maps.size()))
+	_check(AirdriftSoloMaps.session() == null and _client.game.offered_maps.is_empty() == (GSRegistry.get_service(_client.game.map_content_service) == null),
+		"with no shell, M offers the packs' courses whenever there is a content client", str(_client.game.offered_maps.size()))
 
 	var solo := FakeSolo.new()
 	add_child(solo)

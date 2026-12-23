@@ -234,22 +234,27 @@ func cycle_spectate(forward: bool) -> void:
 	bridge.ask_spectate(AirdriftEvents.SPECTATE_NEXT if forward else AirdriftEvents.SPECTATE_PREVIOUS)
 
 
-## Inside the browser shell's solo session (`gs_solo`), a pack's courses are named by the stock list and fetched from the shell's origin on demand, under its owner. A no-op
-## anywhere else, so a desktop offline game lists what it holds. A session's start map (the site's "Play map", `?map=`) replaces the first course; the game fetches it like a pick.
+## A pack's courses are named by the stock list and fetched on demand, under its owner: in the shell's solo session (`gs_solo`) and in any build with a content client
+## (native, from source). With neither, M lists what is held. A session's start map (the site's "Play map", `?map=`) replaces the first course; the game fetches it like a pick.
 func _offer_solo_maps() -> void:
 	# Offline, in the shell or on a desktop, this process fetches its own maps, and they are published under an owner.
 	if game.config.map_content_owner.strip_edges().is_empty():
 		game.config.map_content_owner = AirdriftSoloMaps.OWNER
 	var solo := AirdriftSoloMaps.session()
-	if solo == null:
+	if not _fetches_maps():
 		return
 	var offered := PackedStringArray(AirdriftSoloMaps.IDS)
-	var start := str(solo.get(&"start_map")) if &"start_map" in solo else ""
+	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""
 	if AirdriftSoloMaps.valid_start_map(start):
 		game.config.initial_map = StringName(start)
 		if not offered.has(start):
 			offered.append(start)
 	game.offered_maps = offered
+
+
+## Whether this solo game can download a course: the shell's session, or a content client of its own.
+func _fetches_maps() -> bool:
+	return AirdriftSoloMaps.session() != null or GSRegistry.get_service(game.map_content_service) != null
 
 
 ## Solo only: a converted map folder or `.zip` dropped on the window or executable, named by `--map-path=` or chosen with
@@ -309,7 +314,7 @@ func _say_drop(text: String) -> void:
 ## Widens the stock list to the maps collection as the origin publishes it. Not awaited: M
 ## shows the stock list until the collection is in, and keeps it if no origin answers.
 func _offer_collection() -> void:
-	if AirdriftSoloMaps.session() == null or game == null:
+	if game == null or not _fetches_maps():
 		return
 	var _offered: GSResult = await game.offer_collection("%s/%s" % [AirdriftSoloMaps.OWNER, AirdriftSoloMaps.COLLECTION], AirdriftSoloMaps.IDS)
 
