@@ -2,5 +2,8 @@
     "id": "game-airdrift",
     "name": "Airdrift",
     "settings": "game_airdrift",
-    "settings_dir": "user://g2g_settings"
+    "settings_dir": "user://g2g_settings",
+	"server_scene": "res://scenes/airdrift_server.tscn",
+	"module": "res://game/airdrift_module.gd",
+	"max_players": 32
 }
