@@ -48,6 +48,15 @@ var _goal_grid := {}
 var _pit_grid := {}
 var _grid_goals := -1
 var _grid_pits := -1
+## Whether gs-sim's `GSSimCourseZones` answers [method event_at] and [method events_native] when it is loaded.
+static var native_zones := true
+## Bodies it answered for, printed by the bots' `describe_lines`.
+static var native_asked := 0
+## A course script that redefines one of these is asked in script.
+const NATIVE_HOOKS: PackedStringArray = ["event_at", "_any_contains", "_index_zones", "_grid_of"]
+const ZONE_HOOKS: PackedStringArray = ["contains", "is_point_kind"]
+## The same zones in gs-sim, or null: written by [method _index_zones].
+var _twin: Object = null
 
 
 ## The course for stage [param number] of the main track of the map [param game] has loaded (0 is
@@ -207,6 +216,9 @@ func settle_zones() -> void:
 ## What [param state] is in: in a goal zone, in a pit, below the course, or none of those.
 func event_at(state: Variant) -> int:
 	var position: Vector3 = state.position
+	if _native_ready():
+		native_asked += 1
+		return _twin.event_of(position, state.velocity, floor_y)
 	if position.y < floor_y:
 		return EVENT_BELOW
 	# A fall faster than any drop on these maps is a motor exploit (a state frozen in a pit slab
@@ -215,14 +227,34 @@ func event_at(state: Variant) -> int:
 		return EVENT_PIT
 	if goal_fn.is_valid() and bool(goal_fn.call(state)):
 		return EVENT_GOAL
-	if _grid_goals != goal_zones.size() or _grid_pits != pit_zones.size():
-		_index_zones()
+	_refresh_zones()
 	var cell := Vector2i(floori(position.x / ZONE_CELL), floori(position.z / ZONE_CELL))
 	if _any_contains(_goal_grid, cell, position):
 		return EVENT_GOAL
 	if _any_contains(_pit_grid, cell, position):
 		return EVENT_PIT
 	return EVENT_NONE
+
+
+## [method event_at] for every body of a tick in one call, a byte each; empty when it has to be asked in script, one by one.
+func events_native(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
+	if not _native_ready():
+		return PackedByteArray()
+	native_asked += positions.size()
+	return _twin.events(positions, velocities, floor_y)
+
+
+## Whether gs-sim holds the zones as they are now. A [member goal_fn] is script, so a course with one is asked in script.
+func _native_ready() -> bool:
+	if not native_zones or goal_fn.is_valid():
+		return false
+	_refresh_zones()
+	return _twin != null
+
+
+func _refresh_zones() -> void:
+	if _grid_goals != goal_zones.size() or _grid_pits != pit_zones.size():
+		_index_zones()
 
 
 func _any_contains(grid: Dictionary, cell: Vector2i, position: Vector3) -> bool:
@@ -242,6 +274,30 @@ func _index_zones() -> void:
 	_pit_grid = _grid_of(pit_zones)
 	_grid_goals = goal_zones.size()
 	_grid_pits = pit_zones.size()
+	_twin = _make_twin()
+
+
+## The zones in a `GSSimCourseZones`, or null without gs-sim or when a script of the game's own redefines the test.
+func _make_twin() -> Object:
+	if not GSSim.has(&"course_zones"):
+		return null
+	var base := load(AirdriftPaths.rebase("res://game/airdrift_surf_course.gd")) as GDScript
+	if GSNativeHooks.overridden(self, base, NATIVE_HOOKS, "airdrift course zones"):
+		return null
+	var twin: Object = ClassDB.instantiate(&"GSSimCourseZones")
+	twin.begin(STUCK_FALL)
+	for goal: bool in [true, false]:
+		var zones := goal_zones if goal else pit_zones
+		for zone: GSTimerZone in zones:
+			if GSNativeHooks.overridden(zone, GSTimerZone, ZONE_HOOKS, "airdrift course zones"):
+				return null
+			if zone.is_point_kind():
+				continue
+			if zone.shape == GSTimerZone.Shape.SPHERE:
+				twin.add_sphere(goal, zone.from, zone.number)
+			else:
+				twin.add_box(goal, zone.from, zone.to)
+	return twin
 
 
 static func _grid_of(zones: Array[GSTimerZone]) -> Dictionary:

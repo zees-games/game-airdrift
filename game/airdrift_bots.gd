@@ -1,6 +1,7 @@
 extends Node
 
 const AirdriftGame := preload("airdrift_game.gd")
+const AirdriftMapMechanics := preload("airdrift_map_mechanics.gd")
 const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 const AirdriftRouteBot := preload("airdrift_route_bot.gd")
@@ -80,10 +81,8 @@ var game: AirdriftGame = null
 ## Bot player ids, oldest first.
 var ids: Array[StringName] = []
 
-## Per bot: `{"pilot": GSBotSurfPilot or null, "route": AirdriftRouteBot or null, "ticks": int,
-## "rides": int, "arrived": int, "fell": int, "stuck": int, "usec": int, "driven": int,
-## "best": float}`.
-var _riders: Dictionary = {}
+## Each bot's [Rider], by player id.
+var _riders: Dictionary[StringName, Rider] = {}
 
 ## The stage every bot rides on this map, or null when the map has none a course can be read
 ## from (it then stands at the spawn).
@@ -101,8 +100,13 @@ var _native_routes: Object = null
 ## The route points [member _native_route_id] was written from.
 var _native_points: Array[Dictionary] = []
 var _native_route_id := -1
-## Route bots waiting for this tick's one native call: `[player, rider, route]` each.
-var _batch: Array = []
+## Route bots waiting for this tick's one native call, a row each: who, and what the call is given.
+var _batch: Array[Rider] = []
+var _batch_players: Array[AirdriftPlayer] = []
+var _batch_slots := PackedInt32Array()
+var _batch_at := PackedVector3Array()
+var _batch_velocity := PackedVector3Array()
+var _batch_grounded := PackedByteArray()
 var _batch_space: PhysicsDirectSpaceState3D = null
 var _batch_tunables: GSFpsTunables = null
 ## The planner for this map, or null (off, no gs-npc-ai, or the map has a route file).
@@ -110,6 +114,30 @@ var nav: RefCounted = null
 ## Whether the route is still being planned; the bots stand until it is.
 var _planning := false
 var _next_session := FIRST_SESSION
+
+
+## One bot's ride and its counts on this map.
+class Rider:
+	extends RefCounted
+	var pilot: GSBotSurfPilot = null
+	var route: AirdriftRouteBot = null
+	## The map [member pilot] was made for.
+	var map: StringName = &""
+	## Written afresh every tick the bot is driven natively.
+	var command := GSFpsCommand.new()
+	var ticks := 0
+	var rides := 0
+	var arrived := 0
+	var fell := 0
+	var stuck := 0
+	var usec := 0
+	var worst_usec := 0
+	var driven := 0
+	var best := 0.0
+	var far := 0.0
+	var far_ride := 0.0
+	var anchor := Vector3.INF
+	var anchor_tick := 0
 
 
 ## A bot, named [param display_name], at the stage's start. Null when the game refused it.
@@ -121,9 +149,9 @@ func add_bot(display_name: String) -> AirdriftPlayer:
 		return null
 	_ensure_course()
 	ids.append(id)
-	_riders[id] = {"pilot": null, "route": null, "ticks": 0}
-	_count_from_zero(_riders[id])
-	_put_back(player, _riders[id])
+	var rider := Rider.new()
+	_riders[id] = rider
+	_put_back(player, rider)
 	return player
 
 
@@ -145,31 +173,34 @@ func drive(step: float) -> void:
 		return
 	_ensure_course()
 	_step_nav()
-	for id: StringName in ids:
-		var player: AirdriftPlayer = game.players.get(id)
-		var rider: Dictionary = _riders.get(id, {})
-		if player == null or rider.is_empty():
+	var events := _events_native()
+	var limit := int(RIDE_SECONDS * float(game.tick_rate))
+	for i in ids.size():
+		var player: AirdriftPlayer = game.players.get(ids[i])
+		var rider: Rider = _riders.get(ids[i])
+		if player == null or rider == null:
 			continue
 		if course == null:
 			player.controller.apply_command(GSFpsCommand.new())
 			continue
-		var event := course.event_at(player.controller.state)
-		var limit := int(RIDE_SECONDS * float(game.tick_rate))
-		var wedged := _wedged(player.controller.state.position, rider)
-		if event != GSBotSurfCourse.EVENT_NONE or int(rider["ticks"]) >= limit or wedged:
+		var state := player.controller.state
+		var event := events[i] if not events.is_empty() else course.event_at(state)
+		var wedged := _wedged(state.position, rider)
+		if event != GSBotSurfCourse.EVENT_NONE or rider.ticks >= limit or wedged:
 			if event == GSBotSurfCourse.EVENT_GOAL:
-				rider["arrived"] = int(rider["arrived"]) + 1
-				var took := float(rider["ticks"]) / float(maxi(game.tick_rate, 1))
-				rider["best"] = took if float(rider["best"]) <= 0.0 else minf(float(rider["best"]), took)
+				rider.arrived += 1
+				var took := float(rider.ticks) / float(maxi(game.tick_rate, 1))
+				rider.best = took if rider.best <= 0.0 else minf(rider.best, took)
 			elif event == GSBotSurfCourse.EVENT_NONE:
-				rider["stuck"] = int(rider["stuck"]) + 1
+				rider.stuck += 1
 			else:
-				rider["fell"] = int(rider["fell"]) + 1
+				rider.fell += 1
 			_flush_routes(step)  # the rays queued so far see the world before this teleport, as the script's did
 			_put_back(player, rider)
+			state = player.controller.state
 
-		var pilot: GSBotSurfPilot = rider["pilot"]
-		var route: AirdriftRouteBot = rider["route"]
+		var pilot := rider.pilot
+		var route := rider.route
 		if pilot == null and route != null and route.native != null and route.native == _native_routes \
 				and AirdriftRouteBot.native_route:
 			var space := player.get_world_3d().direct_space_state
@@ -178,16 +209,20 @@ func drive(step: float) -> void:
 				_flush_routes(step)
 				_batch_space = space
 				_batch_tunables = tunables
-			_batch.append([player, rider, route])
+			_batch.append(rider)
+			_batch_players.append(player)
+			_batch_slots.append(route.native_slot)
+			_batch_at.append(state.position)
+			_batch_velocity.append(state.velocity)
+			_batch_grounded.append(1 if state.is_grounded() else 0)
 			continue
 		var began := Time.get_ticks_usec()
 		var command: GSFpsCommand = null
 		if pilot != null:
-			command = pilot.command(player.controller.state)
+			command = pilot.command(state)
 		elif route != null:
 			route.pull()
-			command = route.command(player.controller.state, player.get_world_3d().direct_space_state,
-				player.controller.tunables, step)
+			command = route.command(state, player.get_world_3d().direct_space_state, player.controller.tunables, step)
 		else:
 			command = GSFpsCommand.new()
 		var spent := Time.get_ticks_usec() - began
@@ -197,95 +232,110 @@ func drive(step: float) -> void:
 	_flush_routes(step)
 
 
+## What the course says of every bot, by its place in [member ids], from one native call; empty when it is asked in script.
+## A bot moves only after [method drive], so an answer for the whole list holds until that bot's own turn.
+func _events_native() -> PackedByteArray:
+	var zones := course as AirdriftSurfCourse
+	if zones == null or not AirdriftSurfCourse.native_zones:
+		return PackedByteArray()
+	var at := PackedVector3Array()
+	var velocity := PackedVector3Array()
+	at.resize(ids.size())
+	velocity.resize(ids.size())
+	for i in ids.size():
+		var player: AirdriftPlayer = game.players.get(ids[i])
+		if player != null:
+			var state := player.controller.state
+			at[i] = state.position
+			velocity[i] = state.velocity
+	return zones.events_native(at, velocity)
+
+
 ## The bookkeeping after a bot's command, and the command applied.
-func _finish(player: AirdriftPlayer, rider: Dictionary, command: GSFpsCommand, spent: int) -> void:
-	rider["usec"] = int(rider["usec"]) + spent
-	rider["worst_usec"] = maxi(int(rider["worst_usec"]), spent)
-	rider["driven"] = int(rider["driven"]) + 1
-	rider["ticks"] = int(rider["ticks"]) + 1
+func _finish(player: AirdriftPlayer, rider: Rider, command: GSFpsCommand, spent: int) -> void:
+	rider.usec += spent
+	rider.worst_usec = maxi(rider.worst_usec, spent)
+	rider.driven += 1
+	rider.ticks += 1
 	player.controller.apply_command(command)
 	# The farthest from the start a ride got, as the crow flies, in metres: what a map nobody
 	# can finish is measured by, and what `bot_nav` is judged on.
 	var away := player.controller.state.position.distance_to(course.start)
-	if away > float(rider["far_ride"]):
-		rider["far_ride"] = away
-		rider["far"] = maxf(float(rider["far"]), away)
+	if away > rider.far_ride:
+		rider.far_ride = away
+		rider.far = maxf(rider.far, away)
 
 
 ## Drives the queued route bots in one native call, in queue order (the script's, so rays are cast in the same order), then
 ## applies their commands. With [member AirdriftRouteBot.route_verify] each is re-run in script and compared; the script wins.
 func _flush_routes(step: float) -> void:
-	if _batch.is_empty():
-		return
 	var n := _batch.size()
-	var slots := PackedInt32Array()
-	var positions := PackedVector3Array()
-	var velocities := PackedVector3Array()
-	var grounded := PackedByteArray()
-	slots.resize(n)
-	positions.resize(n)
-	velocities.resize(n)
-	grounded.resize(n)
-	for i in n:
-		var player: AirdriftPlayer = _batch[i][0]
-		var state := player.controller.state
-		slots[i] = (_batch[i][2] as AirdriftRouteBot).native_slot
-		positions[i] = state.position
-		velocities[i] = state.velocity
-		grounded[i] = 1 if state.is_grounded() else 0
+	if n == 0:
+		return
 	var verify := AirdriftRouteBot.route_verify
 	if verify:
-		for entry: Array in _batch:
-			(entry[2] as AirdriftRouteBot).pull()  # the script's fields as the twin starts this tick
+		for rider: Rider in _batch:
+			rider.route.pull()  # the script's fields as the twin starts this tick
 	var t := _batch_tunables
 	var began := Time.get_ticks_usec()
-	var out: PackedFloat64Array = _native_routes.drive(slots, positions, velocities, grounded, _batch_space,
+	var out: PackedFloat64Array = _native_routes.drive(_batch_slots, _batch_at, _batch_velocity, _batch_grounded, _batch_space,
 		PackedFloat64Array([t.max_slope_angle, t.gravity, t.max_speed, t.air_accelerate, t.max_air_wish_speed]), step)
 	var each := (Time.get_ticks_usec() - began) / n
 	var ok := out.size() == n * 4
 	if ok:
 		AirdriftRouteBot.native_driven += n
 	for i in n:
-		var player: AirdriftPlayer = _batch[i][0]
-		var rider: Dictionary = _batch[i][1]
-		var route: AirdriftRouteBot = _batch[i][2]
+		var player := _batch_players[i]
+		var rider := _batch[i]
 		var spent := each
-		var command := GSFpsCommand.new()
+		var command := rider.command
 		if ok:
 			command.yaw = out[i * 4]
+			command.pitch = 0.0
 			command.move = Vector2(out[i * 4 + 1], out[i * 4 + 2])
 			command.buttons = int(out[i * 4 + 3])
 		if verify or not ok:
-			# The script on the same state (pulled above under verify; else from the twin, which a
-			# failed call left as it was).
 			var from := Time.get_ticks_usec()
-			if not verify:
-				route.pull()
-			var script := route.command(player.controller.state, _batch_space, _batch_tunables, step)
-			var mine := route.state_vector()
-			if ok:
-				var theirs: PackedFloat64Array = _native_routes.get_state(route.native_slot)
-				AirdriftRouteBot.verify_checked += 1
-				if script.yaw != command.yaw or script.move != command.move or script.buttons != command.buttons \
-						or mine != theirs:
-					AirdriftRouteBot.verify_mismatches += 1
-					push_error("route_verify: %s: script %s %s %d %s, native %s %s %d %s" % [player.name,
-						script.yaw, script.move, script.buttons, mine, command.yaw, command.move, command.buttons, theirs])
-			_native_routes.set_state(route.native_slot, mine)
-			command = script
+			command = _drive_in_script(player, rider.route, command if ok else null, step)
 			spent += Time.get_ticks_usec() - from
 		_finish(player, rider, command, spent)
 	_batch.clear()
+	_batch_players.clear()
+	_batch_slots.clear()
+	_batch_at.clear()
+	_batch_velocity.clear()
+	_batch_grounded.clear()
+
+
+## The script's command for a queued bot: the check of [param native] under `route_verify`, or the drive itself when the
+## native call failed (null; the twin is then as the tick found it).
+func _drive_in_script(player: AirdriftPlayer, route: AirdriftRouteBot, native: GSFpsCommand, step: float) -> GSFpsCommand:
+	if native == null:
+		route.pull()
+	var script := route.command(player.controller.state, _batch_space, _batch_tunables, step)
+	var mine := route.state_vector()
+	if native != null:
+		var theirs: PackedFloat64Array = _native_routes.get_state(route.native_slot)
+		AirdriftRouteBot.verify_checked += 1
+		if script.yaw != native.yaw or script.move != native.move or script.buttons != native.buttons or mine != theirs:
+			AirdriftRouteBot.verify_mismatches += 1
+			_report_mismatch(player.name, script, mine, native, theirs)
+	_native_routes.set_state(route.native_slot, mine)
+	return script
+
+
+func _report_mismatch(who: String, script: GSFpsCommand, mine: PackedFloat64Array, native: GSFpsCommand, theirs: PackedFloat64Array) -> void:
+	push_error("route_verify: %s: script %s %s %d %s, native %s %s %d %s" % [who,
+		script.yaw, script.move, script.buttons, mine, native.yaw, native.move, native.buttons, theirs])
 
 
 ## Whether the bot has stayed within SETTLE_RADIUS of one spot for SETTLE_SECONDS.
-func _wedged(at: Vector3, rider: Dictionary) -> bool:
-	var anchor: Vector3 = rider.get("anchor", Vector3.INF)
-	if anchor == Vector3.INF or at.distance_to(anchor) > SETTLE_RADIUS:
-		rider["anchor"] = at
-		rider["anchor_tick"] = int(rider["ticks"])
+func _wedged(at: Vector3, rider: Rider) -> bool:
+	if rider.anchor == Vector3.INF or at.distance_to(rider.anchor) > SETTLE_RADIUS:
+		rider.anchor = at
+		rider.anchor_tick = rider.ticks
 		return false
-	return int(rider["ticks"]) - int(rider.get("anchor_tick", 0)) >= int(SETTLE_SECONDS * float(game.tick_rate))
+	return rider.ticks - rider.anchor_tick >= int(SETTLE_SECONDS * float(game.tick_rate))
 
 
 ## Builds the course for the map that is loaded, once per map. Every bot is put back on it,
@@ -388,9 +438,9 @@ func _step_nav() -> void:
 	# Counted afresh: what a bot rode on the straight line while the plan was made is not what
 	# the plan gets it.
 	for bot_id: StringName in ids:
-		var rider: Dictionary = _riders.get(bot_id, {})
+		var rider: Rider = _riders.get(bot_id)
 		var player: AirdriftPlayer = game.players.get(bot_id)
-		if player != null and not rider.is_empty():
+		if player != null and rider != null:
 			_count_from_zero(rider)
 			_put_back(player, rider)
 
@@ -404,13 +454,17 @@ func _end_nav() -> void:
 
 ## The counts describe() reports are this map's: a cost averaged over two maps' rides (one a
 ## route bot's raycasts, one a pilot's forecast) is nobody's cost.
-static func _count_from_zero(rider: Dictionary) -> void:
-	for key in ["rides", "arrived", "fell", "stuck", "usec", "driven"]:
-		rider[key] = 0
-	rider["best"] = 0.0
-	rider["far"] = 0.0
-	rider["far_ride"] = 0.0
-	rider["worst_usec"] = 0
+static func _count_from_zero(rider: Rider) -> void:
+	rider.rides = 0
+	rider.arrived = 0
+	rider.fell = 0
+	rider.stuck = 0
+	rider.usec = 0
+	rider.worst_usec = 0
+	rider.driven = 0
+	rider.best = 0.0
+	rider.far = 0.0
+	rider.far_ride = 0.0
 
 
 ## The cache's first stage for map [param id], setting [member stage]; empty with no cache.
@@ -425,34 +479,34 @@ func _stage_data(id: StringName) -> Dictionary:
 
 
 ## Back to the stage's start, standing, facing the way the stage faces, on a new ride.
-func _put_back(player: AirdriftPlayer, rider: Dictionary) -> void:
-	rider["ticks"] = 0
-	rider["anchor"] = Vector3.INF
-	rider["far_ride"] = 0.0
-	rider["rides"] = int(rider["rides"]) + 1
+func _put_back(player: AirdriftPlayer, rider: Rider) -> void:
+	rider.ticks = 0
+	rider.anchor = Vector3.INF
+	rider.far_ride = 0.0
+	rider.rides += 1
 	if course == null:
-		rider["pilot"] = null
-		rider["route"] = null
+		rider.pilot = null
+		rider.route = null
 		return
 	player.teleport(course.start, course.start_yaw)
 	player.controller.apply_command(GSFpsCommand.new())
 	if mode == &"pilot":
-		var pilot: GSBotSurfPilot = rider["pilot"]
+		var pilot: GSBotSurfPilot = rider.pilot
 		# A pilot of its own per bot (the forecast is one ride's), over the one shared lookup;
 		# its simulator is a copy of THIS bot's motor, rebuilt after a map change.
-		if pilot == null or pilot.sim == null or rider.get("map") != _course_map:
+		if pilot == null or pilot.sim == null or rider.map != _course_map:
 			pilot = GSBotSurfPilot.new().share_cache(_cache)
 			pilot.sim = (course as AirdriftSurfCourse).simulator_for(player.controller, game.mechanics)
 			pilot.score = course.score
 			pilot.horizon = veto_horizon
-			rider["pilot"] = pilot
-			rider["map"] = _course_map
+			rider.pilot = pilot
+			rider.map = _course_map
 		pilot.reset()
-		rider["route"] = null
+		rider.route = null
 	else:
-		rider["pilot"] = null
+		rider.pilot = null
 		var route := AirdriftRouteBot.new(_route_points, course.goal_centre)
-		rider["route"] = route
+		rider.route = route
 		_bind_native(route)
 
 
@@ -486,19 +540,19 @@ func _bind_native(route: AirdriftRouteBot) -> void:
 func describe() -> Dictionary:
 	var bots: Array = []
 	for id: StringName in ids:
-		var r: Dictionary = _riders.get(id, {})
-		var pilot: GSBotSurfPilot = r.get("pilot")
+		var r: Rider = _riders[id]
+		var pilot := r.pilot
 		var entry := {
 			"id": String(id),
-			"rides": r.get("rides", 0), "arrived": r.get("arrived", 0), "fell": r.get("fell", 0),
-			"stuck": r.get("stuck", 0), "best_sec": r.get("best", 0.0), "far_m": r.get("far", 0.0),
-			"usec_per_tick": float(r.get("usec", 0)) / float(maxi(int(r.get("driven", 0)), 1)),
-			"worst_usec": r.get("worst_usec", 0),
-			"ticks_driven": r.get("driven", 0),
+			"rides": r.rides, "arrived": r.arrived, "fell": r.fell,
+			"stuck": r.stuck, "best_sec": r.best, "far_m": r.far,
+			"usec_per_tick": float(r.usec) / float(maxi(r.driven, 1)),
+			"worst_usec": r.worst_usec,
+			"ticks_driven": r.driven,
 		}
 		if pilot != null:
 			entry["pilot"] = pilot.describe()
-		var route: AirdriftRouteBot = r.get("route")
+		var route := r.route
 		if route != null:
 			route.pull()
 			entry["route"] = {"index": route.index, "points": route.points.size(), "target": route.target()}
@@ -513,7 +567,9 @@ func describe() -> Dictionary:
 func describe_lines() -> PackedStringArray:
 	var d := describe()
 	var out := PackedStringArray(["bots         %d on %s, %s stage %d" % [
-		ids.size(), d["map"] if d["map"] != "" else "-", d["mode"] if d["mode"] != "" else "standing", d["stage"]]])
+		ids.size(), d["map"] if d["map"] != "" else "-", d["mode"] if d["mode"] != "" else "standing", d["stage"]],
+		"  native: %d bot ticks, %d zone answers, %d volume answers" % [
+			AirdriftRouteBot.native_driven, AirdriftSurfCourse.native_asked, AirdriftMapMechanics.native_asked]])
 	for b: Dictionary in d["bots"]:
 		out.append("  %s  %d rides, %d arrived (best %.2f s), %d fell, %d stuck, farthest %.0f m; %.0f us a tick, worst %d" % [
 			b["id"], b["rides"], b["arrived"], b["best_sec"], b["fell"], b["stuck"], b["far_m"], b["usec_per_tick"], b["worst_usec"]])

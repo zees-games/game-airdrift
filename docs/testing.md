@@ -19,6 +19,7 @@
 | `headless_feel` | The real client over a real lossy socket at several display rates (see [netcode.md](netcode.md#what-a-connected-player-sees)); `-- --ws` for a browser's link. Prints measurements; asserts the view, the correction and the clock-slip fixes (the slip against a control). |
 | `headless_stack` | The player stack's joins. |
 | `headless_native_motor` | gs-sim's motor held to the all-script motor on the three hand-built maps with this game's tunables, at 128 and 64 Hz: the native body, the native tick's start and end, and the whole tick native must each match the script on every tick and every motor counter. Skips cleanly without the library (`GS_SIM_REQUIRE_NATIVE=1` fails instead). The ladder runs in script and is not replayed. |
+| `headless_native_route` | gs-sim's route bots, course zones and map volumes held to the script: seeded lobbies must match on every bot's position and velocity each tick, and every volume question must get the same answer. The ride lines print how many bot ticks, zone and volume answers came from gs-sim. Skips cleanly without the library (`GS_SIM_REQUIRE_NATIVE=1` fails instead). |
 | `jitter_probe` | **Not in `SUITES`**; run it by hand after touching rendering or the tick rate. The only check that samples a rendered frame: four configurations, fails unless exactly the shipped one is smooth. |
 
 ## Lists asserted both ways

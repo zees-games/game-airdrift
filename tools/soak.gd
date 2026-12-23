@@ -75,6 +75,7 @@ func _run() -> void:
 	report["rides"] = _game.bots.call("describe")["bots"].map(func(b: Dictionary) -> Dictionary:
 		return {"rides": b.get("rides", 0), "arrived": b.get("arrived", 0), "stuck": b.get("stuck", 0), "fell": b.get("fell", 0)})
 	print(GSBotSoak.summary(report))
+	print("soak %s" % _game.bots.call("describe_lines")[1].strip_edges())
 	print(GSBotSoak.report_line(report))
 	var path := ProjectSettings.globalize_path("res://.godot/test-logs/soak-%s.json" % map_id)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -153,7 +154,7 @@ func _print_trace() -> void:
 	var route: Dictionary = info.get("route", {})
 	print("TRACE t=%d pos=%s speed=%.1f ground=%s ride_tick=%d rides=%d idx=%s/%s target=%s" % [
 		_tick / TICK_RATE, st.position, st.velocity.length(), st.is_grounded(),
-		_game.bots._riders[ids[0]]["ticks"], info["rides"], route.get("index", "-"), route.get("points", "-"),
+		_game.bots._riders[ids[0]].ticks, info["rides"], route.get("index", "-"), route.get("points", "-"),
 		route.get("target", "-")])
 
 
