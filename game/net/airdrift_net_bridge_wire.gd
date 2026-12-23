@@ -244,6 +244,7 @@ func _record_feet(tick: int) -> void:
 	for id: StringName in game.players:
 		if id != AirdriftPlayerBodies.GHOST_ID:
 			positions[id] = (game.players[id] as AirdriftPlayer).controller.state.position
+	hulls.name_grid()
 	hulls.record(tick, positions)
 
 

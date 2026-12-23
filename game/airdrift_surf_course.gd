@@ -57,6 +57,11 @@ const NATIVE_HOOKS: PackedStringArray = ["event_at", "_any_contains", "_index_zo
 const ZONE_HOOKS: PackedStringArray = ["contains", "is_point_kind"]
 ## The same zones in gs-sim, or null: written by [method _index_zones].
 var _twin: Object = null
+## A course script that redefines one of these measures the guide in script.
+const GUIDE_HOOKS: PackedStringArray = ["progress", "score"]
+## The guide in gs-sim's `GSSimGuideLine`, or null, and the points it was written from.
+var _line: Object = null
+var _line_points := PackedVector3Array()
 
 
 ## The course for stage [param number] of the main track of the map [param game] has loaded (0 is
@@ -151,6 +156,9 @@ static func guide_from_cache(id: StringName, number: int, start: Vector3) -> Pac
 func progress(p: Vector3) -> float:
 	if guide.size() < 2:
 		return super.progress(p)
+	var line := _guide_line()
+	if line != null:
+		return line.progress(p)
 	var flat := Vector3(p.x, 0.0, p.z)
 	var best_d := INF
 	var best := 0.0
@@ -174,6 +182,10 @@ func score(state: Variant) -> float:
 	if height_weight <= 0.0 or guide.size() < 2:
 		return s
 	var p: Vector3 = state.position
+	var line := _guide_line()
+	if line != null:
+		var height: float = line.height(p)
+		return s - height_weight * maxf(0.0, height - p.y)
 	var flat := Vector3(p.x, 0.0, p.z)
 	var best_d := INF
 	var want := p.y
@@ -188,6 +200,21 @@ func score(state: Variant) -> float:
 			best_d = d
 			want = lerpf(a.y, b.y, t)
 	return s - height_weight * maxf(0.0, want - p.y)
+
+
+## The guide in gs-sim, written again when it changes; null when it is measured in script.
+func _guide_line() -> Object:
+	if not native_zones:
+		return null
+	if _line_points == guide:
+		return _line
+	_line_points = guide.duplicate()  # perf-lint: allow alloc only when the guide changes
+	_line = null
+	var base := load(AirdriftPaths.rebase("res://game/airdrift_surf_course.gd")) as GDScript
+	if GSSim.has(&"guide_line") and not GSNativeHooks.overridden(self, base, GUIDE_HOOKS, "airdrift course guide"):
+		_line = ClassDB.instantiate(&"GSSimGuideLine")
+		_line.set_points(guide)
+	return _line
 
 
 ## The door nearest the start is what the straight line aims at: a stage's own exit, not the

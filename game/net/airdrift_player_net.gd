@@ -132,7 +132,7 @@ func _net_simulate(tick: int, delta: float) -> void:
 		player.predicted_tick = tick
 		var hulls: Object = bridge.game.hull_view if bridge != null and bridge.game != null else null
 		if hulls != null:
-			hulls.around(player.player_id, tick, player.controller.simulate_tick.bind(tick, delta))
+			hulls.around(bridge.game.body_rules, player.player_id, bridge.game.hull_bodies, tick, player.controller.simulate_tick.bind(tick, delta))
 		else:
 			player.controller.simulate_tick(tick, delta)
 		player.replay_teleport(tick)
