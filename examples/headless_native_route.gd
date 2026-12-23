@@ -185,12 +185,16 @@ func _ride(id: StringName, native: bool, verify: bool) -> Dictionary:
 		game.bots.call("add_bot", "bot%d" % (i + 1))
 	for _i in range(40):
 		await get_tree().process_frame
-	var tick := 0
-	while game.bots.get("_planning") and tick < 60000:
-		tick += 1
-		game.tick_once(tick)
-		if tick % 32 == 0:
+	# Only the planner is stepped, never the game: it works to a wall-clock budget, so ticking until it is done
+	# gave every ride another number of ticks first, and what the bodies kept from them (grounded, held jump) differed.
+	for i in range(1, 60000):
+		if not game.bots.get("_planning"):
+			break
+		game.bots.call("_step_nav")
+		if i % 32 == 0:
 			await get_tree().physics_frame
+	_check(not game.bots.get("_planning"), "%s: the route is planned" % id)
+	var tick := 0
 	var out := {"mode": game.bots.get("mode"), "ticks": [], "moved": 0.0}
 	var ids: Array = game.bots.get("ids")
 	var start := Vector3.INF
