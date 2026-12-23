@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Zee's Airdrift"
 run/main_scene="res://game/airdrift.tscn"
+run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://branding/icon.png"
 config/windows_native_icon="res://branding/icon.ico"
