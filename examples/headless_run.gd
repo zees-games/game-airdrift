@@ -9,7 +9,7 @@ extends "headless_run_bank.gd"
 
 const AirdriftProgress := preload("../game/airdrift_progress.gd")
 
-const CHECKS := 262
+const CHECKS := 264
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that

@@ -721,8 +721,20 @@ func _look_guard() -> void:
 	_check(look.click_may_capture(), "a click may capture with no modal open")
 	look.platform.hold_pointer(&"shop")
 	_check(not look.click_may_capture(), "but not while a modal holds the pointer")
+	look.flashlight = preload("../game/airdrift_flashlight.gd").new()
+	for action: StringName in [&"airdrift_servers", &"airdrift_roam", &"airdrift_third_person", &"airdrift_flashlight", &"airdrift_zones"]:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	var press := InputEventAction.new()
+	press.action = &"airdrift_flashlight"
+	press.pressed = true
+	look._press_action(press)
+	_check(not look.flashlight.on, "nor does the flashlight key reach the light")
 	look.platform.release_pointer(&"shop")
 	_check(look.click_may_capture(), "and again once it is released")
+	look._press_action(press)
+	_check(look.flashlight.on, "and then the flashlight key works")
+	look.flashlight.free()
 	look.platform.free()
 	look.free()
 

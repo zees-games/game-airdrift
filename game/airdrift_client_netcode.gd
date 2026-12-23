@@ -443,7 +443,8 @@ func _press_action(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"airdrift_third_person"):
 		if player.camera != null and not player.camera.toggle():
 			hud.notice(game.view_rules.refusal() if game.view_rules.refusal() != "" else "Third person is not allowed on this server.")
-	elif event.is_action_pressed(&"airdrift_flashlight"):
+	elif event.is_action_pressed(&"airdrift_flashlight") and click_may_capture():
+		# A modal that holds the player (the flying map editor) keeps the light too.
 		toggle_flashlight()
 	elif event.is_action_pressed(&"airdrift_hide_others"):
 		toggle_hide_others()
