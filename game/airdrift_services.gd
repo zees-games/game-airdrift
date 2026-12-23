@@ -2,6 +2,7 @@ extends Node
 
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
+const AirdriftChatRelay := preload("airdrift_chat_relay.gd")
 const AirdriftModTools := preload("airdrift_mod_tools.gd")
 
 ## Chat, voice and moderation on a dedicated timer server.
@@ -532,7 +533,9 @@ func _build_relay() -> GSResult:
 		)
 		return GSResult.success(null)
 
-	relay = GSChatRelay.new()
+	var account_relay := AirdriftChatRelay.new()
+	account_relay.server = server
+	relay = account_relay
 	relay.name = "ChatRelay"
 	relay.router = chat
 	relay.config = relay_config
