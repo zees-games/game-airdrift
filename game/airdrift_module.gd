@@ -87,6 +87,8 @@ func _module_load() -> GSResult:
 	var voted := _build_vote()
 	GSLog.result(CHANNEL, "the vote", voted)
 
+	# A headless server restarts itself for a new version of a delivered pack; GSGameModule's games get this from their base.
+	var _updater := GSGameModule.start_auto_update(server)
 	_add_server_commands()
 	_add_old_names()
 	log_info("Airdrift loaded", {"autobhop": game.config.auto_bhop, "tick_rate": game.tick_rate})
@@ -293,6 +295,7 @@ func _on_client_spawn(event: GSEvent) -> void:
 			server.kick(session, admitted.error.message)
 			return
 
+	_bind_store(session)
 	var added := bridge.add_player(
 		session.peer_id, session.userid, session.display_name, _avatar_for(session),
 		_record_key_for(session)
@@ -309,6 +312,24 @@ func _on_client_spawn(event: GSEvent) -> void:
 
 	if services != null:
 		services.add_peer(session.peer_id)
+
+
+## Names [param session] to the site store by the key the backbone issued, so what they bought unlocks here. Saved loadouts keep their own keys.
+## Called by name: GameSpice Game takes the resolver from API 98, and an older one goes on as before.
+func _bind_store(session: GSClientSession) -> void:
+	var manager: GSLoadoutManager = game.combat.loadouts if game.combat != null else null
+	if manager == null or GSAddonApi.build_level("gs_game") < 98:
+		return
+	var store: Script = GSGameStoreEntitlements
+	store.call("attach", manager, _site_key_of)
+	store.call("read_ahead", manager, store.call("issued_key", session))
+
+
+## The site's key for the seated player behind a loadout key; "" for a guest, a bot and nobody.
+func _site_key_of(storage_key: String) -> String:
+	var session := server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
+	var store: Script = GSGameStoreEntitlements
+	return str(store.call("issued_key", session)) if session != null else ""  # perf-lint: allow all once a loadout read (a join, a spawn, the menu), never per tick
 
 
 ## The avatar gs-platform resolved for this session, if there is a gs-platform.
