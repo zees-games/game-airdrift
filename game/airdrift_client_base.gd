@@ -240,15 +240,16 @@ func _offer_solo_maps() -> void:
 	# Offline, in the shell or on a desktop, this process fetches its own maps, and they are published under an owner.
 	if game.config.map_content_owner.strip_edges().is_empty():
 		game.config.map_content_owner = AirdriftSoloMaps.OWNER
-	var solo := AirdriftSoloMaps.session()
-	if not _fetches_maps():
-		return
-	var offered := PackedStringArray(AirdriftSoloMaps.IDS)
 	var start := AirdriftSoloMaps.asked_start_map()
 	if AirdriftSoloMaps.valid_start_map(start):
 		game.config.initial_map = StringName(start)
-		if not offered.has(start):
-			offered.append(start)
+	else:
+		start = ""
+	if not _fetches_maps():
+		return
+	var offered := PackedStringArray(AirdriftSoloMaps.IDS)
+	if start != "" and not offered.has(start):
+		offered.append(start)
 	game.offered_maps = offered
 
 

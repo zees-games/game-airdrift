@@ -55,8 +55,8 @@ static func start_menu_maps() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []  # perf-lint: allow alloc built once, when the menu opens
 	for id in IDS:
 		var kind := id.get_slice("_", 0)
-		rows.append({"id": id, "name": id.trim_prefix(kind + "_").capitalize(), "group": kind.capitalize(),  # perf-lint: allow alloc built once, when the menu opens
-			"pack": "%s/%s" % [OWNER, id], "delivery": "game"})
+		rows.append({"id": id, "name": id.trim_prefix(kind + "_").capitalize(), "group": kind.capitalize(),  # perf-lint: allow all built once, when the menu opens
+			"pack": "%s/%s" % [OWNER, id], "delivery": "game"})  # perf-lint: allow string_build built once, when the menu opens
 	return rows
 
 
@@ -69,9 +69,9 @@ static func session() -> Object:
 ## none). Empty for the game's own first course.
 static func asked_start_map() -> String:
 	var solo := session()
-	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""
+	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""  # perf-lint: allow all read once, at the start
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
-	return str(load(path).start_map()) if start == "" and ResourceLoader.exists(path) else start
+	return str(load(path).start_map()) if start == "" and ResourceLoader.exists(path) else start  # perf-lint: allow all read once, at the start
 
 
 ## True for a course id a solo session may start on: the shell already checked it, but a map
