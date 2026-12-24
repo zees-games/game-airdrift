@@ -5,5 +5,7 @@
 	"settings_dir": "user://g2g_settings",
 	"server_scene": "res://scenes/airdrift_server.tscn",
 	"module": "res://game/airdrift_module.gd",
-	"max_players": 32
+	"max_players": 32,
+	"maps_script": "res://game/airdrift_solo_maps.gd",
+	"map_command": "airdrift_map"
 }

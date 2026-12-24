@@ -50,6 +50,11 @@ const IDS: PackedStringArray = [
 ]
 
 
+## The native start menu's map picker (`maps_script` in `start.json`); each is fetched when picked.
+static func start_menu_maps() -> PackedStringArray:
+	return IDS
+
+
 ## The shell's solo session, or null when this game is not running inside one.
 static func session() -> Object:
 	return GSRegistry.get_service(SERVICE)
