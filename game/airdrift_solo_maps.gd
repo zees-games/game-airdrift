@@ -50,9 +50,12 @@ const IDS: PackedStringArray = [
 ]
 
 
-## The native start menu's map picker (`maps_script` in `start.json`); each is fetched when picked.
-static func start_menu_maps() -> PackedStringArray:
-	return IDS
+## The native start menu's map picker (`maps_script` in `start.json`); each is fetched when picked, which only a solo game can do.
+static func start_menu_maps() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []  # perf-lint: allow alloc built once, when the menu opens
+	for id in IDS:
+		rows.append({"id": id, "name": id, "solo_only": true})  # perf-lint: allow alloc built once, when the menu opens
+	return rows
 
 
 ## The shell's solo session, or null when this game is not running inside one.
