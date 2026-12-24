@@ -21,6 +21,12 @@ func _configure_client(c: Node) -> void:
 	super._configure_client(c)
 	OS.set_environment("AIRDRIFT_INITIAL_MAP", "surf_g2g_intro")
 
+## Surfers are plain Node3Ds, not physics characters: the menu background still frames the player and the bots.
+func _background_actors() -> Array:
+	return root.find_children("*", "Node3D", true, false).filter(
+		func(n: Node) -> bool: return n is AirdriftPlayer and (n as Node3D).is_visible_in_tree())
+
+
 ## The client has no map picker (change_from_menu takes another signature): the capture plays the map it boots into.
 func _default_maps() -> PackedStringArray:
 	return PackedStringArray(["boot"])
