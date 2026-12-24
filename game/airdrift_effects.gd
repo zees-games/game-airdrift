@@ -63,6 +63,11 @@ func setup() -> GSResult:
 		return res.wrap("Airdrift effects")
 
 	manager.damaged.connect(_on_damaged)
+	# An older gs-effects does not say when a scale changes: ask every tick, as before.
+	if manager.has_signal(&"scales_changed"):
+		var _err := manager.connect(&"scales_changed", _on_scales_changed)
+	else:
+		_any_scale = true
 	return GSResult.success(null)
 
 
@@ -172,19 +177,27 @@ func tick(_delta: float) -> void:
 	_apply_movement()
 
 
+## Whether any effect ever changed a scale here. Until then every scale is 1, and the id lookup is skipped.
+var _any_scale := false
+
+
+func _on_scales_changed(_entity: int) -> void:
+	_any_scale = true
+
+
 ## Movement effects reach a player through their tunables.
 ##
 ## Re-derived from `base_tunables` every tick rather than multiplied in place: scaling
 ## the live value compounds, and a 0.65 slow becomes 0.0002 in fifty ticks — the player
 ## stops dead with every number about the effect correct.
 func _apply_movement() -> void:
-	for id: Variant in game.players.keys():
+	for id: Variant in game.players:
 		var player: AirdriftPlayer = game.players[id]
 		if player.controller == null or player.controller.tunables == null:
 			continue
 		if player.base_tunables == null:
 			continue
-		var scale := manager.move_speed_scale(_entity_of(StringName(id)))
+		var scale := manager.move_speed_scale(_entity_of(StringName(id))) if _any_scale else 1.0
 		player.controller.tunables.max_speed = player.base_tunables.max_speed * scale
 
 

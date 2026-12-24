@@ -86,6 +86,8 @@ var _rides := false
 ## The list sizes [member _twin] was written from.
 var _twin_sizes := Vector4i(-1, -1, -1, -1)
 var _twin_blocks := -1
+## [method _hooked]'s answer, or -1 before it is asked.
+var _hooks_found := -1
 
 
 ## One player's memory of the volumes: which pushes held them on which tick, and which
@@ -165,6 +167,11 @@ func simulate(rider: Rider, motor: GSFpsMotor, state: GSFpsState, delta: float) 
 	if volumes != null and _rides:
 		return _ride_native(rider, volumes, motor, state, hull, delta)
 	rider.native = null
+	if volumes == null and _nothing_to_ride():
+		rider.pushed.clear()
+		rider.pushed_once.clear()
+		rider.block = -1
+		return Event.NONE
 	var feet := state.position
 	var seen := EVERY_KIND
 	if volumes == null:
@@ -204,6 +211,21 @@ func simulate(rider: Rider, motor: GSFpsMotor, state: GSFpsState, delta: float) 
 	if seen & (1 << Kind.BLOCK) and state.is_grounded():
 		on = volumes.first_on(Kind.BLOCK, hull, state.position, r * BLOCK_REACH)
 	return _time_block(rider, on, delta)
+
+
+## Whether every list [method simulate] walks is empty and the tests are the stock ones: most maps, for every player tick.
+func _nothing_to_ride() -> bool:
+	return pushes.is_empty() and gravity.is_empty() and conveyors.is_empty() and hurt.is_empty() and blocks.is_empty() \
+		and not _hooked()
+
+
+## Whether a game's own script redefines a test or a rule, which may answer for a map with no lists. Asked once.
+func _hooked() -> bool:
+	if _hooks_found < 0:
+		var base := load(AirdriftPaths.rebase("res://game/airdrift_map_mechanics.gd")) as GDScript
+		_hooks_found = int(GSNativeHooks.overridden(self, base, NATIVE_HOOKS, "airdrift map volumes") \
+			or GSNativeHooks.overridden(self, base, RIDER_HOOKS, "airdrift volume rides"))
+	return _hooks_found == 1
 
 
 ## [method simulate]'s tick in gs-sim, in up to three calls: after the pushes and after a conveyor the motor has to move the body.

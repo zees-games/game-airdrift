@@ -324,9 +324,15 @@ func _ride_book() -> Object:
 	return _book
 
 
+## [method _books_in_script]'s answer, or -1 before it is asked: a script's methods do not change while it runs.
+var _book_hooked := -1
+
+
 func _books_in_script() -> bool:
-	var base := load(AirdriftPaths.rebase("res://game/airdrift_bots.gd")) as GDScript
-	return GSNativeHooks.overridden(self, base, BOOK_HOOKS, "airdrift bot rides")
+	if _book_hooked < 0:
+		var base := load(AirdriftPaths.rebase("res://game/airdrift_bots.gd")) as GDScript
+		_book_hooked = int(GSNativeHooks.overridden(self, base, BOOK_HOOKS, "airdrift bot rides"))
+	return _book_hooked == 1
 
 
 ## Reads [param rider]'s counts out of the book, when that is where they are.

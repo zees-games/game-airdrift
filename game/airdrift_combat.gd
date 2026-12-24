@@ -575,6 +575,10 @@ func tick(delta: float) -> void:
 	match_node.tick(game.current_tick())
 
 
+## How many kits had their hands emptied since deathmatch went off, or -1 while it is on.
+var _held_cleared := -1
+
+
 ## Writes each armed player's weapon in hand onto [member AirdriftPlayer.held_weapon], for
 ## the HUD offline and for `AirdriftPlayerNet` to send its owner. Empty with deathmatch off: the
 ## arsenal stays armed under `sv_deathmatch 0`, but nobody can use it, and a counter naming
@@ -582,6 +586,9 @@ func tick(delta: float) -> void:
 ## pick: one tick late on a counter is invisible, and it keeps one line out of the loop
 ## that `continue`s past players with no fresh command.
 func _note_held() -> void:
+	if not enabled and _held_cleared == _kit.size():
+		return
+	_held_cleared = -1 if enabled else _kit.size()
 	for id in _kit.keys():
 		var player: AirdriftPlayer = game.players.get(id)
 		if player == null:

@@ -421,9 +421,17 @@ func forget_probes() -> void:
 		controller.motor.invalidate_probe_cache()
 
 
+## The parent last asked for `world_is_static`, and whether it has one: looked up once per parent, not per tick.
+var _world: Node = null
+var _world_answers := false
+
+
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
 	var world := get_parent()
-	if world != null and world.has_method("world_is_static"):
+	if world != _world:
+		_world = world
+		_world_answers = world != null and world.has_method("world_is_static")
+	if _world_answers:
 		controller.motor.static_world = world.world_is_static()
 	if mechanics != null and replay == null:
 		var step := 1.0 / float(maxi(controller.tick_rate, 1))
