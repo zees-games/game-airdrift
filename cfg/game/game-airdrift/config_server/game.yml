@@ -4,6 +4,8 @@
 # --- Server
 # Most players at once, ghost and bots included. [1..4095]
 # max_players: 64
+# Players' movement ticks go through gs-player-controller's roster walk; off is each controller's own tick.
+# native_walk: false
 
 # --- Role
 # Whether this instance times, ranks and decides. A client sets this false.

@@ -1,5 +1,7 @@
 extends "airdrift_game_state.gd"
 
+## gs-player-controller's roster walk, lent to every player while `native_walk` is on.
+var _roster_walk: RefCounted = null
 ## `sv_falldamage*` (gs-combat), explicitly off: a run is made of long drops and a landing must
 ## never cost the run or a life. No GSFallDamage is built, so only an edit here turns it on.
 var fall_rules: GSFallDamageRules = make_fall_rules()
@@ -448,8 +450,12 @@ func _simulate_tick(step: float) -> void:
 	if bots != null:
 		bots.call("drive", step)
 
+	if config.native_walk and _roster_walk == null:
+		_roster_walk = AirdriftPlayer.new_walk()
+	var walk: RefCounted = _roster_walk if config.native_walk else null
 	for id in players:
 		var mover: AirdriftPlayer = players[id]
+		mover.walk = walk
 		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
 		if hull_view != null and hulls_live and body_rules.unlag:
 			hull_view.call(&"around", body_rules, id, hull_bodies, _tick, mover.simulate.bind(_tick, step))

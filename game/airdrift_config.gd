@@ -376,6 +376,9 @@ func map_content_id(id: StringName) -> String:
 ## Most players at once, ghost and bots included.
 @export_range(1, 4095, 1) var max_players: int = 64
 
+## Players' movement ticks go through gs-player-controller's roster walk; off is each controller's own tick.
+@export var native_walk: bool = false
+
 @export_group("Role")
 
 ## Whether this instance times, ranks and decides. A client sets this false.
