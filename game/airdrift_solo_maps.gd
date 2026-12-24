@@ -51,6 +51,7 @@ const IDS: PackedStringArray = [
 
 
 ## The native start menu's map picker (`maps_script` in `start.json`); each is fetched by the game when it starts there.
+# hot-script: lists the maps when the start menu asks
 static func start_menu_maps() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []  # perf-lint: allow alloc built once, when the menu opens
 	for id in IDS:
@@ -67,6 +68,7 @@ static func session() -> Object:
 
 ## The course this game was started on: the solo session's, else the start menu's choice (by path: an older gs-game has
 ## none). Empty for the game's own first course.
+# hot-script: read when a session opens, never per tick
 static func asked_start_map() -> String:
 	var solo := session()
 	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""  # perf-lint: allow all read once, at the start

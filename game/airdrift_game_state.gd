@@ -318,6 +318,7 @@ func _on_view_rules_changed() -> void:
 ## The descriptor is already known while the scene is being built (it is the manager's
 ## pending game), so the one value the boot fetch depends on is read from there. The
 ## module's pass later sets the same value, so nothing disagrees afterwards.
+# hot-script: runs once, before the first map
 func _adopt_descriptor_owner() -> void:
 	if not authoritative:
 		return

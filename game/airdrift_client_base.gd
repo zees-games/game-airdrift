@@ -236,6 +236,7 @@ func cycle_spectate(forward: bool) -> void:
 
 ## A pack's courses are named by the stock list and fetched on demand, under its owner: in the shell's solo session (`gs_solo`) and in any build with a content client
 ## (native, from source). With neither, M lists what is held. A session's start map (the site's "Play map", `?map=`) replaces the first course; the game fetches it like a pick.
+# hot-script: runs once, when the client opens
 func _offer_solo_maps() -> void:
 	# Offline, in the shell or on a desktop, this process fetches its own maps, and they are published under an owner.
 	if game.config.map_content_owner.strip_edges().is_empty():
