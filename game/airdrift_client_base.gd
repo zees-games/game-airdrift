@@ -244,7 +244,7 @@ func _offer_solo_maps() -> void:
 	if not _fetches_maps():
 		return
 	var offered := PackedStringArray(AirdriftSoloMaps.IDS)
-	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""
+	var start := AirdriftSoloMaps.asked_start_map()
 	if AirdriftSoloMaps.valid_start_map(start):
 		game.config.initial_map = StringName(start)
 		if not offered.has(start):

@@ -322,6 +322,10 @@ func _adopt_descriptor_owner() -> void:
 	if not authoritative:
 		return
 
+	# A player's own start menu hosting (GameSpice Menu's native Self-Host) has no descriptor to name the owner.
+	if OS.get_cmdline_user_args().has("--gs_host") and config.map_content_owner.strip_edges().is_empty():
+		config.map_content_owner = AirdriftSoloMaps.OWNER
+
 	var manager: Object = GSRegistry.get_service(game_manager_service)
 
 	if manager == null:

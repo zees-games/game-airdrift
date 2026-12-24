@@ -50,17 +50,28 @@ const IDS: PackedStringArray = [
 ]
 
 
-## The native start menu's map picker (`maps_script` in `start.json`); each is fetched when picked, which only a solo game can do.
+## The native start menu's map picker (`maps_script` in `start.json`); each is fetched by the game when it starts there.
 static func start_menu_maps() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []  # perf-lint: allow alloc built once, when the menu opens
 	for id in IDS:
-		rows.append({"id": id, "name": id, "solo_only": true})  # perf-lint: allow alloc built once, when the menu opens
+		var kind := id.get_slice("_", 0)
+		rows.append({"id": id, "name": id.trim_prefix(kind + "_").capitalize(), "group": kind.capitalize(),  # perf-lint: allow alloc built once, when the menu opens
+			"pack": "%s/%s" % [OWNER, id], "delivery": "game"})
 	return rows
 
 
 ## The shell's solo session, or null when this game is not running inside one.
 static func session() -> Object:
 	return GSRegistry.get_service(SERVICE)
+
+
+## The course this game was started on: the solo session's, else the start menu's choice (by path: an older gs-game has
+## none). Empty for the game's own first course.
+static func asked_start_map() -> String:
+	var solo := session()
+	var start := str(solo.get(&"start_map")) if solo != null and &"start_map" in solo else ""
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return str(load(path).start_map()) if start == "" and ResourceLoader.exists(path) else start
 
 
 ## True for a course id a solo session may start on: the shell already checked it, but a map

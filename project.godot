@@ -60,3 +60,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 [gamespice]
 
 perf_game_id="airdrift"
+maps/collections=PackedStringArray("gamemann/airdrift-maps")
