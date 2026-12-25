@@ -321,6 +321,7 @@ func _offer_collection() -> void:
 	var _offered: GSResult = await game.offer_collection("%s/%s" % [AirdriftSoloMaps.OWNER, AirdriftSoloMaps.COLLECTION], AirdriftSoloMaps.IDS)
 
 
+# hot-script: a menu click, not a frame path.
 func _leave() -> void:
 	# Solo in the shell: the way back is the shell's menu. A page cannot close its tab, and
 	# a quit there is a frozen canvas.
@@ -328,10 +329,22 @@ func _leave() -> void:
 	if _offline and solo != null and solo.has_method(&"leave"):
 		solo.call(&"leave")
 		return
+	var menu_return := _menu_return()
+	if _offline and menu_return != null:
+		menu_return.call(&"back", get_tree()) # perf-lint: allow all once per click
+		return
 	if not _offline and link != null and link.has_method("disconnect_from_server"):
 		link.call("disconnect_from_server", "Left the server")
 		return
 	get_tree().quit()
+
+
+## The way back to the native start menu when it started this game, else null. By path: an older gs-menu has none.
+# hot-script: asked when the menu opens or Leave is pressed, not a frame path.
+func _menu_return() -> GDScript:
+	var path := "res://addons/gs_menu/launch/gs_native_return.gd"
+	var script := load(path) as GDScript if ResourceLoader.exists(path) else null
+	return script if script != null and script.call(&"available") else null # perf-lint: allow dynamic_call once per click
 
 
 ## The sampler that turns this client's keys into commands: the player's own offline, the
@@ -505,7 +518,7 @@ func menu_leave_label() -> String:
 	if not _offline:
 		return "Disconnect"
 	var solo := AirdriftSoloMaps.session()
-	if solo != null and solo.has_method(&"leave"):
+	if (solo != null and solo.has_method(&"leave")) or _menu_return() != null:
 		return "Back to menu"
 	# A browser tab cannot be closed by the page in it, and a quit there is a frozen canvas.
 	return "" if GSPlatform.is_web() else "Quit game"
