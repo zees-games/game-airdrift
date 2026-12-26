@@ -281,9 +281,9 @@ func _build_ragdolls() -> void:
 			presentation.on_weapon_used(weapon, at, cam.global_position if cam != null else at))
 		game.combat.weapon_dry.connect(func(_id: StringName, at: Vector3) -> void:
 			presentation.on_weapon_dry(at))
-		game.combat.weapon_equipped.connect(func(id: StringName, _weapon: StringName, at: Vector3) -> void:
+		game.combat.weapon_equipped.connect(func(id: StringName, weapon: StringName, at: Vector3) -> void:
 			if player != null and id == player.player_id:
-				presentation.on_weapon_equipped(at))
+				presentation.on_weapon_equipped(at, player, weapon))
 		game.combat.player_killed.connect(func(entry: GSKillFeed.Entry) -> void:
 			if killcam != null:
 				killcam.note_kill(entry.killer_key.to_int(), entry.victim_key.to_int(), entry.cause, entry.headshot)
@@ -462,12 +462,13 @@ func _on_beacon_pulsed(at: Vector3, body: AirdriftPlayer) -> void:
 		var _voice := presentation.on_beacon(at)
 
 
-func _adopt(candidate: AirdriftPlayer) -> void:
+func _adopt(candidate: AirdriftPlayer) -> void:  # hot-script: wiring once per adopted player, not per tick
 	if candidate == null:
 		return
 
 	player = candidate
 	gate.freeze(player)
+	if presentation != null and presentation.steps != null: presentation.steps.local_body = player
 
 	# The sampler turns the view at the rate this player's style says, and until there
 	# is a player to ask it is on the game's own tunables. Done here rather than in

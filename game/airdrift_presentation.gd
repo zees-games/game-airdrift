@@ -173,6 +173,7 @@ func _build_audio() -> GSResult:
 	steps = GSAudioFootsteps.new()
 	steps.name = "Footsteps"
 	steps.manager = audio
+	steps.default_gear = &"light"
 	# The landing is this game's own sound (the rhythm of a hop, pitched by speed); a stock
 	# landing step on top would smear it.
 	steps.landing_air_time = 1.0e9
@@ -536,7 +537,10 @@ func on_weapon_dry(at: Vector3) -> void:
 
 
 ## A weapon came up.
-func on_weapon_equipped(at: Vector3) -> void:
+func on_weapon_equipped(at: Vector3, body: Node3D = null, weapon: StringName = &"") -> void:
+	if steps != null and body != null:
+		var gear := GSAudioStock.gear_of_weapon(weapon)
+		steps.set_gear(body, gear if gear != &"" else &"light")
 	if audio != null:
 		var _voice := audio.play_at(&"weapon_equip", at)
 

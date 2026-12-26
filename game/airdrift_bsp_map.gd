@@ -427,6 +427,11 @@ func _build_collision(drawn: Array[MeshInstance3D], blob: PackedByteArray) -> in
 		body.add_child(shape)
 		made += 1
 
+	# The converter's surface words as shape meta, for the footstep ray. Load time only.
+	var words := GSMapBspMesh.from_data(manifest, blob)
+	if words.ok:
+		var _moved := (words.value as GSMapBspMesh).split_legacy_hulls(body, {})
+
 	var vertex_count := int(info.get("displacement_vertex_count", 0))
 	var index_count := int(info.get("displacement_index_count", 0))
 	if vertex_count > 0 and index_count > 0:
