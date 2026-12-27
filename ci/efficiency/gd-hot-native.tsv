@@ -63,7 +63,6 @@ game/airdrift_bots.gd::_ensure_course::hot_gdscript	46
 game/airdrift_bots.gd::_events_native::hot_gdscript	4
 game/airdrift_bots.gd::_finish::hot_gdscript	9
 game/airdrift_bots.gd::_flush_routes::hot_gdscript	45
-game/airdrift_bots.gd::_gather::hot_gdscript	21
 game/airdrift_bots.gd::_in_a_pit::hot_gdscript	4
 game/airdrift_bots.gd::_judge::hot_gdscript	10
 game/airdrift_bots.gd::_pull::hot_gdscript	16
@@ -127,11 +126,9 @@ game/airdrift_client_base.gd::_fetches_maps::hot_gdscript	1
 game/airdrift_client_base.gd::_hidden::hot_gdscript	8
 game/airdrift_client_base.gd::_hud_layout::hot_gdscript	1
 game/airdrift_client_base.gd::_input_busy::hot_gdscript	2
-game/airdrift_client_base.gd::_leave::hot_gdscript	8
 game/airdrift_client_base.gd::_look_position::hot_gdscript	6
 game/airdrift_client_base.gd::_mirror_roaming::hot_gdscript	3
 game/airdrift_client_base.gd::_offer_collection::hot_gdscript	3
-game/airdrift_client_base.gd::_offer_solo_maps::hot_gdscript	12
 game/airdrift_client_base.gd::_present_others::hot_gdscript	5
 game/airdrift_client_base.gd::_refresh_spectator_hud::hot_gdscript	6
 game/airdrift_client_base.gd::_refresh_suspended::hot_gdscript	4
@@ -159,7 +156,6 @@ game/airdrift_client_base.gd::overlay_open::hot_gdscript	1
 game/airdrift_client_base.gd::toggle_flashlight::hot_gdscript	7
 game/airdrift_client_base.gd::toggle_hide_others::hot_gdscript	6
 game/airdrift_client_base.gd::toggle_roam::hot_gdscript	7
-game/airdrift_client_boot.gd::_adopt::hot_gdscript	12
 game/airdrift_client_boot.gd::_avatar_figure::hot_gdscript	6
 game/airdrift_client_boot.gd::_cover_transit::hot_gdscript	7
 game/airdrift_client_boot.gd::_covered::hot_gdscript	1
@@ -232,7 +228,7 @@ game/airdrift_combat.gd::decide_death::hot_gdscript	13
 game/airdrift_combat.gd::podium_rows::hot_gdscript	6
 game/airdrift_combat.gd::respawn_now::hot_gdscript	6
 game/airdrift_combat.gd::set_fire_command::hot_gdscript	3
-game/airdrift_combat.gd::tick::hot_gdscript	48
+game/airdrift_combat.gd::tick::hot_gdscript	18
 game/airdrift_combat_kit.gd::_add_hitboxes::hot_gdscript	24
 game/airdrift_combat_kit.gd::_give_default::hot_gdscript	4
 game/airdrift_combat_kit.gd::catalogue::hot_gdscript	7
@@ -252,7 +248,6 @@ game/airdrift_config.gd::map_content_id::hot_gdscript	4
 game/airdrift_config.gd::sensitive_keys::hot_gdscript	1
 game/airdrift_config.gd::snap_movement::hot_gdscript	4
 game/airdrift_config.gd::validate::hot_gdscript	17
-game/airdrift_effects.gd::_apply_movement::hot_gdscript	8
 game/airdrift_effects.gd::_entity_of::hot_gdscript	7
 game/airdrift_effects.gd::_in_ranked_run::hot_gdscript	5
 game/airdrift_effects.gd::apply::hot_gdscript	23
@@ -317,7 +312,6 @@ game/airdrift_game_content.gd::ensure_map_content::hot_gdscript	36
 game/airdrift_game_content.gd::fetch_content_maps::hot_gdscript	29
 game/airdrift_game_content.gd::offer_collection::hot_gdscript	39
 game/airdrift_game_state.gd::_adopt_descriptor_maps::hot_gdscript	13
-game/airdrift_game_state.gd::_adopt_descriptor_owner::hot_gdscript	16
 game/airdrift_game_state.gd::_apply_bodies::hot_gdscript	1
 game/airdrift_game_state.gd::_descriptor_for_this_scene::hot_gdscript	14
 game/airdrift_game_state.gd::_open_records_store::hot_gdscript	14
@@ -684,7 +678,6 @@ game/airdrift_progress.gd::leave::hot_gdscript	23
 game/airdrift_progress.gd::note_session::hot_gdscript	2
 game/airdrift_progress.gd::points_of::hot_gdscript	1
 game/airdrift_progress.gd::record::hot_gdscript	4
-game/airdrift_progress.gd::sample::hot_gdscript	12
 game/airdrift_progress.gd::session_values::hot_gdscript	1
 game/airdrift_props.gd::_block::hot_gdscript	7
 game/airdrift_props.gd::_block_wide::hot_gdscript	7
@@ -756,7 +749,6 @@ game/airdrift_services.gd::relay_voice::hot_gdscript	2
 game/airdrift_services.gd::remove_peer::hot_gdscript	5
 game/airdrift_solo_maps.gd::collection_maps::hot_gdscript	15
 game/airdrift_solo_maps.gd::session::hot_gdscript	1
-game/airdrift_solo_maps.gd::start_menu_maps::hot_gdscript	4
 game/airdrift_solo_maps.gd::valid_start_map::hot_gdscript	1
 game/airdrift_spectate.gd::_channel::hot_gdscript	1
 game/airdrift_spectate.gd::_current_tick::hot_gdscript	1

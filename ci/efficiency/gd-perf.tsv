@@ -107,8 +107,6 @@ game/airdrift_client_base.gd::_leave::singleton_lookup	1
 game/airdrift_client_base.gd::_look_position::untyped_array	1
 game/airdrift_client_base.gd::_offer_collection::string_build	1
 game/airdrift_client_base.gd::_offer_solo_maps::alloc	1
-game/airdrift_client_base.gd::_offer_solo_maps::dynamic_call	1
-game/airdrift_client_base.gd::_offer_solo_maps::string_build	1
 game/airdrift_client_base.gd::_on_rules::untyped_array	1
 game/airdrift_client_base.gd::_refresh_spectator_hud::string_build	1
 game/airdrift_client_base.gd::_restore_style::alloc	1
@@ -175,8 +173,6 @@ game/airdrift_combat.gd::podium_rows::alloc	2
 game/airdrift_combat.gd::podium_rows::untyped_array	2
 game/airdrift_combat.gd::respawn_now::string_build	2
 game/airdrift_combat.gd::tick::alloc	1
-game/airdrift_combat.gd::tick::emit_in_loop	1
-game/airdrift_combat.gd::tick::untyped_array	1
 game/airdrift_combat_kit.gd::hold::dynamic_call	1
 game/airdrift_combat_state.gd::<members>::untyped_array	2
 game/airdrift_combat_state.gd::_kit_for_entity::alloc	1
@@ -723,17 +719,6 @@ game/net/airdrift_events_tail.gd::write_match_end::untyped_array	2
 game/net/airdrift_events_tail.gd::write_rules::alloc	2
 game/net/airdrift_events_tail.gd::write_rules::dynamic_call	1
 game/net/airdrift_events_tail.gd::write_rules::untyped_array	2
-game/net/airdrift_hull_view.gd::<members>::untyped_array	2
-game/net/airdrift_hull_view.gd::_miss::alloc	1
-game/net/airdrift_hull_view.gd::_snap::dynamic_call	2
-game/net/airdrift_hull_view.gd::feet_for::dynamic_call	7
-game/net/airdrift_hull_view.gd::fill::dynamic_call	2
-game/net/airdrift_hull_view.gd::record::alloc	1
-game/net/airdrift_hull_view.gd::record::untyped_array	2
-game/net/airdrift_hull_view.gd::resolve::alloc	1
-game/net/airdrift_hull_view.gd::resolve::untyped_array	1
-game/net/airdrift_hull_view.gd::ring_at::alloc	1
-game/net/airdrift_hull_view.gd::ring_at::untyped_array	1
 game/net/airdrift_killview.gd::_eyes::alloc	2
 game/net/airdrift_killview.gd::_eyes::untyped_array	2
 game/net/airdrift_killview.gd::_eyes::untyped_var	1
