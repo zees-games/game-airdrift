@@ -4,6 +4,7 @@ extends "airdrift_combat_kit.gd"
 ## between player ids and combat entity ids. No class_name; scripts keep using AirdriftCombat.
 
 const AirdriftGame := preload("airdrift_game.gd")
+const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 const AirdriftStats := preload("airdrift_stats.gd")
 

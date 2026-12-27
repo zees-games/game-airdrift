@@ -2,13 +2,13 @@ extends GSGameCheckSuite
 
 const AirdriftConfig := preload("../game/airdrift_config.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
+const CourseTick := preload("../game/airdrift_course_tick.gd")
 const MapMechanics := preload("../game/airdrift_map_mechanics.gd")
 const RouteBot := preload("../game/airdrift_route_bot.gd")
 const SurfCourse := preload("../game/airdrift_surf_course.gd")
 
 ## gs-sim's route bots (`GSSimRouteBots`) held to `AirdriftRouteBot.command` in script, to the bit: per map, one seeded lobby
-## is ridden all script, native, and native under `route_verify` (after a warm-up ride: docs/comment-notes.md).
-## The course zones and map volumes (`GSSimCourseZones`, `GSSimHullVolumes`) switch with it, so they are held to it too.
+## is ridden all script, native, and native under `route_verify` (docs/comment-notes.md), with the course zones and map volumes.
 ## No gs-sim `route`: skipped and passes; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
 
 const MAPS: Array[StringName] = [&"bhop_g2g_intro", &"surf_g2g_intro"]
@@ -38,6 +38,7 @@ func _run() -> void:
 			_check(false, "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_report_sections(0, 0, 0)
 		return
+	CourseTick.native_course = false  # its rides would answer for the volumes: `headless_course_tick` holds it
 	_volumes_agree()
 	var maps := MAPS.duplicate()
 	if FileAccess.file_exists("res://maps/imported/%s/%s.json" % [VOLUME_MAP, VOLUME_MAP]):
@@ -46,6 +47,7 @@ func _run() -> void:
 		print("SKIP: %s is not here: no ride through map volumes" % VOLUME_MAP)
 	for id in maps:
 		await _map_runs(id)
+	CourseTick.native_course = true
 	RouteBot.native_route = was
 	SurfCourse.native_zones = true
 	MapMechanics.native_volumes = true

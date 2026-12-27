@@ -269,11 +269,16 @@ func _ride_over(rider: Rider, at: Vector3, event: int, limit: int) -> bool:
 
 
 ## Where every bot is, for the calls that answer for all of them; one with no player has no slot in [param book].
+# native-twin: GSSimCourseTick.standing
 func _gather(book: Object) -> void:
 	var n := ids.size()
 	_at.resize(n)
 	_velocity.resize(n)
 	_book_slots.resize(n)
+	var native: Object = game.course_tick.native()
+	var stands := PackedVector3Array()
+	if native != null:
+		stands = native.call(&"standing", ids, game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
 	for i in n:
 		var player: AirdriftPlayer = game.players.get(ids[i])
 		var rider: Rider = _riders.get(ids[i])
@@ -282,9 +287,13 @@ func _gather(book: Object) -> void:
 			_at[i] = Vector3.ZERO
 			_velocity[i] = Vector3.ZERO
 			continue
-		var state := player.controller.state
-		_at[i] = state.position
-		_velocity[i] = state.velocity
+		if native != null:
+			_at[i] = stands[i * 2]
+			_velocity[i] = stands[i * 2 + 1]
+		else:
+			var state := player.controller.state
+			_at[i] = state.position
+			_velocity[i] = state.velocity
 		if book == null or rider == null:
 			continue
 		if rider.slot < 0:

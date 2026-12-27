@@ -426,27 +426,68 @@ var _world: Node = null
 var _world_answers := false
 
 
+## The roster's pass over what follows a move (`airdrift_course_tick.gd`), or null: this player does its own.
+var after: RefCounted = null
+
+## What [method finish_move] still has to do, in the bits of gs-sim's `GSSimCourseTick.after_moves`.
+enum Left { WHOLE = 1, HURT = 2, SUNK = 4, MODES = 8, SETTLE = 16 }
+
+
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
+	if after != null and after.is_open:
+		after.movers.append(self)
+		return
+	_after_move(state)
+
+
+## The rest of a tick the roster's pass has begun: [param left] names what it left (see [enum Left]).
+# native-twin: GSSimCourseTick.after_moves
+func finish_move(left: int) -> void:
+	var state := controller.state
+	if left & Left.WHOLE:
+		_after_move(state)
+		return
+	if left & Left.MODES:
+		_ask_modes(state)
+	if left & Left.HURT:
+		map_event.emit(AirdriftMapMechanics.Event.HURT, rider.last_index)
+	elif left & Left.SUNK:
+		map_event.emit(AirdriftMapMechanics.Event.BLOCK_SANK, rider.last_index)
+	_settle(state)
+
+
+# native-twin: GSSimCourseTick.after_moves
+func _after_move(state: GSFpsState) -> void:
 	var world := get_parent()
 	if world != _world:
 		_world = world
-		_world_answers = world != null and world.has_method("world_is_static")
+		_world_answers = world != null and world.has_method("world_is_static")  # perf-lint: allow dynamic_call once, when the parent changes
 	if _world_answers:
-		controller.motor.static_world = world.world_is_static()
+		controller.motor.static_world = world.world_is_static()  # perf-lint: allow dynamic_call the game or a test's stand-in
 	if mechanics != null and replay == null:
 		var step := 1.0 / float(maxi(controller.tick_rate, 1))
 		var event := mechanics.simulate(rider, controller.motor, state, step)
-		# A ladder wins over water, as in the engine these maps are from (its ladder move is
-		# asked before its water move): surf_life_of_duck's climb-out pit is four ladder
-		# walls over water, and with water asked last a climber was put back to swimming
-		# every tick.
-		if not swim.volumes.is_empty() and state.mode != ladder.mode_id:
-			swim.update(controller.motor, state)
-		if not ladder.volumes.is_empty():
-			ladder.update(controller.motor, state)
+		_ask_modes(state)
 		if event != AirdriftMapMechanics.Event.NONE:
 			map_event.emit(event, rider.last_index)
+	_settle(state)
 
+
+# native-twin: GSSimCourseTick.after_moves
+func _ask_modes(state: GSFpsState) -> void:
+	# A ladder wins over water, as in the engine these maps are from (its ladder move is
+	# asked before its water move): surf_life_of_duck's climb-out pit is four ladder
+	# walls over water, and with water asked last a climber was put back to swimming
+	# every tick.
+	if not swim.volumes.is_empty() and state.mode != ladder.mode_id:
+		swim.update(controller.motor, state)
+	if not ladder.volumes.is_empty():
+		ladder.update(controller.motor, state)
+
+
+## Puts the body where the tick left it, and holds it to its timer's rules.
+# native-twin: GSSimCourseTick.after_moves
+func _settle(state: GSFpsState) -> void:
 	global_position = state.position
 
 	if timer == null:
@@ -469,7 +510,7 @@ func _on_simulated(_tick: int, state: GSFpsState) -> void:
 		# filed" wants the moment the help went on, not 128 lines a second of it.
 		if not _assisted:
 			_assisted = true
-			GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {
+			GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {  # perf-lint: allow alloc on the edge only
 				"player": String(name),
 				"noclip": GSFpsAdminModifiers.is_noclipped(controller),
 				"speed": GSFpsAdminModifiers.speed_of(controller),
@@ -477,7 +518,7 @@ func _on_simulated(_tick: int, state: GSFpsState) -> void:
 			})
 	elif _assisted:
 		_assisted = false
-		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})
+		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})  # perf-lint: allow alloc on the edge only
 
 	if (
 		movement_style != null

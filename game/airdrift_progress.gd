@@ -2,6 +2,7 @@ extends Node
 
 const AirdriftAwards := preload("airdrift_awards.gd")
 const AirdriftGame := preload("airdrift_game.gd")
+const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 const AirdriftStats := preload("airdrift_stats.gd")
 const AirdriftUnits := preload("airdrift_units.gd")
@@ -314,8 +315,14 @@ func points_of(player_id: StringName) -> int:
 ## per-tick measurement — the whole reason a run's time is a tick count — and a
 ## sampler on the frame clock would count a different number of samples on a client
 ## rendering at 60 than on a server ticking at 128.
+# native-twin: GSSimCourseTick.sample
 func sample(delta: float) -> void:
 	if not _attached or _game == null:
+		return
+	var native: Object = _game.course_tick.native() if _stock_sampling() else null
+	if native != null:
+		_file_sampled(native.call(&"sample", _game.players, _movement_baseline, _last_position,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+			_distance_owed, _playtime, delta))
 		return
 
 	for id in _game.players.keys():
@@ -332,6 +339,34 @@ func sample(delta: float) -> void:
 
 			if float(_playtime[id]) >= 1.0:
 				_flush_playtime(id, false)
+
+
+## What each number `GSSimCourseTick.sample` answers is filed as; 5 is a whole second of play.
+const SAMPLED: Array[StringName] = [
+	AirdriftStats.JUMPS, AirdriftStats.PERFECT_JUMPS, AirdriftStats.STRAFES, AirdriftStats.TOP_SPEED, AirdriftStats.DISTANCE]
+const SAMPLE_HOOKS: PackedStringArray = ["_sample_movement", "_sample_distance", "_file_delta"]
+
+var _sampling_hooked := -1
+
+
+# hot-script: a cached answer, once a tick
+func _stock_sampling() -> bool:
+	if _sampling_hooked < 0:
+		_sampling_hooked = int(GSNativeHooks.overridden(self,
+			load(AirdriftPaths.rebase("res://game/airdrift_progress.gd")) as GDScript, SAMPLE_HOOKS, "airdrift figures"))
+	return _sampling_hooked == 0
+
+
+## Files the figures the native sample found: a player, a figure and its value in turn.
+# hot-script: files only what the native sample found
+func _file_sampled(found: Array) -> void:  # perf-lint: allow untyped_array gs-sim's mixed answer rows
+	for i in range(0, found.size(), 3):
+		var what: int = found[i + 1]
+		if what >= SAMPLED.size():
+			_flush_playtime(found[i], false)
+			continue
+		var value: float = found[i + 2]
+		record(found[i], SAMPLED[what], AirdriftUnits.to_units(value) if what == 3 else value)
 
 
 ## Files the difference in the controller's own counters since the last sample.

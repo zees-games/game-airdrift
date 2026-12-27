@@ -267,6 +267,18 @@ func _ride_native(rider: Rider, volumes: Object, motor: GSFpsMotor, state: GSFps
 	return Event.NONE
 
 
+## Whether a whole tick of [method simulate] is gs-sim's, or there is nothing on the map to ride.
+# hot-script: one read a tick
+func rides_native() -> bool:
+	return _rides if _native_volumes() != null else _nothing_to_ride()
+
+
+## The `GSSimHullVolumes` a rider is stepped through, or null when nothing on the map is ridden.
+# hot-script: one read a tick
+func ridden() -> Object:
+	return _native_volumes()
+
+
 ## The lists in a `GSSimHullVolumes`, or null: gs-sim is not loaded, there is nothing to ask, or a script of the game's own
 ## redefines a test. Written again when a list changes length; after an edit in place, call [method reindex].
 func _native_volumes() -> Object:

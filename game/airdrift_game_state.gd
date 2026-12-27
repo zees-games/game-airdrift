@@ -5,6 +5,7 @@ const AirdriftBspMap := preload("airdrift_bsp_map.gd")
 const AirdriftCamera := preload("airdrift_camera.gd")
 const AirdriftMapZoneProfile := preload("airdrift_map_zone_profile.gd")
 const AirdriftCombat := preload("airdrift_combat.gd")
+const AirdriftCourseTick := preload("airdrift_course_tick.gd")
 const AirdriftEffects := preload("airdrift_effects.gd")
 const AirdriftEvents := preload("net/airdrift_events.gd")
 const AirdriftHunters := preload("airdrift_hunters.gd")
@@ -143,6 +144,9 @@ var authoritative: bool = true
 ## What the loaded map's brush entities do to a player (water, pushes, sinking blocks...).
 ## Built from the manifest on every map change, on both ends: the client predicts with it.
 var mechanics: AirdriftMapMechanics = null
+
+## The passes gs-sim makes over every player once a tick; the scripts' own without the library (`airdrift_course_tick.gd`).
+var course_tick := AirdriftCourseTick.new()
 
 ## The server's maps.yml, or null when there is none. See [method load_rotation].
 var rotation_file: GSMapRotationFile = null
@@ -751,3 +755,14 @@ func apply_rotation() -> void:
 
 ## Zones admins placed per map (gs-spawn's `map_zone` profiles); read when a map loads, on top of the map's own. Null until the server's workbench builds it.
 var map_zone_profiles: GSProfileSet = null
+
+
+## gs-player-controller's roster walk, lent to every player while `native_walk` is on.
+var _roster_walk: RefCounted = null
+
+
+# hot-script: picks the native walk, once a tick
+func _walk() -> RefCounted:
+	if config.native_walk and _roster_walk == null:
+		_roster_walk = AirdriftPlayer.new_walk()
+	return _roster_walk if config.native_walk else null

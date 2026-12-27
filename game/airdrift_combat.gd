@@ -27,6 +27,8 @@ extends "airdrift_combat_state.gd"
 ## manager.enabled = true
 ## [/codeblock]
 
+const RestingHands := preload("airdrift_resting_hands.gd")
+
 const CHANNEL := "g2g.combat"
 
 ## A player was killed. After the scoreboard has seen it, and after the server has picked how
@@ -419,9 +421,10 @@ func _arm(player: AirdriftPlayer) -> void:
 	arsenal.catalogue = catalogue()
 	player.add_child(arsenal)
 
-	var armed := arsenal.setup()
+	var armed := RestingHands.arm(game, arsenal, player, entity)
 	if not armed.ok:
 		push_error(armed.error.message)
+
 
 	var owner_id := player.player_id
 	arsenal.dry_used.connect(func(_slot: int) -> void:
@@ -506,73 +509,86 @@ func tick(delta: float) -> void:
 	if not _started:
 		return
 
-	_note_held()
-
-	if not enabled:
-		return
-
 	var shots: Array[GSShot] = []
-
-	for id in _kit.keys():
-		var player: AirdriftPlayer = game.players.get(id)
-		var kit: Dictionary = _kit[id]
-		var health: GSHealth = kit["health"]
-
-		if player == null or not health.alive:
-			continue
-
-		var arsenal: GSWeaponArsenal = kit["arsenal"]
-		var state := player.controller.state
-
-		health.tick(game.current_tick(), delta)
-		manager.set_authoritative_origin(int(kit["entity"]), player.eye_position())
-
-			# has_meta first: a null default is an ERROR with a backtrace, once a tick per armed player.
-		# Consumed so a dropped packet does not replay the last trigger; `previous` stays put.
-		if not player.has_meta("airdrift_fire"):
-			continue
-
-		var command: GSWeaponCommand = player.get_meta("airdrift_fire")
-		player.remove_meta("airdrift_fire")
-
-		if command == null:
-			continue
-
-		command.yaw = state.yaw
-		command.pitch = state.pitch
-
-		# From the simulated state, never a rendered one: interpolation differs per end.
-		var ctx := GSWeaponContext.make(
-			int(kit["entity"]),
-			game.current_tick(),
-			player.eye_position(),
-			command.aim_direction()
-		)
-		ctx.speed = state.horizontal_speed()
-		ctx.airborne = not state.is_grounded()
-		ctx.crouched = state.is_crouched()
-		ctx.authority = game.authoritative
-
-		var previous: GSWeaponCommand = player.get_meta("airdrift_fire_previous") \
-			if player.has_meta("airdrift_fire_previous") else null
-		var outcome := arsenal.simulate_tick(command, ctx, previous)
-		player.set_meta("airdrift_fire_previous", command.duplicate_command())
-
-		shots.append_array(outcome.shots)
-
-		if outcome.used and not ctx.replayed:
-			var weapon := arsenal.current_def()
-			weapon_used.emit(id, weapon.id if weapon != null else &"", player.eye_position())
-
-		# Heard by the hunters: a gunfight on a course brings them.
-		if not outcome.shots.is_empty() and game.hunters != null:
-			game.hunters.note_fire(id, player.eye_position())
+	if enabled and _resting.takes(self):
+		_held_cleared = -1
+		for id in _resting.rest(self):
+			_tick_kit(id, delta, shots)
+			_resting.freshen(self, id)
+	else:
+		_note_held()
+		if not enabled:
+			return
+		for id in _kit.keys():
+			_tick_kit(id, delta, shots)
 
 	if game.authoritative:
 		for shot in shots:
 			manager.resolve_shot(shot)
 
 	match_node.tick(game.current_tick())
+
+
+## The resting weapons' part of [method tick], in gs-sim (`airdrift_resting_hands.gd`).
+var _resting := RestingHands.new()
+
+
+## One armed player's tick; what it fired is added to [param shots].
+# native-twin: GSSimCourseTick.hands
+func _tick_kit(id: StringName, delta: float, shots: Array[GSShot]) -> void:
+	var player: AirdriftPlayer = game.players.get(id)
+	var kit: Dictionary = _kit[id]  # perf-lint: allow untyped_array one kit, as `tick` always read it
+	var health: GSHealth = kit["health"]
+
+	if player == null or not health.alive:
+		return
+
+	var arsenal: GSWeaponArsenal = kit["arsenal"]
+	var state := player.controller.state
+
+	health.tick(game.current_tick(), delta)
+	manager.set_authoritative_origin(int(kit["entity"]), player.eye_position())
+
+	# has_meta first: a null default is an ERROR with a backtrace, once a tick per armed player.
+	# Consumed so a dropped packet does not replay the last trigger; `previous` stays put.
+	if not player.has_meta("airdrift_fire"):
+		return
+
+	var command: GSWeaponCommand = player.get_meta("airdrift_fire")
+	player.remove_meta("airdrift_fire")
+
+	if command == null:
+		return
+
+	command.yaw = state.yaw
+	command.pitch = state.pitch
+
+	# From the simulated state, never a rendered one: interpolation differs per end.
+	var ctx := GSWeaponContext.make(
+		int(kit["entity"]),
+		game.current_tick(),
+		player.eye_position(),
+		command.aim_direction()
+	)
+	ctx.speed = state.horizontal_speed()
+	ctx.airborne = not state.is_grounded()
+	ctx.crouched = state.is_crouched()
+	ctx.authority = game.authoritative
+
+	var previous: GSWeaponCommand = player.get_meta("airdrift_fire_previous") \
+		if player.has_meta("airdrift_fire_previous") else null
+	var outcome := arsenal.simulate_tick(command, ctx, previous)
+	player.set_meta("airdrift_fire_previous", command.duplicate_command())
+
+	shots.append_array(outcome.shots)
+
+	if outcome.used and not ctx.replayed:
+		var weapon := arsenal.current_def()
+		weapon_used.emit(id, weapon.id if weapon != null else &"", player.eye_position())
+
+	# Heard by the hunters: a gunfight on a course brings them.
+	if not outcome.shots.is_empty() and game.hunters != null:
+		game.hunters.note_fire(id, player.eye_position())
 
 
 ## How many kits had their hands emptied since deathmatch went off, or -1 while it is on.

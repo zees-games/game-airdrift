@@ -190,7 +190,12 @@ func _on_scales_changed(_entity: int) -> void:
 ## Re-derived from `base_tunables` every tick rather than multiplied in place: scaling
 ## the live value compounds, and a 0.65 slow becomes 0.0002 in fifty ticks — the player
 ## stops dead with every number about the effect correct.
+# native-twin: GSSimCourseTick.base_speeds
 func _apply_movement() -> void:
+	var native: Object = game.course_tick.native() if not _any_scale else null
+	if native != null:
+		native.call(&"base_speeds", game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+		return
 	for id: Variant in game.players:
 		var player: AirdriftPlayer = game.players[id]
 		if player.controller == null or player.controller.tunables == null:
