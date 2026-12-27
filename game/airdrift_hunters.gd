@@ -82,6 +82,9 @@ var flow: GSNpcDirectorFlow = null
 var _world: Node3D = null
 var _candidates: Array = []
 var _registered: bool = false
+## gs-sim's gather of the players for [method _report_players], and the names it last gave.
+var _gather: Object = null
+var _names: Array = []  # perf-lint: allow untyped_array compared by identity by report_rows
 
 
 func _exit_tree() -> void:
@@ -339,21 +342,32 @@ func tick(delta: float) -> void:
 
 	director.enabled = enabled
 
-	for id in game.players.keys():
-		if id == AirdriftGame.GHOST_ID:
-			continue
-
-		var player: AirdriftPlayer = game.players[id]
-
-		if player == null or player.controller == null:
-			continue
-
-		# Health as a fraction, which is what gs-npc-ai-director's stress model
-		# wants — a game that had to report damage would have to remember to from
-		# every damage path it has, and the one it forgets is the one that matters.
-		director.report_player(id, player.controller.state.position, _health_of(id))
-
+	_report_players()
 	director.tick(delta)
+
+
+## Every player's position and health to the director. Health as a fraction, which is
+## what gs-npc-ai-director's stress model wants — a game that had to report damage would
+## have to remember to from every damage path it has, and the one it forgets is the one
+## that matters.
+func _report_players() -> void:
+	if _gather == null:
+		_gather = ClassDB.instantiate(&"GSSimDirectorStress")
+
+		if _gather == null:
+			push_error("airdrift: gs-sim's director stress is missing; players are not reported")
+			return
+
+	var found: Array = _gather.call(&"gather", game.players, "", AirdriftGame.GHOST_ID, _names)  # perf-lint: allow dynamic_call one call a tick
+	_names = found[0]
+	var positions: PackedVector3Array = found[1]
+	var health := PackedFloat64Array()
+	health.resize(positions.size())
+
+	for i in _names.size():
+		health[i] = _health_of(_names[i])
+
+	director.report_rows(_names, positions, health)
 
 
 ## How hurt a player is, or whole when nothing is tracking that.
