@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## [b]Never in a tick.[/b] A map's colliders are parsed in one engine call (milliseconds); the
 ## bake runs on a worker thread where there are threads; the annotator is a [GSJob] stepped a
-## few items at a time; the avoid rule is asked polygon by polygon over a cursor. Every
+## few items at a time; the avoid rule is asked for every polygon in one call. Every
 ## [method step] takes a budget in microseconds and returns when it is spent, so a server calls
 ## it once a tick with a millisecond and carries on. The graph, the search and the thinning are
 ## gs-sim's ([code]GSSimAirdriftNav[/code]); without it there is no plan and bots go straight. The annotations are cached by their own key
@@ -102,16 +102,14 @@ var _phase_started_us := 0
 
 var _native: RefCounted = null
 var _centres := PackedVector3Array()
-## One byte a polygon and one a link: where [member _avoid] says no bot goes.
+## One byte a polygon: where [member _avoid] says no bot goes.
 var _blocked := PackedByteArray()
-var _link_blocked := PackedByteArray()
 var _blocked_count := 0
-var _cursor := 0
-var _step_no := 0
 
 
 ## Starts the work for the map under [param root], whose physics are in [param world]: a body as [param body]
 ## moves, from [param start] to [param goal] (metres). Spawns are the seeds that decide which floors count.
+## [param avoid] takes a [PackedVector3Array] and returns a byte a point, 1 where no bot goes.
 ## [param cache_dir] keeps annotations by key and the baked mesh under [param map_id] (empty is no mesh cache).
 func begin(root: Node3D, world: World3D, body: GSFpsTunables, start: Vector3, goal: Vector3,
 		seeds: PackedVector3Array, cache_dir: String, avoid: Callable = Callable(), map_id: String = "") -> void:
@@ -154,7 +152,6 @@ func cancel() -> void:
 	_native = null
 	_centres = PackedVector3Array()
 	_blocked = PackedByteArray()
-	_link_blocked = PackedByteArray()
 	_blocked_count = 0
 	link_edges = 0
 	reachable_count = 0
@@ -194,7 +191,7 @@ func step(budget_usec: int) -> bool:
 			State.ANNOTATING:
 				_step_annotating()
 			State.GRAPH:
-				_step_graph(deadline)
+				_build_graph()
 			State.PLAN:
 				_plan()
 		var took := (Time.get_ticks_usec() - began) / 1000.0
@@ -255,8 +252,6 @@ func _finish_bake() -> void:
 		from_cache = true
 		phase_ms["annotate"] = _lap()
 		state = State.GRAPH
-		_cursor = 0
-		_step_no = 0
 		return
 	state = State.ANNOTATING
 
@@ -273,50 +268,41 @@ func _step_annotating() -> void:
 	if not saved.ok:
 		GSLog.debug(CHANNEL, "annotations not cached", {"error": saved.error.message})
 	state = State.GRAPH
-	_cursor = 0
-	_step_no = 0
 
 
 # --- The graph and the way -------------------------------------------------------
-#
-# Step 0 hands gs-sim the mesh, 1 asks the avoid rule about each polygon, 2 about each link's
-# ends (both cursors), 3 builds the graph.
 
-func _step_graph(deadline: int) -> void:
-	match _step_no:
-		0:
-			_native = ClassDB.instantiate(NATIVE)
-			_centres = _native.load(_mesh)
-			_blocked = PackedByteArray()
-			_blocked.resize(_centres.size())
-			_blocked_count = 0
-			_link_blocked = PackedByteArray()
-			_link_blocked.resize(annotations.links.size())
-			_step_no = 1
-			_cursor = 0
-		1:
-			var count := _centres.size() if _avoid.is_valid() else 0
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				if bool(_avoid.call(_centres[_cursor])):
-					_blocked[_cursor] = 1
-					_blocked_count += 1
-				_cursor += 1
-			if _cursor >= count:
-				_step_no = 2
-				_cursor = 0
-		2:
-			var count := annotations.links.size() if _avoid.is_valid() else 0
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				var link: Dictionary = annotations.links[_cursor]
-				if WEIGHTS.has(int(link["kind"])) and (bool(_avoid.call(link["from"])) or bool(_avoid.call(link["to"]))):
-					_link_blocked[_cursor] = 1
-				_cursor += 1
-			if _cursor >= count:
-				_step_no = 3
-		3:
-			link_edges = _native.build(_blocked, annotations.links, _link_blocked, WEIGHTS, {"grid": GRID, "snap": SNAP})
-			phase_ms["graph"] = _lap()
-			state = State.PLAN
+## The avoid rule is asked once for every polygon centre and once for every followed link's ends.
+func _build_graph() -> void:
+	_native = ClassDB.instantiate(NATIVE)
+	_centres = _native.load(_mesh)
+	_blocked = _avoided(_centres)
+	_blocked_count = _blocked.count(1)
+	var ends := PackedVector3Array()
+	var followed := PackedInt32Array()
+	for index in annotations.links.size():
+		var link: Dictionary = annotations.links[index]
+		if WEIGHTS.has(int(link["kind"])):
+			followed.append(index)
+			ends.append(link["from"])
+			ends.append(link["to"])
+	var avoided := _avoided(ends)
+	var link_blocked := PackedByteArray()
+	link_blocked.resize(annotations.links.size())
+	for i in followed.size():
+		link_blocked[followed[i]] = avoided[i * 2] | avoided[i * 2 + 1]
+	link_edges = _native.build(_blocked, annotations.links, link_blocked, WEIGHTS, {"grid": GRID, "snap": SNAP})
+	phase_ms["graph"] = _lap()
+	state = State.PLAN
+
+
+## One byte a point: where [member _avoid] says no bot goes. Nowhere without a rule.
+func _avoided(at: PackedVector3Array) -> PackedByteArray:
+	if _avoid.is_valid():
+		return _avoid.call(at)
+	var none := PackedByteArray()
+	none.resize(at.size())
+	return none
 
 
 func _plan() -> void:

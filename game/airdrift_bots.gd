@@ -514,15 +514,30 @@ func _start_nav() -> void:
 		return
 	nav = script.new()
 	nav.begin(map, map.get_world_3d(), player.controller.tunables, course.start, course.goal_centre,
-		PackedVector3Array([course.start]), nav_cache_dir, _in_a_pit, String(game.maps.current.id))
+		PackedVector3Array([course.start]), nav_cache_dir, _in_pits, String(game.maps.current.id))
 
 
-## Whether a bot at [param at] would be put back by the course: in a pit, or under the floor.
-func _in_a_pit(at: Vector3) -> bool:
+## A byte a point: whether a bot there would be put back by the course, in a pit or under the floor. One
+## native call, or the course's own [code]event_at[/code] a point when it has to be asked in script.
+func _in_pits(at: PackedVector3Array) -> PackedByteArray:
+	var events := PackedByteArray()
+	var zones := course as AirdriftSurfCourse
+	if zones != null and AirdriftSurfCourse.native_zones:
+		var still := PackedVector3Array()
+		still.resize(at.size())
+		events = zones.events_native(at, still)
 	var probe := GSFpsState.new()
-	probe.position = at
-	var event := course.event_at(probe)
-	return event == GSBotSurfCourse.EVENT_PIT or event == GSBotSurfCourse.EVENT_BELOW
+	var out := PackedByteArray()
+	out.resize(at.size())
+	for i in at.size():
+		var event := 0
+		if events.is_empty():
+			probe.position = at[i]
+			event = course.event_at(probe)
+		else:
+			event = events[i]
+		out[i] = 1 if event == GSBotSurfCourse.EVENT_PIT or event == GSBotSurfCourse.EVENT_BELOW else 0
+	return out
 
 
 ## Steps the planner inside its share of the tick, and adopts the route when it has one.
