@@ -129,36 +129,6 @@ const LEG_TURN_RATE := 0.0
 const HAT_DROP := 0.3
 
 
-## Tells the person how the player moves and advances its clip, once a frame: the drawn
-## state's ground speed, vertical speed and floor. The crouch is [method set_crouch]'s.
-func move(state: GSFpsState, delta: float) -> void:
-	if person == null:
-		return
-	var v := state.velocity
-	person.set_motion({
-		"on_floor": state.is_grounded(),
-		"vertical": v.y,
-		"crouched": _crouch > 0.5,
-		# The view's pitch: the upper body and the head follow it, so anybody watching reads
-		# where this player is looking.
-		"aim": deg_to_rad(state.pitch),
-	})
-	person.animate(Vector2(v.x, v.z).length(), delta)
-	# The hat rides the person's crown (a mount on the head bone), so it goes down with a
-	# crouch and nods with the head; it stood still at standing height before, over a
-	# crouched player's head.
-	var crown := person.attachment(&"hat")
-	if crown != null and crown.is_inside_tree() and hat_mount != null:
-		hat_mount.global_transform = crown.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -HAT_DROP, 0.0))
-
-
-## Records the crouch for the person, who crouches with its clip ([method move]).
-## [param fraction] is the state's crouch fraction. It was a squash of the rig when the
-## characters were rigid parts with no knees.
-func set_crouch(fraction: float) -> void:
-	_crouch = fraction
-
-
 func _apply_visibility() -> void:
 	# Layers rather than `visible`, so the rig still casts a shadow a first-person
 	# player sees on the floor in front of them — which is the one cue for "how tall

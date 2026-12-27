@@ -1,5 +1,6 @@
 extends Node3D
 
+const AirdriftPresent := preload("airdrift_present.gd")
 const AirdriftCamera := preload("airdrift_camera.gd")
 const AirdriftConfig := preload("airdrift_config.gd")
 const AirdriftLadderMode := preload("airdrift_ladder_mode.gd")
@@ -568,63 +569,10 @@ func fill_sample(sample: GSTimerSample) -> void:
 ## [code]AirdriftPlayerNet._net_interpolated[/code], and its controller has no second tick
 ## to blend from: [member has_camera] is the local player in both the offline and the
 ## networked case, which is exactly the set that is simulated here.
+##
+## The client presents every player in one call; this is one player on its own, and what an override calls as `super`.
 func present(delta: float) -> void:
-	var state := controller.render_state() if has_camera else controller.state
-	var yaw := state.yaw
-	var pitch := state.pitch
-
-	# The view as of THIS frame's mouse, not as of the last tick. See [member view_now].
-	if has_camera and view_now != null:
-		yaw = (view_now as Vector2).x
-		pitch = (view_now as Vector2).y
-
-	rig.set_crouch(state.crouch_fraction)
-	rig.move(state, delta)
-	rig.global_basis = Basis(Vector3.UP, deg_to_rad(yaw))
-
-	# The rig hangs off this node, which only moves on a tick — so in third person the
-	# body would step even with a smooth camera. Written globally rather than by moving
-	# this node, because this node is the controller's body and the tick writes it.
-	if has_camera:
-		rig.global_position = state.position + drawn_offset
-
-	if camera != null:
-		var eye := controller.motor.eye_position(state) if controller.motor != null else state.position
-		eye += drawn_offset if has_camera else Vector3.ZERO
-		camera.global_position = eye
-		camera.global_basis = Basis(Vector3.UP, deg_to_rad(yaw))
-		camera.look(pitch, delta)
-		_apply_own_body()
-
-	_present_beacon(delta, state.position)
-
-
-## Draws [member beacon], and says when it pings.
-##
-## Placed at the DRAWN position — the render state on the local player, the interpolated
-## one on a remote player — for the reason [GSFxBeacon] is top level.
-##
-## [b]Not hidden on a death, where game-fatal-contact's is.[/b] A runner here has no death a
-## client can see: the deathmatch layer's health is the server's, a body that dies stays
-## where it fell until the respawn a moment later, and the respawn is a teleport of the
-## same node — so the flag and the marker simply follow it.
-func _present_beacon(delta: float, at: Vector3) -> void:
-	if not beacon:
-		if beacon_marker != null:
-			beacon_marker.queue_free()
-			beacon_marker = null
-		return
-
-	if beacon_marker == null:
-		beacon_marker = _new_beacon_marker()
-		beacon_marker.name = "Beacon"
-		add_child(beacon_marker)
-
-	beacon_marker.local_view = camera != null
-	beacon_marker.global_position = at
-
-	if beacon_marker.advance(delta):
-		beacon_pulsed.emit(at)
+	AirdriftPresent.frame({player_id: self}, delta, true)
 
 
 ## The marker, sized to this game's hull: a runner is 32 units across, 0.61 m, and a ring as
@@ -655,7 +603,7 @@ func _new_beacon_marker() -> GSFxBeacon:
 ## first, body off       nothing            the default, and the genre's
 ## [/codeblock]
 ##
-## Called from [method present] every frame AND the moment the camera is built, so the
+## Called the moment the camera is built (each frame's present does the same), so the
 ## first value is the right one rather than the first correction. Nobody else's rig
 ## goes through here: this is only ever the player holding the camera.
 func _apply_own_body() -> void:

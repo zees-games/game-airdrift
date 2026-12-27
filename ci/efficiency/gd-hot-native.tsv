@@ -98,7 +98,6 @@ game/airdrift_camera.gd::_others::hot_gdscript	1
 game/airdrift_camera.gd::active::hot_gdscript	1
 game/airdrift_camera.gd::follow_view_rules::hot_gdscript	11
 game/airdrift_camera.gd::is_third_person::hot_gdscript	1
-game/airdrift_camera.gd::look::hot_gdscript	7
 game/airdrift_camera.gd::set_mode::hot_gdscript	11
 game/airdrift_camera.gd::toggle::hot_gdscript	3
 game/airdrift_camera.gd::vertical_for::hot_gdscript	1
@@ -586,14 +585,12 @@ game/airdrift_paths.gd::root::hot_gdscript	2
 game/airdrift_player.gd::_apply_own_body::hot_gdscript	5
 game/airdrift_player.gd::_new_beacon_marker::hot_gdscript	7
 game/airdrift_player.gd::_play_replay::hot_gdscript	22
-game/airdrift_player.gd::_present_beacon::hot_gdscript	13
 game/airdrift_player.gd::aim_direction::hot_gdscript	1
 game/airdrift_player.gd::eye_position::hot_gdscript	1
 game/airdrift_player.gd::fill_sample::hot_gdscript	6
 game/airdrift_player.gd::forget_probes::hot_gdscript	2
 game/airdrift_player.gd::is_on_floor::hot_gdscript	1
 game/airdrift_player.gd::new_walk::hot_gdscript	1
-game/airdrift_player.gd::present::hot_gdscript	19
 game/airdrift_player.gd::replay_flags::hot_gdscript	11
 game/airdrift_player.gd::replay_teleport::hot_gdscript	7
 game/airdrift_player.gd::set_mechanics::hot_gdscript	8
@@ -702,8 +699,6 @@ game/airdrift_replays.gd::offer::hot_gdscript	17
 game/airdrift_rig.gd::_apply_visibility::hot_gdscript	7
 game/airdrift_rig.gd::_mount::hot_gdscript	5
 game/airdrift_rig.gd::_set_layers_recursive::hot_gdscript	11
-game/airdrift_rig.gd::move::hot_gdscript	13
-game/airdrift_rig.gd::set_crouch::hot_gdscript	1
 game/airdrift_route_bot.gd::_push::hot_gdscript	2
 game/airdrift_route_bot.gd::_target::hot_gdscript	1
 game/airdrift_route_bot.gd::command::hot_gdscript	41

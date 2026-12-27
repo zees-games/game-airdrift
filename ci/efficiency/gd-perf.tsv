@@ -561,7 +561,6 @@ game/airdrift_replays.gd::describe::untyped_array	1
 game/airdrift_replays.gd::key_for::string_build	1
 game/airdrift_replays.gd::offer::alloc	1
 game/airdrift_rig.gd::describe::untyped_array	1
-game/airdrift_rig.gd::move::alloc	1
 game/airdrift_route_bot.gd::load_points::untyped_array	3
 game/airdrift_route_bot.gd::state_vector::alloc	1
 game/airdrift_services.gd::_channels::alloc	1
