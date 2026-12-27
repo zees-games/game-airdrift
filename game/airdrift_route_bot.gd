@@ -192,6 +192,7 @@ func command(state: GSFpsState, space: PhysicsDirectSpaceState3D, tunables: GSFp
 		c.yaw = out[0]
 		c.move = Vector2(out[1], out[2])
 		c.buttons = int(out[3])
+	pull()
 	return c
 
 
