@@ -534,7 +534,7 @@ var _resting := RestingHands.new()
 
 
 ## One armed player's tick; what it fired is added to [param shots].
-# native-twin: GSSimCourseTick.hands
+# native-twin: GSSimCourseTick.rest_hands
 func _tick_kit(id: StringName, delta: float, shots: Array[GSShot]) -> void:
 	var player: AirdriftPlayer = game.players.get(id)
 	var kit: Dictionary = _kit[id]  # perf-lint: allow untyped_array one kit, as `tick` always read it

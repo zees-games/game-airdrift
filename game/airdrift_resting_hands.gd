@@ -1,7 +1,7 @@
 extends RefCounted
-## The deathmatch's resting weapons as gs-sim's [code]GSSimCourseTick.hands[/code] and [code]GSSimWeaponIdleBatch[/code] tick
-## them: every armed player's weapon in hand and eye, and the whole tick of each weapon nobody is using. The rest are answered
-## to [code]airdrift_combat.gd[/code]'s [code]_tick_kit[/code].
+## The deathmatch's resting weapons as gs-sim's [code]GSSimCourseTick.rest_hands[/code] ticks them: every armed player's
+## weapon in hand and eye, and the whole tick of each weapon nobody is using. The rest are answered to
+## [code]airdrift_combat.gd[/code]'s [code]_tick_kit[/code].
 
 const AirdriftCombat := preload("airdrift_combat_state.gd")
 const AirdriftGame := preload("airdrift_game.gd")
@@ -9,23 +9,19 @@ const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 
 const HOOKS: PackedStringArray = ["_tick_kit", "_note_held"]
-const IDLE_BATCH := &"GSSimWeaponIdleBatch"
-## Values of a posture row, the still flag last.
-const POSTURE := 10
+const NATIVE := &"rest_hands"
 
 var _hooked := -1
-var _batch: Object = null
-## The players whose weapon rests this tick, and those ticked whole.
-var _idle: Array[StringName] = []
+## The players the script ticks whole this tick.
 var _handed: Array[StringName] = []
-var _entries: Array = []  # perf-lint: allow untyped_array gs-weapon's flat batch entries for gs-sim
-var _arsenals: Array[GSWeaponArsenal] = []
+## How many resting weapons gs-sim ticked in the last [method rest], for the parity suite.
+var rested := 0
 
 
 ## Whether [method rest] may tick [param combat]'s kits: the library is there and on, and no step of theirs is redefined.
 func takes(combat: AirdriftCombat) -> bool:  # hot-script: picks the native pass, once a tick
 	if _hooked < 0:
-		_hooked = int(not GSSim.has(&"weapon_idle") or GSNativeHooks.overridden(combat,
+		_hooked = int(not ClassDB.class_has_method(&"GSSimCourseTick", NATIVE) or GSNativeHooks.overridden(combat,
 			load(AirdriftPaths.rebase("res://game/airdrift_combat.gd")) as GDScript, HOOKS, "airdrift armed players"))
 	return _hooked == 0 and combat.game.course_tick.native() != null
 
@@ -37,28 +33,11 @@ static func arm(game: AirdriftGame, arsenal: GSWeaponArsenal, player: AirdriftPl
 
 
 ## Ticks the resting weapons of [param combat] and answers the players its script ticks whole.
-# hot-script: gathers gs-weapon's batch entries for the resting weapons; the ticks are gs-sim's
+# hot-script: one native call, once a tick
 func rest(combat: AirdriftCombat) -> Array[StringName]:
 	var game := combat.game
-	var postures: PackedFloat64Array = game.course_tick.native().call(&"hands", combat._kit, game.players,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-		combat.manager._origins, game.current_tick(), _idle, _handed)
-	if _idle.is_empty():
-		return _handed
-	_entries.clear()
-	_arsenals.clear()
-	for k in _idle.size():
-		var arsenal: GSWeaponArsenal = combat._kit[_idle[k]]["arsenal"]
-		if arsenal.idle_batch_add(_entries, k) == null:
-			var _alone := arsenal.idle_tick()
-		else:
-			_arsenals.append(arsenal)
-	if _arsenals.is_empty():
-		return _handed
-	if _batch == null:
-		_batch = ClassDB.instantiate(IDLE_BATCH)
-	var declined: PackedInt32Array = _batch.call(&"run", _entries, postures, POSTURE)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-	for i in declined:
-		var _idled := _arsenals[i].idle_tick()
+	rested = game.course_tick.native().call(NATIVE, combat._kit, game.players, combat.manager._origins,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+		game.current_tick(), _handed)
 	return _handed
 
 
@@ -71,7 +50,7 @@ func freshen(combat: AirdriftCombat, id: StringName) -> void:
 
 
 ## How [param player] holds a resting weapon: what `_tick_kit` tells an armed one.
-# hot-script: only for a weapon the native batch declines
+# hot-script: only for a weapon gs-sim does not tick itself
 static func posture(game: AirdriftGame, player: AirdriftPlayer, entity: int) -> GSWeaponContext:
 	var state := player.controller.state
 	var aim := GSWeaponCommand.new()

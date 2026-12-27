@@ -4,6 +4,7 @@ const AirdriftConfig := preload("../game/airdrift_config.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 const AirdriftPlayer := preload("../game/airdrift_player.gd")
 const CourseTick := preload("../game/airdrift_course_tick.gd")
+const RestingHands := preload("../game/airdrift_resting_hands.gd")
 
 ## gs-sim's course tick (`GSSimCourseTick`) held to the scripts it stands in for, to the bit: one seeded deathmatch lobby is
 ## ridden with it off and on, through water, a ladder, pushes and a sinking block, and every player's figures must match.
@@ -51,6 +52,8 @@ func _map_runs(id: StringName) -> void:
 	var script := await _ride(id, false, marks)
 	var native := await _ride(id, true, marks)
 	_check(script["passes"] == 0, "%s script: stayed out of the library" % id)
+	_check(native["rested"] > TICKS and script["rested"] == 0,
+		"%s: resting weapons ticked in gs-sim itself (%d)" % [id, native["rested"]])
 	_check(native["passes"] == TICKS, "%s native: every tick's moves went to it (%d)" % [id, native["passes"]])
 	_check(script["wet"] > 0, "%s: the ride swam or climbed (%d)" % [id, script["wet"]])
 	_check(script["shots"] > 0, "%s: weapons were fired (%d)" % [id, script["shots"]])
@@ -115,7 +118,7 @@ func _ride(id: StringName, native: bool, marks: PackedVector3Array) -> Dictionar
 	if not marks.is_empty():
 		_lay(game, marks)
 	var ids: Array = game.bots.get("ids")
-	var out := {"bodies": [], "kits": [], "figures": [], "passes": 0, "wet": 0, "shots": 0}
+	var out := {"bodies": [], "kits": [], "figures": [], "passes": 0, "wet": 0, "shots": 0, "rested": 0}
 	var _connected := game.combat.weapon_used.connect(func(_who: StringName, _what: StringName, _at: Vector3) -> void:
 		out["shots"] += 1)
 	# Three are filed as people are, so the figures are sampled.
@@ -125,6 +128,7 @@ func _ride(id: StringName, native: bool, marks: PackedVector3Array) -> Dictionar
 		_trigger(game, ids, t)
 		game.course_tick.passed = 0
 		game.tick_once(t + 1)
+		out["rested"] += (game.combat._resting as RestingHands).rested
 		out["passes"] += int(game.course_tick.passed == ids.size())
 		_note(game, ids, out)
 		if t % 32 == 0:
