@@ -49,9 +49,7 @@ class SurfSampler extends GSFpsSampler:
 		if pilot != null:
 			command = pilot.command(state)
 		elif route != null:
-			route.pull()
 			command = route.command(state, me.get_world_3d().direct_space_state, me.controller.tunables, delta)
-			route._push()
 		else:
 			command = GSFpsCommand.new()
 		yaw = command.yaw

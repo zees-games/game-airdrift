@@ -7,9 +7,8 @@ const MapMechanics := preload("../game/airdrift_map_mechanics.gd")
 const RouteBot := preload("../game/airdrift_route_bot.gd")
 const SurfCourse := preload("../game/airdrift_surf_course.gd")
 
-## gs-sim's route bots (`GSSimRouteBots`) held to `AirdriftRouteBot.command` in script, to the bit: per map, one seeded lobby
-## is ridden all script, native, and native under `route_verify` (docs/comment-notes.md), with the course zones and map volumes.
-## No gs-sim `route`: skipped and passes; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
+## gs-sim's route bots (`GSSimRouteBots`) ride, and the course zones and map volumes answer the same in script and in gs-sim:
+## per map, one seeded lobby is ridden twice. No gs-sim `route`: skipped and passes; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
 
 const MAPS: Array[StringName] = [&"bhop_g2g_intro", &"surf_g2g_intro"]
 ## An imported map with pushes and blocks on its bots' route; left out where the imported maps are not linked.
@@ -30,8 +29,6 @@ func _ready() -> void:
 
 func _run() -> void:
 	print("Airdrift — native route bots parity")
-	var was := RouteBot.native_route
-	var was_verify := RouteBot.route_verify
 	if not GSSim.has(&"route"):
 		print("SKIP: gs-sim's route module is not loaded: the native half is skipped")
 		if OS.get_environment("GS_SIM_REQUIRE_NATIVE") == "1":
@@ -48,10 +45,8 @@ func _run() -> void:
 	for id in maps:
 		await _map_runs(id)
 	CourseTick.native_course = true
-	RouteBot.native_route = was
 	SurfCourse.native_zones = true
 	MapMechanics.native_volumes = true
-	RouteBot.route_verify = was_verify
 	_check(_routed > 0, "at least one map rode on a route (%d)" % _routed)
 	_report_sections(_entered, _completed, maps.size())
 
@@ -60,8 +55,8 @@ func _map_runs(id: StringName) -> void:
 	_entered += 1
 	print("")
 	print("== %s" % id)
-	await _ride(id, false, false)
-	var a := await _ride(id, false, false)
+	await _ride(id, false)
+	var a := await _ride(id, false)
 	if a.is_empty():
 		_check(false, "%s: the game booted on the map" % id)
 		return
@@ -70,10 +65,9 @@ func _map_runs(id: StringName) -> void:
 		_completed += 1
 		return
 	_routed += 1
-	_check(a["native"] == 0, "%s script: stayed out of the library" % id)
 	_check(a["zones"] == 0 and a["volumes"] == 0, "%s script: the zones and volumes were asked in script" % id)
 	_check(a["moved"] > 1.0, "%s script: the bots rode (farthest %.1f m)" % [id, a["moved"]])
-	var b := await _ride(id, true, false)
+	var b := await _ride(id, true)
 	_check(b["native"] >= BOTS * (TICKS / 2), "%s native: the bots were driven in the library (%d bot ticks)" % [id, b["native"]])
 	if GSSim.has(&"course_zones"):
 		_check(b["zones"] >= BOTS * (TICKS / 2), "%s native: gs-sim answered for the course zones (%d bodies)" % [id, b["zones"]])
@@ -85,11 +79,8 @@ func _map_runs(id: StringName) -> void:
 		if i >= b["ticks"].size() or ticks[i] != b["ticks"][i]:
 			first = i
 			break
-	_check(first < 0, "%s native: every bot's position and velocity matched the script's on all %d ticks" % [id, ticks.size()],
+	_check(first < 0, "%s native: every bot's position and velocity matched the script zones' and volumes' on all %d ticks" % [id, ticks.size()],
 		"first difference on tick %d" % first)
-	var c := await _ride(id, true, true)
-	_check(c["checked"] >= BOTS * (TICKS / 2) and c["mismatches"] == 0,
-		"%s verify: %d native bot ticks re-run in script, %d differed" % [id, c["checked"], c["mismatches"]])
 	_completed += 1
 
 
@@ -152,16 +143,12 @@ func _somewhere(rng: RandomNumberGenerator) -> Vector3:
 
 
 ## One ride from a fresh game: per tick, every bot's position and velocity packed into one array.
-func _ride(id: StringName, native: bool, verify: bool) -> Dictionary:
-	RouteBot.native_route = native
-	RouteBot.route_verify = verify
+func _ride(id: StringName, native: bool) -> Dictionary:
 	RouteBot.native_driven = 0
 	SurfCourse.native_zones = native
 	SurfCourse.native_asked = 0
 	MapMechanics.native_volumes = native
 	MapMechanics.native_asked = 0
-	RouteBot.verify_checked = 0
-	RouteBot.verify_mismatches = 0
 	seed(SEED)
 	var cfg := AirdriftConfig.new()
 	cfg.records_directory = ""
@@ -221,11 +208,8 @@ func _ride(id: StringName, native: bool, verify: bool) -> Dictionary:
 	out["native"] = RouteBot.native_driven
 	out["zones"] = SurfCourse.native_asked
 	out["volumes"] = MapMechanics.native_asked
-	out["checked"] = RouteBot.verify_checked
-	out["mismatches"] = RouteBot.verify_mismatches
-	print("  %-8s %s: %d ticks, farthest %.1f m, %d native bot ticks, %d zone and %d volume answers, %d verified, %d differed" % [
-		("verify" if verify else ("native" if native else "script")), id, TICKS, out["moved"], out["native"],
-		out["zones"], out["volumes"], out["checked"], out["mismatches"]])
+	print("  %-8s %s: %d ticks, farthest %.1f m, %d native bot ticks, %d zone and %d volume answers" % [
+		("native" if native else "script"), id, TICKS, out["moved"], out["native"], out["zones"], out["volumes"]])
 	remove_child(game)
 	game.free()
 	for _i in range(4):
