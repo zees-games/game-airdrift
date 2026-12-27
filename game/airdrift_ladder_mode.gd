@@ -1,6 +1,8 @@
 extends GSFpsMoveMode
 
 const AirdriftUnits := preload("airdrift_units.gd")
+## Loaded by path, never named: see the class comment on what a pack may name.
+const LIBRARY_LADDER := "res://addons/gs_player_controller/fp/motion/gs_fps_ladder_mode.gd"
 
 ## Climbing a ladder the way the competitive shooters do it, on the ladder volumes an
 ## imported map carries (world brushes with ladder contents; see `tools/bsp_mechanics.py`).
@@ -130,6 +132,28 @@ func _simulate(state: GSFpsState, command: GSFpsCommand, delta: float, motor: GS
 		motor.categorise_ground(state)
 		if not state.is_grounded():
 			state.mode = mode_id
+
+
+## gs-sim runs this mode's whole tick from the library ladder's tail: [method _simulate]
+## is that tick with no dampening and no carry over the top. None for a subclass, whose
+## tick may differ, or a shell whose controller has no tail writer. The jump-off tick is
+## stamped here, as [method _simulate] would stamp it.
+func _native_tail(
+	state: GSFpsState, command: GSFpsCommand, motor: GSFpsMotor, out: PackedFloat64Array, at: int
+) -> bool:
+	if get_script().resource_path.get_file() != "airdrift_ladder_mode.gd" or not ResourceLoader.exists(LIBRARY_LADDER):
+		return false
+	var library: Object = load(LIBRARY_LADDER)
+	if not library.has_method(&"write_native_tail"):
+		return false
+	var t := motor.tunables
+	var height := t.height_at(state.crouch_fraction)
+	if not library.call(&"write_native_tail", out, at, mode_id, climb_speed, jump_off_speed, reach, 0.0, false,
+			t.radius, height, state.pitch, volumes):
+		return false
+	if command.is_pressed(GSFpsCommand.BUTTON_JUMP) and touching(state.position, t.radius, height).size != Vector3.ZERO:
+		_jumped_off_tick = state.tick
+	return true
 
 
 ## Horizontal unit vector from the ladder's face out toward the player.
