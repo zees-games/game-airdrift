@@ -491,7 +491,7 @@ func _simulate_tick(step: float) -> void:
 
 
 func _feed_timers() -> void:
-	if is_covered():
+	if is_covered() or timers.tick_movers():
 		return
 
 	for id in players:

@@ -239,6 +239,8 @@ func add_player(
 	if bot:
 		timers.remove_player(record_key(id))
 		player.timer = null
+	else:
+		timers.attach_mover(record_key(id), player)
 
 	if player.camera != null:
 		player.camera.fov_desired = config.fov_desired
