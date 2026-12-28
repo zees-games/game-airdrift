@@ -405,11 +405,16 @@ func _hidden(body: AirdriftPlayer) -> bool:
 
 
 func _present_others() -> void:
-	var inside := _watched_from_inside()
-	for id in game.players:
-		var body := game.players[id] as AirdriftPlayer
-		if body != null and body != player:
-			body.visible = not _hidden(body) and body.player_id != inside
+	if _crew == null:
+		return
+	var hide: bool = presentation != null and presentation.settings.get_bool(&"hide_others", false)
+	var shown := &""
+	if hide and player != null and game.spectate != null and game.spectate.is_spectating(player.player_id):
+		shown = StringName(game.spectate.target_of(player.player_id))
+	_crew.show_others(game.players, player, hide, shown, _watched_from_inside())
+
+
+var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "other runners are neither hidden nor shown")
 
 
 ## The player whose eyes this client's camera is at: watched in first person, or nobody.

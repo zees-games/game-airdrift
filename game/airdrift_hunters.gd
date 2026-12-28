@@ -80,10 +80,9 @@ var senses: GSNpcSenses = null
 var flow: GSNpcDirectorFlow = null
 
 var _world: Node3D = null
-var _candidates: Array = []
 var _registered: bool = false
-## gs-sim's gather of the players for [method _report_players], and the names it last gave.
-var _gather: Object = null
+## gs-sim's pass over the players for the senses and the director, and the names it last gave.
+var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "hunters sense nobody and the director hears of no player")
 var _names: Array = []  # perf-lint: allow untyped_array compared by identity by report_rows
 
 
@@ -332,8 +331,7 @@ func tick(delta: float) -> void:
 	if spawner == null or game == null:
 		return
 
-	_rebuild_candidates()
-	spawner.set_candidates(_candidates)
+	_sense_players()
 	spawner.tick(delta)
 	squads.prune()
 
@@ -350,41 +348,13 @@ func tick(delta: float) -> void:
 ## what gs-npc-ai-director's stress model wants — a game that had to report damage would
 ## have to remember to from every damage path it has, and the one it forgets is the one
 ## that matters.
-func _report_players() -> void:
-	if _gather == null:
-		_gather = ClassDB.instantiate(&"GSSimDirectorStress")
-
-		if _gather == null:
-			push_error("airdrift: gs-sim's director stress is missing; players are not reported")
-			return
-
-	var found: Array = _gather.call(&"gather", game.players, "", AirdriftGame.GHOST_ID, _names)  # perf-lint: allow dynamic_call one call a tick
-	_names = found[0]
-	var positions: PackedVector3Array = found[1]
-	var health := PackedFloat64Array()
-	health.resize(positions.size())
-
-	for i in _names.size():
-		health[i] = _health_of(_names[i])
-
-	director.report_rows(_names, positions, health)
-
-
-## How hurt a player is, or whole when nothing is tracking that.
 ##
-## A timer server without deathmatch has no health at all, and a director handed 0.0
-## for everybody would read the whole server as about to die — which is the top of its
-## build-up curve, for ever.
-func _health_of(player_id: StringName) -> float:
-	if game.combat == null:
-		return 1.0
-
-	var health: GSHealth = game.combat.health_of(player_id)
-
-	if health == null:
-		return 1.0
-
-	return clampf(health.health / maxf(health.max_health, 1.0), 0.0, 1.0)
+## A server without deathmatch has no health at all: everybody is whole there.
+func _report_players() -> void:
+	if _crew == null:
+		return
+	var found: Array = _crew.standing(game.players, _names, game.combat._kit if game.combat != null else {})
+	director.report_rows(_names, found[0], found[1])
 
 
 ## A player fired. Every hunter in earshot hears it and knows who: a hunter that was
@@ -399,29 +369,14 @@ func note_fire(player_id: Variant, origin: Vector3) -> void:
 	)
 
 
-func _rebuild_candidates() -> void:
-	_candidates.clear()
-
-	for id in game.players.keys():
-		if id == AirdriftGame.GHOST_ID:
-			continue
-
-		var player: AirdriftPlayer = game.players[id]
-
-		if player == null or player.controller == null:
-			continue
-
-		var state := player.controller.state
-
-		# Loudness as a radius, which is the number this game already has — and on a
-		# movement server it is the most legible one there is: a player at 3000 u/s is
-		# heard across the map and one standing on the start pad is not heard at all.
-		var speed := AirdriftUnits.to_units(state.horizontal_speed())
-		var loudness := clampf(speed / 250.0, 0.0, 6.0) * 12.0
-
-		_candidates.append(GSNpcSenses.Candidate.new(
-			id, state.position + Vector3(0.0, 0.9, 0.0), &"player", loudness
-		))
+## Who there is to hunt, where, and how loud. Loudness is a radius that grows with speed: a player at 3000 u/s is heard
+## across the map and one standing on the start pad is not heard at all.
+func _sense_players() -> void:
+	if _crew == null:
+		return
+	var found: Array = _crew.sensed(game.players, AirdriftGame.GHOST_ID, _names)
+	_names = found[0]
+	spawner.set_candidate_rows(_names, found[1], found[2], &"player")
 
 
 # --- Combat ----------------------------------------------------------------

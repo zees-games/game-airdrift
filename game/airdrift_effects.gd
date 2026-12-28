@@ -191,19 +191,16 @@ func _on_scales_changed(_entity: int) -> void:
 ## the live value compounds, and a 0.65 slow becomes 0.0002 in fifty ticks — the player
 ## stops dead with every number about the effect correct.
 #
-# Native while nobody is slowed or hasted: gs-sim's `GSSimCourseTick` puts every player's own top speed back in one call.
+# gs-sim walks the players, once a tick: the plain top speeds while nobody was ever slowed or hasted, else each player's
+# own scale read from the manager's state.
 func _apply_movement() -> void:
 	if not _any_scale:
 		game.course_tick.native.call(&"base_speeds", game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-		return
-	for id: Variant in game.players:
-		var player: AirdriftPlayer = game.players[id]
-		if player.controller == null or player.controller.tunables == null:
-			continue
-		if player.base_tunables == null:
-			continue
-		var scale := manager.move_speed_scale(_entity_of(StringName(id)))
-		player.controller.tunables.max_speed = player.base_tunables.max_speed * scale
+	elif _crew != null:
+		_crew.scaled_speeds(game.players, manager, game.entities if game.combat != null else null)
+
+
+var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "a slow or a haste moves nobody differently")
 
 
 func _on_damaged(entity: int, amount: float, type: StringName, source: int) -> void:
