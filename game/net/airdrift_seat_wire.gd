@@ -1,7 +1,6 @@
 extends RefCounted
 
 const AirdriftArsenal := preload("../airdrift_arsenal.gd")
-const AirdriftGame := preload("../airdrift_game.gd")
 const AirdriftPlayerBodies := preload("../airdrift_player_bodies.gd")
 
 ## The replicated half of every seated player, through gs-sim's [code]GSSimSeatWire[/code]. Movement is its own; the
@@ -50,7 +49,7 @@ static func commands(behaviours: Dictionary) -> void:
 
 ## The server's per-tick ring of feet, for the hull rewind: what every player's position said at the end of [param tick],
 ## on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
-static func record_feet(game: AirdriftGame, config: GSNetConfig, tick: int) -> void:
+static func record_feet(game: Node, config: GSNetConfig, tick: int) -> void:
 	if _feet == null:
 		_feet = GSNativeHooks.make(&"GSSimAirdriftFeet", "solid players are not rewound")
 
