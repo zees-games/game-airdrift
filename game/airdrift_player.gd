@@ -26,7 +26,7 @@ const AirdriftUnits := preload("airdrift_units.gd")
 
 const CHANNEL := "g2g.player"
 
-## Whether an admin's help was on last tick, so [method _on_simulated] logs the edge.
+## Whether an admin's help was on last tick, so [method _admin_help] logs the edge.
 var _assisted := false
 
 signal finished(run: GSTimerRun)
@@ -187,7 +187,9 @@ func _ready() -> void:
 	# simply never move, with nine failures pointing anywhere but here.
 	add_child(controller)
 
-	controller.simulated.connect(_on_simulated)
+	if after == null:
+		after = AirdriftMapMechanics.make_course()
+	controller.simulated.connect(Callable(after, &"moved").bind(self))
 
 	rig = AirdriftRig.new()
 	rig.name = "Rig"
@@ -422,118 +424,43 @@ func forget_probes() -> void:
 		controller.motor.invalidate_probe_cache()
 
 
-## The parent last asked for `world_is_static`, and whether it has one: looked up once per parent, not per tick.
-var _world: Node = null
-var _world_answers := false
+## The `GSSimCourseTick` everything after a move runs in: the parent's `world_is_static`, the map's volumes, the swim and
+## ladder modes, the timer's rules and the body's place. The game's own, shared by its players
+## ([code]airdrift_course_tick.gd[/code]), or one made here for a player alone. Set before the player is added.
+var after: Object = null
 
 
-## The roster's pass over what follows a move (`airdrift_course_tick.gd`), or null: this player does its own.
-var after: RefCounted = null
-
-## What [method finish_move] still has to do, in the bits of gs-sim's `GSSimCourseTick.after_moves`.
-enum Left { WHOLE = 1, HURT = 2, SUNK = 4, MODES = 8, SETTLE = 16 }
-
-
-func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	if after != null and after.is_open:
-		after.movers.append(self)
-		return
-	_after_move(state)
+## Everything after a move. A subclass's own is called in its place, and may call this one; a subclass may also declare
+## `_ask_modes(state)` or `_settle(state)` to replace that part alone.
+func _after_move(_state: GSFpsState) -> void:
+	after.call(&"finish", self)  # perf-lint: allow dynamic_call only through an override's super
 
 
-## The rest of a tick the roster's pass has begun: [param left] names what it left (see [enum Left]).
-# native-twin: GSSimCourseTick.after_moves
-func finish_move(left: int) -> void:
-	var state := controller.state
-	if left & Left.WHOLE:
-		_after_move(state)
-		return
-	if left & Left.MODES:
-		_ask_modes(state)
-	if left & Left.HURT:
-		map_event.emit(AirdriftMapMechanics.Event.HURT, rider.last_index)
-	elif left & Left.SUNK:
-		map_event.emit(AirdriftMapMechanics.Event.BLOCK_SANK, rider.last_index)
-	_settle(state)
-
-
-# native-twin: GSSimCourseTick.after_moves
-func _after_move(state: GSFpsState) -> void:
-	var world := get_parent()
-	if world != _world:
-		_world = world
-		_world_answers = world != null and world.has_method("world_is_static")  # perf-lint: allow dynamic_call once, when the parent changes
-	if _world_answers:
-		controller.motor.static_world = world.world_is_static()  # perf-lint: allow dynamic_call the game or a test's stand-in
-	if mechanics != null and replay == null:
-		var step := 1.0 / float(maxi(controller.tick_rate, 1))
-		var event := mechanics.simulate(rider, controller.motor, state, step)
-		_ask_modes(state)
-		if event != AirdriftMapMechanics.Event.NONE:
-			map_event.emit(event, rider.last_index)
-	_settle(state)
-
-
-# native-twin: GSSimCourseTick.after_moves
-func _ask_modes(state: GSFpsState) -> void:
-	# A ladder wins over water, as in the engine these maps are from (its ladder move is
-	# asked before its water move): surf_life_of_duck's climb-out pit is four ladder
-	# walls over water, and with water asked last a climber was put back to swimming
-	# every tick.
-	if not swim.volumes.is_empty() and state.mode != ladder.mode_id:
-		swim.update(controller.motor, state)
-	if not ladder.volumes.is_empty():
-		ladder.update(controller.motor, state)
-
-
-## Puts the body where the tick left it, and holds it to its timer's rules.
-# native-twin: GSSimCourseTick.after_moves
-func _settle(state: GSFpsState) -> void:
-	global_position = state.position
-
-	if timer == null:
-		return
-
-	# [b]An admin's help makes a run assisted, every tick it is on.[/b] Noclip abandons the
-	# run it interrupts (`AirdriftModTools`), but a noclipped player can fly into a start zone
-	# and out again and begin a new one — and a speed or gravity step is help on the
-	# ground. `taint` is gs-timer's own "assisted" mark, which `can_record` refuses, so
-	# the run still finishes and still shows and is simply never filed. Every tick rather
-	# than at the moment it is granted, because a run started afterwards has to carry it
-	# too. Freeze is not here: it can only cost a runner time.
-	if (
-		GSFpsAdminModifiers.is_noclipped(controller)
-		or not is_equal_approx(GSFpsAdminModifiers.speed_of(controller), 1.0)
-		or not is_equal_approx(GSFpsAdminModifiers.gravity_of(controller), 1.0)
-	):
+## Marks the run of a player an admin helps. Called by the native pass only while the state carries a modifier, and once after.
+##
+## [b]An admin's help makes a run assisted, every tick it is on.[/b] Noclip abandons the run it interrupts
+## (`AirdriftModTools`), but a noclipped player can fly into a start zone and out again and begin a new one, and a speed or
+## gravity step is help on the ground. `taint` is gs-timer's own "assisted" mark, which `can_record` refuses, so the run
+## still finishes and still shows and is simply never filed. Every tick rather than at the moment it is granted, because a
+## run started afterwards has to carry it too. Freeze is not here: it can only cost a runner time.
+# hot-script: only a player an admin helps
+func _admin_help() -> void:
+	var noclip := GSFpsAdminModifiers.is_noclipped(controller)
+	var speed := GSFpsAdminModifiers.speed_of(controller)
+	var pull := GSFpsAdminModifiers.gravity_of(controller)
+	var helped := noclip or not is_equal_approx(speed, 1.0) or not is_equal_approx(pull, 1.0)
+	if helped:
 		timer.taint()
-		# Logged on the edge, not the tick: an operator asking "why was this run not
-		# filed" wants the moment the help went on, not 128 lines a second of it.
-		if not _assisted:
-			_assisted = true
-			GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {  # perf-lint: allow alloc on the edge only
-				"player": String(name),
-				"noclip": GSFpsAdminModifiers.is_noclipped(controller),
-				"speed": GSFpsAdminModifiers.speed_of(controller),
-				"gravity": GSFpsAdminModifiers.gravity_of(controller),
-			})
-	elif _assisted:
-		_assisted = false
+	if helped == _assisted:
+		return
+	# Logged on the edge, not the tick: an operator asking "why was this run not filed" wants the moment the help went on,
+	# not 128 lines a second of it.
+	_assisted = helped
+	if helped:
+		GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {  # perf-lint: allow alloc on the edge only
+			"player": String(name), "noclip": noclip, "speed": speed, "gravity": pull})
+	else:
 		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})  # perf-lint: allow alloc on the edge only
-
-	if (
-		movement_style != null
-		and movement_style.prespeed_limit > 0.0
-		and timer.in_zone(GSTimerZone.Kind.START)
-	):
-		state.velocity = GSTimerRules.clamp_prespeed(
-			state.velocity, AirdriftUnits.to_metres(movement_style.prespeed_limit)
-		)
-
-	var speed_zone := timer.effect(GSTimerZone.Kind.SPEED_LIMIT)
-
-	if speed_zone != null:
-		state.velocity = GSTimerRules.apply_speed_limit(state.velocity, speed_zone)
 
 
 func fill_sample(sample: GSTimerSample) -> void:

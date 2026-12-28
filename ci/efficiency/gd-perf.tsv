@@ -531,11 +531,8 @@ game/airdrift_presentation_schema.gd::migrations::string_build	1
 game/airdrift_presentation_schema.gd::migrations::untyped_array	1
 game/airdrift_presentation_schema.gd::sound_catalogue::string_build	7
 game/airdrift_progress.gd::<members>::untyped_array	5
-game/airdrift_progress.gd::_file_delta::untyped_array	1
 game/airdrift_progress.gd::_rank_stats::string_build	1
 game/airdrift_progress.gd::_rank_stats::untyped_array	1
-game/airdrift_progress.gd::_sample_movement::alloc	1
-game/airdrift_progress.gd::_sample_movement::untyped_array	1
 game/airdrift_progress.gd::begin::alloc	2
 game/airdrift_progress.gd::describe::untyped_array	1
 game/airdrift_progress.gd::leave::alloc	1

@@ -208,7 +208,7 @@ func add_player(
 	_claim_record_key(id, p_record_key)
 
 	var player := AirdriftPlayer.new()
-	player.after = course_tick.pass_for(player)
+	player.after = course_tick.native
 	player.name = "Player_" + String(id)
 	player.player_id = id
 	player.display_name = display_name

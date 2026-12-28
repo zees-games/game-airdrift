@@ -145,7 +145,7 @@ var authoritative: bool = true
 ## Built from the manifest on every map change, on both ends: the client predicts with it.
 var mechanics: AirdriftMapMechanics = null
 
-## The passes gs-sim makes over every player once a tick; the scripts' own without the library (`airdrift_course_tick.gd`).
+## The passes gs-sim makes over every player once a tick (`airdrift_course_tick.gd`).
 var course_tick := AirdriftCourseTick.new()
 
 ## The server's maps.yml, or null when there is none. See [method load_rotation].

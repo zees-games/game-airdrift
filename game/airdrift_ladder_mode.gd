@@ -31,9 +31,7 @@ var jump_off_speed: float = AirdriftUnits.to_metres(270.0)
 ## How far past the hull a ladder still counts as touched.
 var reach: float = AirdriftUnits.to_metres(2.0)
 
-## Whether gs-sim's `GSSimHullVolumes` finds the ladder when it is loaded.
-static var native_volumes := true
-## [member volumes] in it, or null, and the boxes it was written from.
+## [member volumes] in gs-sim's `GSSimHullVolumes`, and the boxes it was written from.
 var _twin: Object = null
 var _twin_of: Array[AABB] = []
 
@@ -54,15 +52,10 @@ func _uses_crouch() -> bool:
 func touching(feet: Vector3, radius: float, height: float) -> AABB:
 	var hull := AABB(feet - Vector3(radius + reach, 0.0, radius + reach),
 		Vector3((radius + reach) * 2.0, height, (radius + reach) * 2.0))
-	if native_volumes and GSSim.has(&"hull_volumes"):
-		if _twin == null or _twin_of != volumes:
-			_write_twin()
-		var on: int = _twin.first_on(0, hull, feet, 0.0)
-		return volumes[on] if on >= 0 else AABB()
-	for box in volumes:
-		if box.intersects(hull):
-			return box
-	return AABB()
+	if _twin == null or _twin_of != volumes:
+		_write_twin()
+	var on: int = _twin.first_on(0, hull, feet, 0.0)
+	return volumes[on] if on >= 0 else AABB()
 
 
 func _write_twin() -> void:

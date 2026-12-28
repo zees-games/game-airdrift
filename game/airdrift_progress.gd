@@ -63,7 +63,7 @@ var _movement_baseline: Dictionary = {}
 ## player id -> where they were at the last sample, for the distance counter.
 var _last_position: Dictionary = {}
 
-## player id -> metres travelled and not yet filed. See [method _sample_distance].
+## player id -> metres travelled and not yet filed. See [method sample].
 var _distance_owed: Dictionary = {}
 
 ## player id -> seconds of playtime not yet filed as a whole second.
@@ -315,47 +315,22 @@ func points_of(player_id: StringName) -> int:
 ## per-tick measurement — the whole reason a run's time is a tick count — and a
 ## sampler on the frame clock would count a different number of samples on a client
 ## rendering at 60 than on a server ticking at 128.
-# native-twin: GSSimCourseTick.sample
+##
+## Bots are not counted. The jumps, strafes and perfect jumps filed are the difference in the controller's own counters since
+## the last sample, and a total that went DOWN is a reset (`AirdriftGame._on_player_finished` resets them on every finish),
+## so the whole new value is filed. The top speed is filed only when it beats the last one filed. The distance is
+## horizontal, or a surf descent would credit a player for falling; half a metre or more in one tick is a respawn, a warp or
+## a `!r` and not travel; and it is owed, and filed a metre at a time.
 func sample(delta: float) -> void:
 	if not _attached or _game == null:
 		return
-	var native: Object = _game.course_tick.native() if _stock_sampling() else null
-	if native != null:
-		_file_sampled(native.call(&"sample", _game.players, _movement_baseline, _last_position,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-			_distance_owed, _playtime, delta))
-		return
-
-	for id in _game.players.keys():
-		var player: AirdriftPlayer = _game.players[id]
-
-		if player == null or player.controller == null or player.is_bot:
-			continue
-
-		_sample_movement(id, player)
-		_sample_distance(id, player)
-
-		if _playtime.has(id):
-			_playtime[id] = float(_playtime[id]) + delta
-
-			if float(_playtime[id]) >= 1.0:
-				_flush_playtime(id, false)
+	_file_sampled(_game.course_tick.native.call(&"sample", _game.players, _movement_baseline, _last_position,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+		_distance_owed, _playtime, delta))
 
 
 ## What each number `GSSimCourseTick.sample` answers is filed as; 5 is a whole second of play.
 const SAMPLED: Array[StringName] = [
 	AirdriftStats.JUMPS, AirdriftStats.PERFECT_JUMPS, AirdriftStats.STRAFES, AirdriftStats.TOP_SPEED, AirdriftStats.DISTANCE]
-const SAMPLE_HOOKS: PackedStringArray = ["_sample_movement", "_sample_distance", "_file_delta"]
-
-var _sampling_hooked := -1
-
-
-# hot-script: a cached answer, once a tick
-func _stock_sampling() -> bool:
-	if _sampling_hooked < 0:
-		_sampling_hooked = int(GSNativeHooks.overridden(self,
-			load(AirdriftPaths.rebase("res://game/airdrift_progress.gd")) as GDScript, SAMPLE_HOOKS, "airdrift figures"))
-	return _sampling_hooked == 0
-
 
 ## Files the figures the native sample found: a player, a figure and its value in turn.
 # hot-script: files only what the native sample found
@@ -369,87 +344,6 @@ func _file_sampled(found: Array) -> void:  # perf-lint: allow untyped_array gs-s
 		record(found[i], SAMPLED[what], AirdriftUnits.to_units(value) if what == 3 else value)
 
 
-## Files the difference in the controller's own counters since the last sample.
-##
-## [b]The reset is what makes this a difference rather than a total.[/b]
-## `AirdriftGame._on_player_finished` calls `controller.stats.reset()` on every finish, so
-## a naive "file the total" would file the whole history on every sample and then
-## start again from nothing. A total that went DOWN is a reset, and the whole new
-## value is filed rather than a negative one — the same rule
-## `GSAchievementStatsLink` applies one layer up, for the same reason.
-func _sample_movement(player_id: StringName, player: AirdriftPlayer) -> void:
-	var counters := player.controller.stats
-	var held: Dictionary = _movement_baseline.get(player_id, {})
-
-	_file_delta(player_id, held, "jumps", AirdriftStats.JUMPS, float(counters.jumps))
-	_file_delta(
-		player_id, held, "perfect", AirdriftStats.PERFECT_JUMPS,
-		float(counters.perfect_jumps)
-	)
-	_file_delta(player_id, held, "strafes", AirdriftStats.STRAFES, float(counters.strafes))
-
-	# BEST, not a delta: `record` merges through the stat's own kind, so filing the
-	# running maximum leaves the highest one. In units, because everything a player
-	# reads in this game is. [b]Only when it beats what was last filed[/b]: filing the same
-	# best every tick was a gs-stats record per player per tick -- with distance, a
-	# millisecond of a 32-player server's tick (`tools/load_probe`) -- for a figure that
-	# changes a few times a run.
-	if counters.max_speed > float(held.get("top", 0.0)):
-		held["top"] = counters.max_speed
-		record(player_id, AirdriftStats.TOP_SPEED, AirdriftUnits.to_units(counters.max_speed))
-
-	_movement_baseline[player_id] = held
-
-
-func _file_delta(
-	player_id: StringName,
-	held: Dictionary,
-	key: String,
-	stat: StringName,
-	now: float
-) -> void:
-	var before := float(held.get(key, 0.0))
-	var delta := now - before if now >= before else now
-
-	held[key] = now
-
-	if delta > 0.0:
-		record(player_id, stat, delta)
-
-
-## Metres travelled, horizontally.
-##
-## [b]The one figure this file measures rather than reads.[/b] Nothing else counts it,
-## and it is horizontal because a surf descent would otherwise credit a player for
-## falling — which is the opposite of what a distance stat is for on a movement server.
-##
-## A teleport is not travel: a jump of more than the map's own scale in one tick is a
-## respawn, a stage warp or a `!r`, and counting it would let a player farm distance
-## by pressing a key.
-func _sample_distance(player_id: StringName, player: AirdriftPlayer) -> void:
-	var at := player.controller.state.position
-
-	if not _last_position.has(player_id):
-		_last_position[player_id] = at
-		return
-
-	var before: Vector3 = _last_position[player_id]
-	_last_position[player_id] = at
-
-	var moved := Vector2(at.x - before.x, at.z - before.z).length()
-
-	# Half a metre in one tick at 128 Hz is 64 m/s, which is well past anything the
-	# movement can produce and well short of a map's width.
-	# [b]Owed, and filed a metre at a time[/b] (and the rest on leaving): a record per player
-	# per tick was most of what this layer cost a full server. The total is the same.
-	if moved > 0.0 and moved < 0.5:
-		var owed := float(_distance_owed.get(player_id, 0.0)) + moved
-		if owed >= 1.0:
-			record(player_id, AirdriftStats.DISTANCE, owed)
-			owed = 0.0
-		_distance_owed[player_id] = owed
-
-
 func _flush_movement(player_id: StringName) -> void:
 	if not _movement_baseline.has(player_id) or _game == null:
 		return
@@ -457,7 +351,8 @@ func _flush_movement(player_id: StringName) -> void:
 	var player: AirdriftPlayer = _game.players.get(player_id)
 
 	if player != null and player.controller != null:
-		_sample_movement(player_id, player)
+		var one: Dictionary = {player_id: player}
+		_file_sampled(_game.course_tick.native.call(&"sample", one, _movement_baseline, {}, {}, {}, 0.0))  # perf-lint: allow dynamic_call a native class reached by name, when a player leaves
 
 
 func _flush_playtime(player_id: StringName, all_of_it: bool) -> void:

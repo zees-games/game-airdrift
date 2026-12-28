@@ -1,7 +1,6 @@
 extends Node
 
 const AirdriftGame := preload("airdrift_game.gd")
-const AirdriftMapMechanics := preload("airdrift_map_mechanics.gd")
 const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 const AirdriftRouteBot := preload("airdrift_route_bot.gd")
@@ -265,10 +264,7 @@ func _gather(book: Object) -> void:
 	_at.resize(n)
 	_velocity.resize(n)
 	_book_slots.resize(n)
-	var native: Object = game.course_tick.native()
-	var stands := PackedVector3Array()
-	if native != null:
-		stands = native.call(&"standing", ids, game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+	var stands: PackedVector3Array = game.course_tick.native.call(&"standing", ids, game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
 	for i in n:
 		var player: AirdriftPlayer = game.players.get(ids[i])
 		var rider: Rider = _riders.get(ids[i])
@@ -277,13 +273,8 @@ func _gather(book: Object) -> void:
 			_at[i] = Vector3.ZERO
 			_velocity[i] = Vector3.ZERO
 			continue
-		if native != null:
-			_at[i] = stands[i * 2]
-			_velocity[i] = stands[i * 2 + 1]
-		else:
-			var state := player.controller.state
-			_at[i] = state.position
-			_velocity[i] = state.velocity
+		_at[i] = stands[i * 2]
+		_velocity[i] = stands[i * 2 + 1]
 		if book == null or rider == null:
 			continue
 		if rider.slot < 0:
@@ -676,8 +667,8 @@ func describe_lines() -> PackedStringArray:
 	var d := describe()
 	var out := PackedStringArray(["bots         %d on %s, %s stage %d" % [
 		ids.size(), d["map"] if d["map"] != "" else "-", d["mode"] if d["mode"] != "" else "standing", d["stage"]],
-		"  native: %d bot ticks, %d zone answers, %d volume answers" % [
-			AirdriftRouteBot.native_driven, AirdriftSurfCourse.native_asked, AirdriftMapMechanics.native_asked]])
+		"  native: %d bot ticks, %d zone answers" % [
+			AirdriftRouteBot.native_driven, AirdriftSurfCourse.native_asked]])
 	for b: Dictionary in d["bots"]:
 		out.append("  %s  %d rides, %d arrived (best %.2f s), %d fell, %d stuck, farthest %.0f m; %.0f us a tick, worst %d" % [
 			b["id"], b["rides"], b["arrived"], b["best_sec"], b["fell"], b["stuck"], b["far_m"], b["usec_per_tick"], b["worst_usec"]])
