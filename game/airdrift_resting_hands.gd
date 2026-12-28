@@ -1,29 +1,52 @@
 extends RefCounted
-## The deathmatch's resting weapons as gs-sim's [code]GSSimCourseTick.rest_hands[/code] ticks them: every armed player's
-## weapon in hand and eye, and the whole tick of each weapon nobody is using. The rest are answered to
-## [code]airdrift_combat.gd[/code]'s [code]_tick_kit[/code].
+## Every armed player's weapon tick, by gs-sim's GSSimAirdriftHands: the weapon in hand, the aim, the shots and the weapons
+## nobody is using.
 
 const AirdriftCombat := preload("airdrift_combat_state.gd")
 const AirdriftGame := preload("airdrift_game.gd")
-const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
 
-const HOOKS: PackedStringArray = ["_tick_kit", "_note_held"]
-const NATIVE := &"rest_hands"
+const NATIVE := &"GSSimAirdriftHands"
 
-var _hooked := -1
-## The players the script ticks whole this tick.
-var _handed: Array[StringName] = []
-## How many resting weapons gs-sim ticked in the last [method rest], for the parity suite.
+static var _missing := false
+
+var _native: RefCounted = null
+## How many resting weapons gs-sim ticked in the last [method run], for the course tick suite.
 var rested := 0
 
 
-## Whether [method rest] may tick [param combat]'s kits: the library is there and on, and no step of theirs is redefined.
-func takes(combat: AirdriftCombat) -> bool:  # hot-script: picks the native pass, once a tick
-	if _hooked < 0:
-		_hooked = int(not ClassDB.class_has_method(&"GSSimCourseTick", NATIVE) or GSNativeHooks.overridden(combat,
-			load(AirdriftPaths.rebase("res://game/airdrift_combat.gd")) as GDScript, HOOKS, "airdrift armed players"))
-	return _hooked == 0 and combat.game.course_tick.native() != null
+func _hands() -> RefCounted:  # hot-script: hands out the native object, once a tick
+	if _native == null and not _missing:
+		if ClassDB.class_exists(NATIVE):
+			_native = ClassDB.instantiate(NATIVE)
+		else:
+			_missing = true
+			push_error("Airdrift ticks its weapons in gs-sim, and this build has no %s." % NATIVE)
+	return _native
+
+
+## Ticks every armed player of [param combat] and resolves what they fired.
+func run(combat: AirdriftCombat, delta: float) -> void:  # hot-script: one native call, once a tick
+	var hands := _hands()
+	if hands == null:
+		return
+	var shots: Array[GSShot] = []
+	rested = hands.call(&"run", combat, GSWeaponContext, shots, combat.game.current_tick(), delta)  # perf-lint: allow dynamic_call one a tick, for every player
+
+
+## The stock tick of [param id] alone, for a class that overrides `_tick_kit` and asks for it.
+# hot-script: only from an override
+func one(combat: AirdriftCombat, id: StringName, delta: float, shots: Array[GSShot]) -> void:
+	var hands := _hands()
+	if hands != null:
+		hands.call(&"one", combat, GSWeaponContext, id, shots, combat.game.current_tick(), delta)  # perf-lint: allow dynamic_call only from an override
+
+
+## The stock `_note_held`, for a class that overrides it and asks for it.
+func note_held(combat: AirdriftCombat) -> void:  # hot-script: only from an override
+	var hands := _hands()
+	if hands != null:
+		hands.call(&"note_held", combat)  # perf-lint: allow dynamic_call only from an override
 
 
 ## Sets [param arsenal] up, told how its owner holds it on a tick it rests through.
@@ -32,24 +55,7 @@ static func arm(game: AirdriftGame, arsenal: GSWeaponArsenal, player: AirdriftPl
 	return arsenal.setup()
 
 
-## Ticks the resting weapons of [param combat] and answers the players its script ticks whole.
-# hot-script: one native call, once a tick
-func rest(combat: AirdriftCombat) -> Array[StringName]:
-	var game := combat.game
-	rested = game.course_tick.native().call(NATIVE, combat._kit, game.players, combat.manager._origins,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
-		game.current_tick(), _handed)
-	return _handed
-
-
-## Brings the row the native pass reads up to date after a tick in script: a weapon changed since rests only once it is.
-# hot-script: only for the few players ticked whole
-func freshen(combat: AirdriftCombat, id: StringName) -> void:
-	var arsenal: GSWeaponArsenal = combat._kit[id]["arsenal"]
-	if arsenal.lane_row[GSWeaponArsenal.LANE_SLOT_REV] != arsenal.revision():
-		arsenal.lane_refresh()
-
-
-## How [param player] holds a resting weapon: what `_tick_kit` tells an armed one.
+## How [param player] holds a resting weapon: what gs-sim tells an armed one.
 # hot-script: only for a weapon gs-sim does not tick itself
 static func posture(game: AirdriftGame, player: AirdriftPlayer, entity: int) -> GSWeaponContext:
 	var state := player.controller.state

@@ -52,7 +52,7 @@ func _map_runs(id: StringName) -> void:
 	var script := await _ride(id, false, marks)
 	var native := await _ride(id, true, marks)
 	_check(script["passes"] == 0, "%s script: stayed out of the library" % id)
-	_check(native["rested"] > TICKS and script["rested"] == 0,
+	_check(native["rested"] > TICKS and script["rested"] > TICKS,
 		"%s: resting weapons ticked in gs-sim itself (%d)" % [id, native["rested"]])
 	_check(native["passes"] == TICKS, "%s native: every tick's moves went to it (%d)" % [id, native["passes"]])
 	_check(script["wet"] > 0, "%s: the ride swam or climbed (%d)" % [id, script["wet"]])
