@@ -242,7 +242,6 @@ game/airdrift_effects.gd::remove::hot_gdscript	3
 game/airdrift_effects.gd::table::hot_gdscript	12
 game/airdrift_effects.gd::tick::hot_gdscript	4
 game/airdrift_flashlight.gd::_write_off::hot_gdscript	4
-game/airdrift_flashlight.gd::present::hot_gdscript	20
 game/airdrift_flashlight.gd::set_on::hot_gdscript	13
 game/airdrift_flashlight.gd::toggle::hot_gdscript	1
 game/airdrift_game.gd::_first_map_fallback::hot_gdscript	10
