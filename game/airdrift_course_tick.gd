@@ -1,6 +1,6 @@
 extends RefCounted
 ## The loops a server runs over its players after their moves, as gs-sim's [code]GSSimCourseTick[/code] takes them whole: the
-## map ([method AirdriftPlayer._on_simulated]), the figures ([code]airdrift_progress.gd[/code]) and the resting weapons. A script
+## map ([method AirdriftPlayer._on_simulated]) and the figures ([code]airdrift_progress.gd[/code]). A script
 ## that redefines a step runs as written. The native side keeps no state of a player's own.
 
 const AirdriftPlayer := preload("airdrift_player.gd")
