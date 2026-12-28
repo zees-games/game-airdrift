@@ -4,7 +4,7 @@ extends Node
 ##
 ##     godot --headless --path . tools/load_probe.tscn                      # surf_mesa, 1 8 16 32 64
 ##     godot --headless --path . tools/load_probe.tscn -- surf_mesa 32 64 100
-##     LOAD_TICKRATE=64 / LOAD_STAGGER=1 / LOAD_PHASES=1 / LOAD_ACKS=1 godot ... -- surf_mesa 32
+##     LOAD_TICKRATE=64 / LOAD_STAGGER=1 / LOAD_ACKS=1 godot ... -- surf_mesa 32
 ##
 ## [b]Nothing in this repository had ever put more than two players on a server.[/b]
 ## Every suite is one client and one server, so a cost that grows with the square of
@@ -34,7 +34,6 @@ const SNAPSHOT_RATE := 32
 const ACK_LAG := 2                ## LOAD_ACKS=1: snapshots a peer is behind when it acks
 
 var _bytes: Dictionary = {}       ## method -> bytes sent to one watched peer
-var phase: Dictionary = {}        ## LOAD_PHASES=1: microseconds per step of a snapshot
 var _watched_peer := 2
 var _hashing := false             ## LOAD_HASH=1: print a hash of every state, every tick
 var _hash: int = 0
@@ -219,14 +218,8 @@ func _tick_once(bridge: AirdriftNetBridge, net: GSNetManager, tick: int) -> Pack
 	if not (net.config.stagger_snapshots and period > 1) \
 			and net._ticks_since_snapshot >= net.config.ticks_per_snapshot():
 		net._ticks_since_snapshot = 0
-		var h0 := Time.get_ticks_usec()
 		net.history.record(identities, tick)
-		if OS.get_environment("LOAD_PHASES") != "":
-			phase["history"] = float(phase.get("history", 0.0)) + float(Time.get_ticks_usec() - h0)
-		if OS.get_environment("LOAD_PHASES") == "":
-			net._send_snapshots(tick, identities)
-		else:
-			_send_snapshots_timed(net, tick, identities)
+		net._send_snapshots(tick, identities)
 	var ended := Time.get_ticks_usec()
 	return PackedInt64Array([started, mid, ended])
 
@@ -268,10 +261,9 @@ func _report_row(players: int, game: AirdriftGame, net: GSNetManager, times: Pac
 	var worst: float = sorted.back() if not sorted.is_empty() else 0.0
 	var seconds := float(MEASURED_TICKS) / float(game.tick_rate)
 	var p95: float = sorted[int(sorted.size() * 0.95)] if not sorted.is_empty() else 0.0
-	print("[load]  workers %d: pooled snapshots %d, interest %s (thread-safe %s), reason inline '%s', tick p95 %.2f ms, RSS %d MB" % [
-		_net.config.snapshot_workers, _net._snapshot_pooled, _net.interest.strategy_name if _net.interest != null else "none",
-		str(_net.interest.is_thread_safe()) if _net.interest != null else "n/a",
-		_net._snapshot_threads_reason, p95, _rss_mb()])
+	print("[load]  workers %d, interest %s (thread-safe %s), tick p95 %.2f ms, RSS %d MB" % [
+		_net.config.snapshot_workers, _net.interest.strategy_name if _net.interest != null else "none",
+		str(_net.interest.is_thread_safe()) if _net.interest != null else "n/a", p95, _rss_mb()])
 	var snap := float(_bytes.get(&"snapshot", 0)) / seconds
 	print("[load]  %7d  %6.2f ms %6.2f %6.2f  %5.2f   %7d   game %.2f snapshots %.2f" % [
 		players, mean, p99, worst, 1000.0 / float(game.tick_rate), int(snap),
@@ -288,58 +280,6 @@ func _report_row(players: int, game: AirdriftGame, net: GSNetManager, times: Pac
 			if net.peer_acks_wired(i + 2):
 				wired += 1
 		print("[load]           acks wired for %d of %d peers" % [wired, players])
-
-	if not phase.is_empty():
-		var parts := PackedStringArray()
-		for k in phase:
-			parts.append("%s %.2f" % [k, float(phase[k]) / 1000.0 / float(MEASURED_TICKS)])
-		print("[load]           per tick, ms: ", ", ".join(parts))
-		phase = {}
-
-
-## GSNetManager._send_snapshots, step by step, timed. A copy on purpose and only behind
-## LOAD_PHASES: it is how a row is broken down, not how the probe measures one.
-func _send_snapshots_timed(net: GSNetManager, tick: int, identities: Array[GSNetIdentity]) -> void:
-	var context := {"tick": tick, "config": net.config}
-	var t := Time.get_ticks_usec()
-	net.interest._prepare(identities, context)
-	t = _lap("prepare", t)
-	net._last_snapshot_tick = tick
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.begin_snapshot_reads()
-	for peer_id in net._peers:
-		net.budget.begin_tick(peer_id)
-		var observer := net._observer_for(peer_id)
-		var relevant := net.interest.relevant_for(observer, identities, peer_id, context)
-		t = _lap("relevant_for", t)
-		var scores := {}
-		for identity in relevant:
-			scores[identity.net_id] = net.interest._score(observer, identity, context)
-		t = _lap("score", t)
-		relevant = net.interest.prioritise(observer, relevant, net.config.entity_cap(), context, peer_id)
-		t = _lap("prioritise", t)
-		relevant = net.budget.accumulate(peer_id, relevant, scores)
-		t = _lap("budget", t)
-		t = _send_to_peer_timed(net, peer_id, tick, relevant, t)
-	for identity in identities:
-		for behaviour in identity.behaviours:
-			behaviour.end_snapshot_reads()
-
-
-## Calls the manager's own `_send_to_peer` and times it as one lap. This used to be a hand
-## copy of it, which went stale twice (snapshot parts, the unchanged list); gs-net has no
-## timing hook, so the per-phase split inside a peer's send is gone rather than wrong.
-func _send_to_peer_timed(net: GSNetManager, peer_id: int, tick: int,
-		relevant: Array[GSNetIdentity], t: int) -> int:
-	net._send_to_peer(peer_id, tick, relevant)
-	return _lap("  _send_to_peer", t)
-
-
-func _lap(name: String, since: int) -> int:
-	var now := Time.get_ticks_usec()
-	phase[name] = float(phase.get(name, 0.0)) + float(now - since)
-	return now
 
 
 func _on_send(method: StringName, peer_id: int, payload: PackedByteArray) -> void:
