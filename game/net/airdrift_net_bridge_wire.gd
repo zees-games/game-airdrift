@@ -222,30 +222,9 @@ func ensure_game_ticked(tick: int) -> void:
 		return
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: AirdriftPlayerNet = _behaviours[session_id]
-		# Only what a peer sent. A bot has no peer and is driven by something else
-		# — a replay, a test, an AI — and an empty command applied over the top of
-		# that would stand it still.
-		if behaviour.player != null and behaviour.identity != null and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-
+	SeatWire.commands(_behaviours)
 	game.tick_once(tick)
-	_record_feet(tick)
-
-
-## The server's per-tick ring of feet, for the hull rewind: what every player's position said at the end of [param tick], on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
-func _record_feet(tick: int) -> void:
-	var hulls := game.hull_view
-	if hulls == null or not game.body_rules.solid:
-		return
-	hulls.capacity = ceili(net.config.max_rewind_sec * float(game.tick_rate)) + 4
-	var positions := {}
-	for id: StringName in game.players:
-		if id != AirdriftPlayerBodies.GHOST_ID:
-			positions[id] = (game.players[id] as AirdriftPlayer).controller.state.position
-	hulls.name_grid()
-	hulls.record(tick, positions)
+	SeatWire.record_feet(game, net.config, tick)
 
 
 # --- The client tick -------------------------------------------------------
@@ -255,19 +234,6 @@ func _record_feet(tick: int) -> void:
 ## Set by the client each frame and read once, when the input packet is built: `client_tick`
 ## may run two or three times for one frame, so the trigger is not a parameter.
 var attack_wanted: bool = false
-
-
-## Tells the combat layer a player pulled the trigger on a tick.
-##
-## [b]Called from `_net_apply_input`, which also runs on a replay.[/b] A trigger read anywhere
-## else would be a shot the replay could not reproduce.
-func note_attack(player: AirdriftPlayer, attack: bool) -> void:
-	if game == null or game.combat == null or player == null:
-		return
-
-	var command := GSWeaponCommand.new()
-	command.set_button(GSWeaponCommand.BUTTON_ATTACK, attack)
-	game.combat.set_fire_command(player.player_id, command)
 
 
 ## Client: whether the server is simulating this player on a map this client does not have

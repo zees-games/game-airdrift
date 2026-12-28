@@ -16,6 +16,7 @@ const AirdriftNpcNet := preload("airdrift_npc_net.gd")
 const AirdriftHunters := preload("../airdrift_hunters.gd")
 const AirdriftRequest := preload("airdrift_request.gd")
 const AirdriftWeaponNet := preload("airdrift_weapon_net.gd")
+const SeatWire := preload("airdrift_seat_wire.gd")
 
 ## Joins a [AirdriftGame] to a [GSNetManager]: the only file in this project that names both.
 ## gs-net simulates per entity but this game ticks as a whole, so [method ensure_game_ticked]

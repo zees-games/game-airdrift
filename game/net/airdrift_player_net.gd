@@ -2,7 +2,7 @@ extends GSNetBehaviour
 
 const AirdriftNetBridge := preload("airdrift_net_bridge.gd")
 const AirdriftPlayer := preload("../airdrift_player.gd")
-const AirdriftArsenal := preload("../airdrift_arsenal.gd")
+const SeatWire := preload("airdrift_seat_wire.gd")
 
 ## What a networked Airdrift player replicates: the movement state, and an
 ## administrator's two marks on the player — `blind` and `beacon`.
@@ -81,8 +81,9 @@ static func _player_work() -> RefCounted:
 		var native := GSNativeHooks.make(&"GSSimAirdriftPlayerWork", "players do not tick")
 		var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
 
-		if native != null and work != null:
+		if native != null and work != null and SeatWire.wire() != null:
 			work.setup(INPUTS, [], &"simulate_tick", false, false, false)
+			native.seats(SeatWire.wire(), GSWeaponCommand)
 			work.input_by(native, &"after_input", false)
 			work.step_by(native, &"simulate", GSFpsNetSync)
 			_shared_work = work
@@ -145,11 +146,7 @@ func _net_simulate(tick: int, delta: float) -> void:
 
 
 func pull() -> void:
-	if player != null:
-		GSFpsNetSync.pull(player.controller.state, self)
-		net_blind = player.blinded
-		net_beacon = player.beacon
-		net_weapon = AirdriftArsenal.wire_of(player.held_weapon)
+	SeatWire.pull(self)
 
 	# [b]No relevance to change for a beacon, unlike game-fatal-contact.[/b] Every player entity
 	# here is `always_relevant` already (`AirdriftNetBridge._build_entity`), so a beaconed
@@ -161,25 +158,14 @@ func pull() -> void:
 ## The server's answer, adopted wholesale. On the owner it is the rewind half of
 ## reconciliation and the predictor replays every unacknowledged command on top.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-	last_state_tick = tick
-	GSFpsNetSync.push(self, player.controller.state)
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.held_weapon = AirdriftArsenal.id_from_wire(net_weapon)
 	# NOT the node, on a predicted entity: receive_snapshot calls this before the
 	# predictor reconciles, and reconcile's first act is to read the node as "what
 	# the client is showing". Moving it here makes the measured error the whole
 	# replay distance and the correction rate reads as if every snapshot snapped.
-	if identity == null or not identity.is_predicted():
-		player.global_position = player.controller.state.position
+	SeatWire.applied(self, tick)
 
 
 ## Every frame on a remote player. Without this the interpolator's work sits in a
 ## property nothing reads and the remote player moves in snapshot-sized steps.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
+	SeatWire.interpolated(self)
