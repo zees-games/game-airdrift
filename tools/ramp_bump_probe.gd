@@ -99,9 +99,6 @@ func _ride(sample: Array) -> void:
 		var dep := motor.depenetrated_ticks
 		var h := motor._height(state)
 		var pre := motor.body.rest_contact(motor._capsule_centre(state.position, h), h, tunables.radius)
-		var pre_kind := ""
-		if pre.hit and pre.depth > 0.0:
-			pre_kind = _shape_kind(motor)
 		var dup := motor.duplicate_plane_ticks
 		var stuck := motor.stuck_ticks
 		motor.simulate(state, command, step)
@@ -109,7 +106,7 @@ func _ride(sample: Array) -> void:
 		if rides == trace_ride and t < trace_until:
 			_trace_tick(t, state, n, pre, dep, dup)
 		if motor.depenetrated_ticks > dep and pre.hit:
-			ride_deep = _count_depenetration(pre, pre_kind, n, t, prev, state, ride_deep)
+			ride_deep = _count_depenetration(pre, n, t, prev, state, ride_deep)
 		if t > 2 and _touching(motor, state, n):
 			ticks_on_ramp += 1
 			# The step this tick against the last one, less what gravity adds.
@@ -135,10 +132,10 @@ func _trace_tick(t: int, state: GSFpsState, n: Vector3, pre, dep: int, dup: int)
 
 
 ## Returns whether this ride has now gone deeper than a unit into something.
-func _count_depenetration(pre, pre_kind: String, n: Vector3, t: int, prev: Vector3,
+func _count_depenetration(pre, n: Vector3, t: int, prev: Vector3,
 		state: GSFpsState, ride_deep: bool) -> bool:
 	var push := minf(pre.depth + tunables.skin_width, maxf(tunables.step_height, tunables.skin_width * 2.0))
-	var key := "%s depth<%s normal_vs_face=%s" % [pre_kind,
+	var key := "depth<%s normal_vs_face=%s" % [
 		_bucket(AirdriftUnits.to_units(pre.depth), [0.1, 1.0, 5.0, 17.0]),
 		_bucket(rad_to_deg(pre.normal.angle_to(n)), [3.0, 20.0, 60.0, 120.0])]
 	dep_kinds[key] = int(dep_kinds.get(key, 0)) + 1
@@ -150,8 +147,8 @@ func _count_depenetration(pre, pre_kind: String, n: Vector3, t: int, prev: Vecto
 		return true
 	rides_deep += 1
 	if deep_where.size() < 15:
-		deep_where.append("ride %d tick %d: %s depth %.1f u, normal %s vs face %s (%.0f deg), from %s, v %s u/s" % [
-			rides, t, pre_kind, AirdriftUnits.to_units(pre.depth), pre.normal.snapped(Vector3.ONE * 0.01),
+		deep_where.append("ride %d tick %d: depth %.1f u, normal %s vs face %s (%.0f deg), from %s, v %s u/s" % [
+			rides, t, AirdriftUnits.to_units(pre.depth), pre.normal.snapped(Vector3.ONE * 0.01),
 			n.snapped(Vector3.ONE * 0.01), rad_to_deg(pre.normal.angle_to(n)),
 			AirdriftUnits.vector_to_units(prev).round(), AirdriftUnits.vector_to_units(state.velocity).round()])
 	return true
@@ -243,20 +240,3 @@ func _bucket(v: float, edges: Array) -> String:
 		if v < e:
 			return str(e)
 	return ">" + str(edges[-1])
-
-
-## What the last rest query touched: a convex hull (a brush) or loose triangles (terrain).
-func _shape_kind(motor: GSFpsMotor) -> String:
-	var info: Dictionary = get_world_3d().direct_space_state.get_rest_info(motor.body._shape_params)
-	if info.is_empty():
-		return "none"
-	var rid: RID = info["rid"]
-	var idx: int = info["shape"]
-	var shape_rid := PhysicsServer3D.body_get_shape(rid, idx)
-	match PhysicsServer3D.shape_get_type(shape_rid):
-		PhysicsServer3D.SHAPE_CONVEX_POLYGON:
-			return "convex"
-		PhysicsServer3D.SHAPE_CONCAVE_POLYGON:
-			return "trimesh"
-		_:
-			return "other"
