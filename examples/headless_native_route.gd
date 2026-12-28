@@ -5,8 +5,8 @@ const AirdriftGame := preload("../game/airdrift_game.gd")
 const RouteBot := preload("../game/airdrift_route_bot.gd")
 const SurfCourse := preload("../game/airdrift_surf_course.gd")
 
-## gs-sim's route bots (`GSSimRouteBots`) ride, and the course zones answer the same in script and in gs-sim:
-## per map, one seeded lobby is ridden twice. No gs-sim `route`: skipped and passes; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
+## gs-sim's route bots (`GSSimRouteBots`) ride on gs-sim's course zones (`GSSimCourseZones`), and one seeded
+## lobby ridden twice per map takes the same path. No gs-sim `route`: skipped and passes; `GS_SIM_REQUIRE_NATIVE=1` fails instead.
 
 const MAPS: Array[StringName] = [&"bhop_g2g_intro", &"surf_g2g_intro"]
 ## An imported map with pushes and blocks on its bots' route; left out where the imported maps are not linked.
@@ -28,7 +28,7 @@ func _ready() -> void:
 func _run() -> void:
 	print("Airdrift — native route bots parity")
 	if not GSSim.has(&"route"):
-		print("SKIP: gs-sim's route module is not loaded: the native half is skipped")
+		print("SKIP: gs-sim's route module is not loaded: the rides are skipped")
 		if OS.get_environment("GS_SIM_REQUIRE_NATIVE") == "1":
 			_check(false, "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_report_sections(0, 0, 0)
@@ -40,7 +40,6 @@ func _run() -> void:
 		print("SKIP: %s is not here: no ride through map volumes" % VOLUME_MAP)
 	for id in maps:
 		await _map_runs(id)
-	SurfCourse.native_zones = true
 	_check(_routed > 0, "at least one map rode on a route (%d)" % _routed)
 	_report_sections(_entered, _completed, maps.size())
 
@@ -49,8 +48,8 @@ func _map_runs(id: StringName) -> void:
 	_entered += 1
 	print("")
 	print("== %s" % id)
-	await _ride(id, false)
-	var a := await _ride(id, false)
+	await _ride(id)
+	var a := await _ride(id)
 	if a.is_empty():
 		_check(false, "%s: the game booted on the map" % id)
 		return
@@ -59,27 +58,24 @@ func _map_runs(id: StringName) -> void:
 		_completed += 1
 		return
 	_routed += 1
-	_check(a["zones"] == 0, "%s script: the zones were asked in script" % id)
-	_check(a["moved"] > 1.0, "%s script: the bots rode (farthest %.1f m)" % [id, a["moved"]])
-	var b := await _ride(id, true)
+	_check(a["moved"] > 1.0, "%s: the bots rode (farthest %.1f m)" % [id, a["moved"]])
+	var b := await _ride(id)
 	_check(b["native"] >= BOTS * (TICKS / 2), "%s native: the bots were driven in the library (%d bot ticks)" % [id, b["native"]])
-	if GSSim.has(&"course_zones"):
-		_check(b["zones"] >= BOTS * (TICKS / 2), "%s native: gs-sim answered for the course zones (%d bodies)" % [id, b["zones"]])
+	_check(b["zones"] >= BOTS * (TICKS / 2), "%s native: gs-sim answered for the course zones (%d bodies)" % [id, b["zones"]])
 	var first := -1
 	var ticks: Array = a["ticks"]
 	for i in range(ticks.size()):
 		if i >= b["ticks"].size() or ticks[i] != b["ticks"][i]:
 			first = i
 			break
-	_check(first < 0, "%s native: every bot's position and velocity matched the script zones' on all %d ticks" % [id, ticks.size()],
+	_check(first < 0, "%s: every bot's position and velocity matched the first ride's on all %d ticks" % [id, ticks.size()],
 		"first difference on tick %d" % first)
 	_completed += 1
 
 
 ## One ride from a fresh game: per tick, every bot's position and velocity packed into one array.
-func _ride(id: StringName, native: bool) -> Dictionary:
+func _ride(id: StringName) -> Dictionary:
 	RouteBot.native_driven = 0
-	SurfCourse.native_zones = native
 	SurfCourse.native_asked = 0
 	seed(SEED)
 	var cfg := AirdriftConfig.new()
@@ -139,8 +135,8 @@ func _ride(id: StringName, native: bool) -> Dictionary:
 			await get_tree().physics_frame
 	out["native"] = RouteBot.native_driven
 	out["zones"] = SurfCourse.native_asked
-	print("  %-8s %s: %d ticks, farthest %.1f m, %d native bot ticks, %d zone answers" % [
-		("native" if native else "script"), id, TICKS, out["moved"], out["native"], out["zones"]])
+	print("  %s: %d ticks, farthest %.1f m, %d native bot ticks, %d zone answers" % [
+		id, TICKS, out["moved"], out["native"], out["zones"]])
 	remove_child(game)
 	game.free()
 	for _i in range(4):

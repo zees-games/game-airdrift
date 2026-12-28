@@ -358,7 +358,7 @@ func _push(rider: Rider) -> void:
 ## A bot moves only after [method drive], so an answer for the whole list holds until that bot's own turn.
 func _events_native() -> PackedByteArray:
 	var zones := course as AirdriftSurfCourse
-	if zones == null or not AirdriftSurfCourse.native_zones:
+	if zones == null:
 		return PackedByteArray()
 	return zones.events_native(_at, _velocity)
 
@@ -513,7 +513,7 @@ func _start_nav() -> void:
 func _in_pits(at: PackedVector3Array) -> PackedByteArray:
 	var events := PackedByteArray()
 	var zones := course as AirdriftSurfCourse
-	if zones != null and AirdriftSurfCourse.native_zones:
+	if zones != null:
 		var still := PackedVector3Array()
 		still.resize(at.size())
 		events = zones.events_native(at, still)
