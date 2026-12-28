@@ -226,6 +226,12 @@ func ensure_game_ticked(tick: int) -> void:
 	game.tick_once(tick)
 	SeatWire.record_feet(game, net.config, tick)
 
+	if not _hunter_nets.is_empty():
+		var hunters := AirdriftNpcNet.mirror()
+
+		if hunters != null:
+			hunters.pull_all(_hunter_nets)
+
 
 # --- The client tick -------------------------------------------------------
 
