@@ -176,8 +176,8 @@ A player killed in deathmatch or by a hunter falls as a ragdoll ([gs-player-char
 Each field of the server configuration (`game/airdrift_config.gd`, with its description and range) is also an `airdrift_<field>` cvar, unless it already has an `sv_` one. Layers, weakest first:
 
 1. the code default
-2. `cfg/game/game-airdrift/config/game.yml`
-3. `cfg/server/game/game-airdrift/config/game.yml`
+2. `cfg/game/game-airdrift/config_<group>/game.yml` (`config_server`, `config_modes`, `config_movement`, `config_content`)
+3. `cfg/server/game/game-airdrift/config_<group>/game.yml`
 4. `AIRDRIFT_*` environment (the old `G2G_*` is still read; the new one wins)
 5. `--airdrift-*` arguments (the old `--g2g-*` likewise)
 6. live cvars and the workbench
