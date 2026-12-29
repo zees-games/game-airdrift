@@ -132,7 +132,7 @@ func _test_a_correction_is_eased() -> void:
 	await _until(func() -> bool: return false, 1.0)
 
 	var net: GSNetManager = _client.net
-	var corrections_before := int(net.predictor.get("_corrections_applied"))
+	var corrections_before := int(net.predictor.corrections())
 	var eyes: Array[Vector3] = []
 	var velocities: Array[Vector3] = []
 	var deltas: Array[float] = []
@@ -175,7 +175,7 @@ func _test_a_correction_is_eased() -> void:
 		if off > worst:
 			worst = off
 			worst_delta = deltas[i]
-	var corrected := int(net.predictor.get("_corrections_applied")) - corrections_before
+	var corrected := int(net.predictor.corrections()) - corrections_before
 	# The prediction for the newest tick the server has also simulated, against the server's.
 	var settled := INF
 	var newest := -1
@@ -288,7 +288,7 @@ func _slip_frames(forget: bool) -> Array:
 	var doubled := 0
 	var worst := 0.0
 	var worst_share := 0.0
-	var corrections := int(_client.net.predictor.get("_corrections_applied"))
+	var corrections := int(_client.net.predictor.corrections())
 	for at in counted:
 		for i in range(at, at + 20):
 			var step := eyes[i] - eyes[i - 1]
@@ -340,8 +340,8 @@ func _play_window(window: Array) -> void:
 		"remote_errors": [],
 		"correction_sizes": [],
 		"eye_offs": [],
-		"replays": int(net.predictor.get("_replays")),
-		"corrections": int(net.predictor.get("_corrections_applied")),
+		"replays": int(net.predictor.replays()),
+		"corrections": int(net.predictor.corrections()),
 		"first_tick": net.clock.tick,
 		"server_first_tick": _game.current_tick(),
 		"starved": _server_buffer().starved_count,
@@ -377,8 +377,8 @@ func _play_window(window: Array) -> void:
 			stalled += 1
 		elif float(t) > 1.5:
 			doubled += 1
-	var replays := int(net.predictor.get("_replays")) - int(w["replays"])
-	var corrections := int(net.predictor.get("_corrections_applied")) - int(w["corrections"])
+	var replays := int(net.predictor.replays()) - int(w["replays"])
+	var corrections := int(net.predictor.corrections()) - int(w["corrections"])
 	var errors: Array = w["remote_errors"]
 	errors.sort()
 	var described: Dictionary = net.interpolator.describe()

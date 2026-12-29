@@ -705,11 +705,17 @@ static func bed_for(map_id: StringName) -> StringName:
 	return &"amb_outdoor"
 
 
+## The players [method keep_walkers] was last given.
+var _walkers: Array = []
+
+
 ## Everybody on the map steps, once a frame. A rider is a Node3D moved by its controller, so
 ## the ground is the controller's own answer, not a ray.
 func keep_walkers(players: Array) -> void:
-	if steps == null:
+	# The engine compares the two lists; the loop below runs only when somebody came or went.
+	if steps == null or players == _walkers:
 		return
+	_walkers = players
 	var live: Array = []
 	for p: Variant in players:
 		if not (p is Node3D) or not is_instance_valid(p):

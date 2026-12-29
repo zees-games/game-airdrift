@@ -1,6 +1,5 @@
 extends RefCounted
 
-const AirdriftPaths := preload("airdrift_paths.gd")
 const AirdriftUnits := preload("airdrift_units.gd")
 
 ## What an imported map's brush entities DO to a player, run once a tick.
@@ -50,9 +49,6 @@ const TOUCH_BELOW := 2.0 * AirdriftUnits.METRES_PER_UNIT
 ## How much of the player's half width has to be over a block to stand on it.
 const BLOCK_REACH := 0.9
 
-## Ticks of push history a rider keeps. A client replays at most this many.
-const HISTORY := 256
-
 var water: Array[AABB] = []
 var pushes: Array[Dictionary] = []      # {box: AABB, push: Vector3 m/s, once: bool, leave: bool}
 var gravity: Array[Dictionary] = []     # {box, scale}
@@ -66,50 +62,22 @@ var ladders: Array[AABB] = []
 enum Kind { PUSH, GRAVITY, CONVEYOR, HURT, BLOCK }
 ## The number each [enum Kind] of volume acts by, by its key.
 const AMOUNTS: PackedStringArray = ["", "scale", "", "damage", "delay"]
-const EVERY_KIND := -1
-const NO_IDS: PackedInt32Array = []
-
-## Whether gs-sim's `GSSimHullVolumes` answers the box tests when it is loaded, and its `GSSimHullRider` what they do.
-## The moves stay here: a push and a conveyor go through the motor's own sweep.
-static var native_volumes := true
-## Player ticks it answered for, printed by the bots' `describe_lines`.
-static var native_asked := 0
-## A script that redefines one of these keeps the whole test in script.
-const NATIVE_HOOKS: PackedStringArray = ["_pushes", "_blocks", "_standing_on", "_block_under", "_conveyor_under", "_touched", "_first_touched"]
-## A script that redefines one of these keeps what the volumes do in script; the box tests stay native.
-const RIDER_HOOKS: PackedStringArray = ["_push_by", "_time_block"]
-## What `GSSimHullRider` answers, in bits.
-enum Did { SANK = 1, HURTS = 2, PUSHED = 4, CARRIED = 8, FALLS = 16 }
 var _twin: Object = null
-## Whether [member _twin] holds what the volumes do as well as where they are.
-var _rides := false
 ## The list sizes [member _twin] was written from.
 var _twin_sizes := Vector4i(-1, -1, -1, -1)
 var _twin_blocks := -1
-## [method _hooked]'s answer, or -1 before it is asked.
-var _hooks_found := -1
 
-
-## One player's memory of the volumes: which pushes held them on which tick, and which
-## block they are standing on and since when.
+## One player's memory of the volumes: which pushes held them on which tick, and which block they are standing on and
+## since when, in gs-sim's `GSSimHullRider`.
 class Rider:
 	extends RefCounted
-	## By tick: the base push it was given, and the ids of the once pushes it was in.
-	var pushed: Dictionary[int, Vector3] = {}
-	var pushed_once: Dictionary[int, PackedInt32Array] = {}
-	var block: int = -1
-	var block_time: float = 0.0
 	## The block or hurt volume [method AirdriftMapMechanics.simulate] last reported.
 	var last_index: int = -1
-	## The same memory in gs-sim's `GSSimHullRider` while that runs the volumes, else null.
+	## The `GSSimHullRider`, made by the first tick on a map with volumes.
 	var native: Object = null
 
 	func reset() -> void:
 		native = null
-		pushed.clear()
-		pushed_once.clear()
-		block = -1
-		block_time = 0.0
 
 
 ## Reads the manifest's `mechanics` block. A manifest written before there was one reads
@@ -148,142 +116,29 @@ func is_empty() -> bool:
 ## One tick of the volumes on [param state], after the motor has moved it. Returns an
 ## [enum Event] the game acts on (a block that sank, a lethal hurt); the index of the
 ## block or hurt volume is in [member Rider.last_index].
+## gs-sim's `GSSimCourseTick` runs it; the roster's pass calls this only for a class that redefines it.
 func simulate(rider: Rider, motor: GSFpsMotor, state: GSFpsState, delta: float) -> Event:
-	if motor == null or state.mode == GSFpsState.Mode.NOCLIP:
-		rider.reset()
-		return Event.NONE
-
-	var tunables := motor.tunables
-	var height := tunables.height_at(state.crouch_fraction)
-	var r := tunables.radius
-	# Two units under the feet as well: a trigger lying ON the floor (surf_fruits' pushes
-	# are 1-unit sheets) is touched by a player standing on it, and a box test of the hull
-	# alone only grazes it. The same two units RNGFix gives a landing player, for the same
-	# reason: a thin ground trigger must not be missable by standing exactly on its top.
-	var reach := TOUCH_BELOW
-	var hull := AABB(state.position - Vector3(r, reach, r), Vector3(r * 2.0, height + reach, r * 2.0))
-
-	var volumes := _native_volumes()
-	if volumes != null and _rides:
-		return _ride_native(rider, volumes, motor, state, hull, delta)
-	rider.native = null
-	if volumes == null and _nothing_to_ride():
-		rider.pushed.clear()
-		rider.pushed_once.clear()
-		rider.block = -1
-		return Event.NONE
-	var feet := state.position
-	var seen := EVERY_KIND
-	if volumes == null:
-		_pushes(rider, motor, state, hull, delta)
-	else:
-		native_asked += 1
-		seen = volumes.touches(hull, feet, r)
-		if not pushes.is_empty():
-			_push_by(rider, motor, state, volumes.hits(Kind.PUSH, hull) if seen & (1 << Kind.PUSH) else NO_IDS, delta)
-		if state.position != feet:
-			seen |= (1 << Kind.CONVEYOR) | (1 << Kind.BLOCK)  # a push moved the feet the answer was for
-
-	if not state.is_grounded():
-		if seen & (1 << Kind.GRAVITY):
-			var g: int = _first_touched(gravity, hull) if volumes == null \
-				else volumes.first_on(Kind.GRAVITY, hull, state.position, r)
-			if g >= 0:
-				state.velocity.y += (1.0 - float(gravity[g]["scale"])) * tunables.gravity * delta
-	elif seen & (1 << Kind.CONVEYOR):
-		var c: int = _conveyor_under(state, r) if volumes == null \
-			else volumes.first_on(Kind.CONVEYOR, hull, state.position, r)
-		if c >= 0:
-			_displace(motor, state, conveyors[c]["push"], delta)
-			seen |= 1 << Kind.BLOCK
-
-	if seen & (1 << Kind.HURT):
-		var ids: PackedInt32Array = _touched(hurt, hull) if volumes == null else volumes.hits(Kind.HURT, hull)
-		for i in ids:
-			if float(hurt[i]["damage"]) >= lethal_damage:
-				rider.last_index = i
-				rider.block = -1
-				return Event.HURT
-
-	if volumes == null:
-		return _blocks(rider, state, r, hull, delta)
-	var on := -1
-	if seen & (1 << Kind.BLOCK) and state.is_grounded():
-		on = volumes.first_on(Kind.BLOCK, hull, state.position, r * BLOCK_REACH)
-	return _time_block(rider, on, delta)
+	if _course == null:
+		_course = make_course()
+	return _course.call(&"ride", self, rider, motor, state, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
-## Whether every list [method simulate] walks is empty and the tests are the stock ones: most maps, for every player tick.
-func _nothing_to_ride() -> bool:
-	return pushes.is_empty() and gravity.is_empty() and conveyors.is_empty() and hurt.is_empty() and blocks.is_empty() \
-		and not _hooked()
+## The course [method simulate] runs in, for every map: it keeps no player's state.
+static var _course: Object = null
 
 
-## Whether a game's own script redefines a test or a rule, which may answer for a map with no lists. Asked once.
-func _hooked() -> bool:
-	if _hooks_found < 0:
-		var base := load(AirdriftPaths.rebase("res://game/airdrift_map_mechanics.gd")) as GDScript
-		_hooks_found = int(GSNativeHooks.overridden(self, base, NATIVE_HOOKS, "airdrift map volumes") \
-			or GSNativeHooks.overridden(self, base, RIDER_HOOKS, "airdrift volume rides"))
-	return _hooks_found == 1
+## A `GSSimCourseTick` holding this game's own numbers.
+static func make_course() -> Object:
+	var made: Object = ClassDB.instantiate(&"GSSimCourseTick")
+	made.call(&"set_rules", PackedFloat64Array([TOUCH_BELOW, BLOCK_REACH, GSTimerZone.Kind.SPEED_LIMIT,
+		GSTimerZone.Kind.START, AirdriftUnits.to_metres(1.0)]))
+	return made
 
 
-## [method simulate]'s tick in gs-sim, in up to three calls: after the pushes and after a conveyor the motor has to move the body.
-func _ride_native(rider: Rider, volumes: Object, motor: GSFpsMotor, state: GSFpsState, hull: AABB, delta: float) -> Event:
-	if rider.native == null:
-		rider.reset()
-		rider.native = ClassDB.instantiate(&"GSSimHullRider")
-	native_asked += 1
-	var native := rider.native
-	var fall := motor.tunables.gravity
-	var r := motor.tunables.radius
-	var reach := r * BLOCK_REACH
-	var did: int = native.step(volumes, hull, state.position, r, reach, state.is_grounded(), state.tick, lethal_damage, fall, delta)
-	if did & Did.PUSHED:
-		var added: PackedVector3Array = native.impulses()
-		for push in added:
-			_impulse(motor, state, push)
-		var base: Vector3 = native.base()
-		if base != Vector3.ZERO:
-			if base.y > 0.0 and state.is_grounded():
-				motor.set_mode(state, GSFpsState.Mode.AIR)
-			_displace(motor, state, base, delta)
-		else:
-			# Out of it this tick: the base velocity becomes the player's own (see _push_by).
-			var carry: Vector3 = native.carry()
-			if carry != Vector3.ZERO:
-				state.velocity += carry
-		did = native.rest(volumes, hull, state.position, r, reach, state.is_grounded(), lethal_damage, fall, delta)
-
-	if did & Did.FALLS:
-		state.velocity.y += native.fall()
-	if did & Did.CARRIED:
-		_displace(motor, state, native.belt(), delta)
-		if not did & Did.HURTS:
-			did |= native.block(volumes, hull, state.position, reach, state.is_grounded(), delta)
-	if did & (Did.HURTS | Did.SANK):
-		rider.last_index = native.last()
-		return Event.HURT if did & Did.HURTS else Event.BLOCK_SANK
-	return Event.NONE
-
-
-## Whether a whole tick of [method simulate] is gs-sim's, or there is nothing on the map to ride.
-# hot-script: one read a tick
-func rides_native() -> bool:
-	return _rides if _native_volumes() != null else _nothing_to_ride()
-
-
-## The `GSSimHullVolumes` a rider is stepped through, or null when nothing on the map is ridden.
+## The lists in a `GSSimHullVolumes`, or null when the map has none. Written again when a list changes length; after an edit
+## in place, call [method reindex].
 # hot-script: one read a tick
 func ridden() -> Object:
-	return _native_volumes()
-
-
-## The lists in a `GSSimHullVolumes`, or null: gs-sim is not loaded, there is nothing to ask, or a script of the game's own
-## redefines a test. Written again when a list changes length; after an edit in place, call [method reindex].
-func _native_volumes() -> Object:
-	if not native_volumes:
-		return null
 	var sizes := Vector4i(pushes.size(), gravity.size(), conveyors.size(), hurt.size())
 	if sizes != _twin_sizes or blocks.size() != _twin_blocks:
 		_twin_sizes = sizes
@@ -298,159 +153,17 @@ func reindex() -> void:
 
 
 func _make_twin() -> Object:
-	_rides = false
-	if (_twin_sizes == Vector4i.ZERO and _twin_blocks == 0) or not GSSim.has(&"hull_volumes"):
-		return null
-	var base := load(AirdriftPaths.rebase("res://game/airdrift_map_mechanics.gd")) as GDScript
-	if GSNativeHooks.overridden(self, base, NATIVE_HOOKS, "airdrift map volumes"):
+	if _twin_sizes == Vector4i.ZERO and _twin_blocks == 0:
 		return null
 	var twin: Object = ClassDB.instantiate(&"GSSimHullVolumes")
 	twin.begin(STAND_TOLERANCE)
-	_rides = GSSim.has(&"hull_rider") and twin.has_method(&"add_effect") \
-		and not GSNativeHooks.overridden(self, base, RIDER_HOOKS, "airdrift map riders")
 	var lists: Array[Array] = [pushes, gravity, conveyors, hurt, blocks]
 	for kind in lists.size():
 		for row: Dictionary in lists[kind]:
 			var stand: bool = kind == Kind.CONVEYOR or (kind == Kind.BLOCK and not row["touch"])
-			if _rides:
-				var amount: float = row.get(AMOUNTS[kind], 0.0)
-				twin.add_effect(kind, row["box"], stand, row.get("push", Vector3.ZERO), amount, row.get("once", false), row.get("leave", false))
-			else:
-				twin.add_box(kind, row["box"], stand)
+			var amount: float = row.get(AMOUNTS[kind], 0.0)
+			twin.add_effect(kind, row["box"], stand, row.get("push", Vector3.ZERO), amount, row.get("once", false), row.get("leave", false))
 	return twin
-
-
-func _touched(rows: Array[Dictionary], hull: AABB) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for i in rows.size():
-		if (rows[i]["box"] as AABB).intersects(hull):
-			out.append(i)
-	return out
-
-
-func _first_touched(rows: Array[Dictionary], hull: AABB) -> int:
-	for i in rows.size():
-		if (rows[i]["box"] as AABB).intersects(hull):
-			return i
-	return -1
-
-
-func _conveyor_under(state: GSFpsState, r: float) -> int:
-	for i in conveyors.size():
-		if _standing_on(conveyors[i]["box"], state.position, r):
-			return i
-	return -1
-
-
-func _impulse(motor: GSFpsMotor, state: GSFpsState, push: Vector3) -> void:
-	state.velocity += push
-	if push.y > 0.0 and state.is_grounded():
-		motor.set_mode(state, GSFpsState.Mode.AIR)
-
-
-func _pushes(rider: Rider, motor: GSFpsMotor, state: GSFpsState, hull: AABB, delta: float) -> void:
-	if pushes.is_empty():
-		return
-	_push_by(rider, motor, state, _touched(pushes, hull), delta)
-
-
-## What the pushes numbered [param ids], those the hull is in, do this tick; and those it was in last tick.
-func _push_by(rider: Rider, motor: GSFpsMotor, state: GSFpsState, ids: PackedInt32Array, delta: float) -> void:
-	if ids.is_empty() and rider.pushed.is_empty():
-		return
-	var base := Vector3.ZERO
-	var once := PackedInt32Array()
-	for i in ids:
-		if pushes[i]["once"]:
-			once.append(i)
-		else:
-			base += pushes[i]["push"]
-
-	var was: Vector3 = rider.pushed.get(state.tick - 1, Vector3.ZERO)
-	var was_once: PackedInt32Array = rider.pushed_once.get(state.tick - 1, NO_IDS)
-
-	for i in once:
-		if not was_once.has(i) and not pushes[i]["leave"]:
-			_impulse(motor, state, pushes[i]["push"])
-	for i in was_once:
-		# The ids are the last tick's; a map change in between can leave one past the end.
-		if i < pushes.size() and not once.has(i) and pushes[i]["leave"]:
-			_impulse(motor, state, pushes[i]["push"])
-
-	if base != Vector3.ZERO:
-		if base.y > 0.0 and state.is_grounded():
-			motor.set_mode(state, GSFpsState.Mode.AIR)
-		_displace(motor, state, base, delta)
-	elif was != Vector3.ZERO:
-		# Out of it this tick: the base velocity becomes the player's own, which is what
-		# makes a booster a booster rather than a moving walkway.
-		state.velocity += was
-
-	if base != Vector3.ZERO or not once.is_empty():
-		rider.pushed[state.tick] = base
-		rider.pushed_once[state.tick] = once
-	else:
-		rider.pushed.erase(state.tick)
-		rider.pushed_once.erase(state.tick)
-	if rider.pushed.size() > HISTORY:
-		for t: int in rider.pushed.keys():
-			if t < state.tick - HISTORY:
-				rider.pushed.erase(t)
-				rider.pushed_once.erase(t)
-
-
-## Moves [param state] by [param velocity] for one tick through the motor's own sweep,
-## leaving the player's own velocity as it was: a base velocity is not the player's.
-func _displace(motor: GSFpsMotor, state: GSFpsState, velocity: Vector3, delta: float) -> void:
-	var own := state.velocity
-	state.velocity = velocity
-	motor.move_and_slide(state, delta)
-	state.velocity = own
-
-
-func _blocks(rider: Rider, state: GSFpsState, r: float, hull: AABB, delta: float) -> Event:
-	return _time_block(rider, _block_under(state, r, hull) if state.is_grounded() else -1, delta)
-
-
-## The first block under the feet of [param state], or -1.
-func _block_under(state: GSFpsState, r: float, hull: AABB) -> int:
-	for i in blocks.size():
-		# A door block is stood ON (its top); a trap is the map's own teleport volume over
-		# a block, so it is touched: the grounded hull in it, two units under the feet too.
-		if blocks[i]["touch"]:
-			if (blocks[i]["box"] as AABB).intersects(hull):
-				return i
-		elif _standing_on(blocks[i]["box"], state.position, r * BLOCK_REACH):
-			return i
-	return -1
-
-
-## Counts the time on block [param on] (-1 for none): the event when it has sunk.
-func _time_block(rider: Rider, on: int, delta: float) -> Event:
-	if on < 0:
-		rider.block = -1
-		rider.block_time = 0.0
-		return Event.NONE
-
-	if on != rider.block:
-		rider.block = on
-		rider.block_time = 0.0
-	rider.block_time += delta
-
-	if rider.block_time >= float(blocks[on]["delay"]):
-		rider.last_index = on
-		rider.block = -1
-		rider.block_time = 0.0
-		return Event.BLOCK_SANK
-	return Event.NONE
-
-
-func _standing_on(box: AABB, feet: Vector3, reach: float) -> bool:
-	var top := box.end.y
-	if absf(feet.y - top) > STAND_TOLERANCE:
-		return false
-	return feet.x > box.position.x - reach and feet.x < box.end.x + reach \
-		and feet.z > box.position.z - reach and feet.z < box.end.z + reach
 
 
 static func _box(v: Variant) -> AABB:

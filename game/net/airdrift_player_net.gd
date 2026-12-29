@@ -1,9 +1,8 @@
 extends GSNetBehaviour
 
 const AirdriftNetBridge := preload("airdrift_net_bridge.gd")
-const AirdriftNetCommand := preload("airdrift_net_command.gd")
 const AirdriftPlayer := preload("../airdrift_player.gd")
-const AirdriftArsenal := preload("../airdrift_arsenal.gd")
+const SeatWire := preload("airdrift_seat_wire.gd")
 
 ## What a networked Airdrift player replicates: the movement state, and an
 ## administrator's two marks on the player — `blind` and `beacon`.
@@ -59,7 +58,41 @@ var last_view_tick: int = -1
 var last_state_tick: int = -1
 
 
+## A command onto the behaviour, for gs-sim's [code]GSSimNetPlayerWork[/code]: `[target, op, source, bits]`.
+const INPUTS: Array[Array] = [
+	["last_move", "copy", "move"],
+	["last_attack", "copy", "attack"],
+	["last_view_q", "copy", "view_lag_q"],
+	["last_view_back", "copy", "view_back"],
+	["last_view_span", "copy", "view_span"],
+	["last_view_tick", "copy", "tick"],
+]
+
+static var _shared_work: RefCounted = null
+
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = _player_work()
+
+
+## One object for every behaviour, or null without the library.
+static func _player_work() -> RefCounted:
+	if _shared_work == null:
+		var native := GSNativeHooks.make(&"GSSimAirdriftPlayerWork", "players do not tick")
+		var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+
+		if native != null and work != null and SeatWire.wire() != null:
+			work.setup(INPUTS, [], &"simulate_tick", false, false, false)
+			native.seats(SeatWire.wire(), GSWeaponCommand)
+			work.input_by(native, &"after_input", false)
+			work.step_by(native, &"simulate", GSFpsNetSync)
+			_shared_work = work
+
+	return _shared_work
+
+
 func _register_net_vars() -> void:
+	use_net_work(_work, "airdrift_player_net.gd")
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 		if int(spec["bits"]) > 0:
@@ -98,21 +131,8 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as AirdriftNetCommand
-	if command != null:
-		last_move = command.move
-		last_attack = command.attack
-		last_view_q = command.view_lag_q
-		last_view_back = command.view_back
-		last_view_span = command.view_span
-		last_view_tick = command.tick
-
-		# The trigger reaches the combat layer here rather than in the bridge's tick,
-		# because this is the one place that runs on a REPLAY as well as on a fresh
-		# tick — the predictor calls it for every unacknowledged command. A trigger
-		# read anywhere else would be a shot the replay could not reproduce.
-		if bridge != null:
-			bridge.note_attack(player, command.attack)
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one — every player moves, then every
@@ -121,33 +141,12 @@ func _net_apply_input(input: GSNetInput, _tick: int) -> void:
 ## predicted player, and simulating it directly is the whole of what a client may
 ## compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		player.predicted_tick = tick
-		var hulls: Object = bridge.game.hull_view if bridge != null and bridge.game != null else null
-		if hulls != null:
-			hulls.around(bridge.game.body_rules, player.player_id, bridge.game.hull_bodies, tick, player.controller.simulate_tick.bind(tick, delta))
-		else:
-			player.controller.simulate_tick(tick, delta)
-		player.replay_teleport(tick)
-		if bridge != null:
-			bridge.timers_after_predicted_move(tick)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 func pull() -> void:
-	if player != null:
-		GSFpsNetSync.pull(player.controller.state, self)
-		net_blind = player.blinded
-		net_beacon = player.beacon
-		net_weapon = AirdriftArsenal.wire_of(player.held_weapon)
+	SeatWire.pull(self)
 
 	# [b]No relevance to change for a beacon, unlike game-fatal-contact.[/b] Every player entity
 	# here is `always_relevant` already (`AirdriftNetBridge._build_entity`), so a beaconed
@@ -159,25 +158,14 @@ func pull() -> void:
 ## The server's answer, adopted wholesale. On the owner it is the rewind half of
 ## reconciliation and the predictor replays every unacknowledged command on top.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-	last_state_tick = tick
-	GSFpsNetSync.push(self, player.controller.state)
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.held_weapon = AirdriftArsenal.id_from_wire(net_weapon)
 	# NOT the node, on a predicted entity: receive_snapshot calls this before the
 	# predictor reconciles, and reconcile's first act is to read the node as "what
 	# the client is showing". Moving it here makes the measured error the whole
 	# replay distance and the correction rate reads as if every snapshot snapped.
-	if identity == null or not identity.is_predicted():
-		player.global_position = player.controller.state.position
+	SeatWire.applied(self, tick)
 
 
 ## Every frame on a remote player. Without this the interpolator's work sits in a
 ## property nothing reads and the remote player moves in snapshot-sized steps.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
+	SeatWire.interpolated(self)
