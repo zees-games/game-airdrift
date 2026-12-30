@@ -361,7 +361,6 @@ func remove_player(id: StringName) -> void:
 	(players[id] as AirdriftPlayer).queue_free()
 	players.erase(id)
 	_apply_bodies()
-	_samples.erase(id)
 	_standings.erase(id)
 	player_removed.emit(id)
 	# After the signal: the statistics layer files the player's last readings under it.
@@ -481,21 +480,10 @@ func _simulate_tick(step: float) -> void:
 	_feed_timers()
 
 
+## Everybody's run, in one call: joining attached them (`attach_mover`). A map with no zones has nothing to time.
 func _feed_timers() -> void:
-	if is_covered() or timers.tick_movers():
-		return
-
-	for id in players:
-		var player: AirdriftPlayer = players[id]
-		if player.timer == null or player.replay != null:
-			continue
-		var sample: GSTimerSample = _samples[id]
-		player.fill_sample(sample)
-		timers.tick_player(
-			record_key(id), sample.position, sample.velocity, sample.grounded, sample.alive,
-			player.controller.state.yaw, player.controller.state.pitch, sample.buttons,
-			player.replay_flags()
-		)
+	if not is_covered():
+		timers.tick_movers()
 
 
 # --- Maps ------------------------------------------------------------------

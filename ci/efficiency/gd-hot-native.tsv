@@ -242,7 +242,6 @@ game/airdrift_game.gd::spawn_player::hot_gdscript	25
 game/airdrift_game.gd::standing_of::hot_gdscript	1
 game/airdrift_game.gd::time_left_text::hot_gdscript	9
 game/airdrift_game_build.gd::_claim_record_key::hot_gdscript	9
-game/airdrift_game_build.gd::_feed_timers::hot_gdscript	13
 game/airdrift_game_build.gd::_map_catalogue::hot_gdscript	1
 game/airdrift_game_build.gd::_map_roots::hot_gdscript	4
 game/airdrift_game_build.gd::_no_restart_reason::hot_gdscript	7
@@ -554,11 +553,9 @@ game/airdrift_player.gd::_apply_own_body::hot_gdscript	5
 game/airdrift_player.gd::_new_beacon_marker::hot_gdscript	7
 game/airdrift_player.gd::aim_direction::hot_gdscript	1
 game/airdrift_player.gd::eye_position::hot_gdscript	1
-game/airdrift_player.gd::fill_sample::hot_gdscript	6
 game/airdrift_player.gd::forget_probes::hot_gdscript	2
 game/airdrift_player.gd::is_on_floor::hot_gdscript	1
 game/airdrift_player.gd::new_walk::hot_gdscript	1
-game/airdrift_player.gd::replay_flags::hot_gdscript	11
 game/airdrift_player.gd::replay_teleport::hot_gdscript	7
 game/airdrift_player.gd::set_mechanics::hot_gdscript	8
 game/airdrift_player.gd::set_movement::hot_gdscript	8

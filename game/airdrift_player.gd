@@ -403,15 +403,6 @@ func _on_admin_help() -> void:
 		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})
 
 
-func fill_sample(sample: GSTimerSample) -> void:
-	var state := controller.state
-	sample.position = state.position
-	sample.velocity = state.velocity
-	sample.grounded = state.is_grounded()
-	sample.alive = true
-	sample.buttons = state.previous_buttons
-
-
 # --- Drawing ---------------------------------------------------------------
 
 ## Draws the state. Per frame, from the client, never from the tick.
@@ -512,7 +503,7 @@ func describe() -> Dictionary:
 	}
 
 
-## Set by [method teleport], read once by [method replay_flags].
+## Set by [method teleport]; gs-sim's `GSSimRunRows` reads it once into the run's replay and clears it.
 var _teleported: bool = false
 
 
@@ -540,20 +531,3 @@ var view_now: Variant = null
 ## even on a clean one, because the replay starts from the server's quantised state.
 ## gs-net has always computed the offset that hides it, and nothing here read it.
 var drawn_offset: Vector3 = Vector3.ZERO
-
-
-## This tick's gs-timer replay flags: ducked, jumped and teleported. A replay declared all
-## three from the start and nothing wrote them, so a ghost never crouched or jumped and was
-## smeared across every teleport. Read once a tick, by whatever feeds the timer.
-func replay_flags() -> int:
-	var flags := 0
-	if controller != null and controller.state != null:
-		var state := controller.state
-		if state.crouch_fraction > 0.5:
-			flags |= GSTimerReplay.FLAG_DUCKED
-		if state.time_since_jump < 1.5 / float(maxi(controller.tick_rate, 1)):
-			flags |= GSTimerReplay.FLAG_JUMPED
-	if _teleported:
-		flags |= GSTimerReplay.FLAG_TELEPORT
-		_teleported = false
-	return flags

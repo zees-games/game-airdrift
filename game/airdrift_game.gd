@@ -272,7 +272,6 @@ func add_player(
 
 	players[id] = player
 	_apply_bodies()
-	_samples[id] = GSTimerSample.new()
 	player.set_mechanics(mechanics)
 	player.map_event.connect(_on_map_event.bind(id))
 

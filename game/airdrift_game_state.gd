@@ -272,7 +272,6 @@ var progress: AirdriftProgress = null
 ## than three dictionaries that agree until somebody reconnects. See [AirdriftPlayerStack].
 var player_stack: AirdriftPlayerStack = null
 
-var _samples: Dictionary = {}
 var _tick: int = 0
 var _accumulator: float = 0.0
 
