@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The hand-built maps
 
 Three maps are scenes and scripts in this repository: `bhop_g2g_intro`, `bhop_g2g_stages` and `surf_g2g_intro`. Everything else is imported (see [imported-maps.md](imported-maps.md)) and delivered (see [map-delivery.md](map-delivery.md)). The routes on these three, and what a jump reaches, are in [routes.md](routes.md).

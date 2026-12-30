@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Layers over the timer: deathmatch, hunters, blocks, effects, spectating
 
 None of these is a mode. Each is a layer that **takes nothing away**: the timer still runs, and a player who ignores the layer plays exactly the game they played before.

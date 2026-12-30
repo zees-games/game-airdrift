@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The client: camera, input, HUD, menus and presentation
 
 `AirdriftClient` is one local player and is never loaded by a server. Every choice here is downstream of one sentence: **a player who came to run must not be stopped by anything added for a player who came to do something else.** No assertion sees the screen, so every change here wants a frame rendered (`tools/screenshot_hud.sh`, `tools/screenshot_menus.sh`, under `xvfb-run`).

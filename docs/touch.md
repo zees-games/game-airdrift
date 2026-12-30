@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Touch controls
 
 On a phone or tablet (`GSPlatform.has_touch()`), the client shows gs-mobile's overlay over the HUD: a stick planted where the left thumb lands, drag-to-look on the right half, and four drawn buttons (jump, duck, FIRE, R). On a desktop nothing shows and nothing changes.

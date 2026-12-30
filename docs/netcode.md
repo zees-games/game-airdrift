@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Netcode: the bridge, the tick rate and what a client draws
 
 `game/net/` joins a `AirdriftGame` to a `GSNetManager`. `AirdriftNetBridge`'s ordering is the file; `AirdriftNetLink` is the `@rpc` surface and is identical on both ends (never edit one end); `AirdriftEvents` holds every event and request body.

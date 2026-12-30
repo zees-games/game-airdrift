@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Stock-model props: counted, not drawn
 
 A map's pakfile carries only the models its mapper added; a prop that names a model from the original game's archives is counted and not drawn (see [imported-maps.md](imported-maps.md#static-props)). `tools/stock_props_survey.py` ranks them from the `.bsp` files (model names are data; nothing is read from the private reference). Run on 2026-10-16: **345 stock models, 2083 placements, 1610 solid**.

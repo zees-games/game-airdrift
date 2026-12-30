@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History: bugs this game found, and how they looked
 
 Kept where the bug could come back and the story says how to recognise it. Each lesson that is still live is also a rule in [CLAUDE.md](../CLAUDE.md) or a topic doc. Bugs that were really another addon's are one line each; the family list is [bugs-found.md](../../../docs/bugs-found.md).

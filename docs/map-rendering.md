@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Imported maps: how they are drawn
 
 `AirdriftBspMap` builds an imported map from its manifest; `airdrift_bsp_lightmapped.gdshader`, `airdrift_bsp_translucent.gdshader`, `airdrift_bsp_water.gdshader` and `airdrift_sky.gdshader` draw it; `AirdriftLighting` picks a profile and gs-lighting does the rest. **Every value in this file was checked by looking at a picture beside a reference**, because none of these bugs errors: a texture decodes, the UVs are in range, the material is configured, and the map is wrong. Render with `tools/bsp_preview.sh` (under `xvfb-run`; `--headless` gives a null renderer and a frame of nothing that looks like a screenshot).

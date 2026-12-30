@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The timer, records and runs
 
 gs-timer decides; this game acts, files and shows. The rules here are about what counts as a time.
