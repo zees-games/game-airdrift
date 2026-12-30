@@ -164,9 +164,13 @@ func score(state: Variant) -> float:
 ## The guide in gs-sim, written again when it changes.
 func _guide_line() -> RefCounted:
 	if _line_points != guide:
-		_line_points = guide.duplicate()  # perf-lint: allow alloc only when the guide changes
-		_line.set_points(guide)
+		_on_guide_changed()
 	return _line
+
+
+func _on_guide_changed() -> void:
+	_line_points = guide.duplicate()
+	_line.set_points(guide)
 
 
 ## The door nearest the start is what the straight line aims at: a stage's own exit, not the

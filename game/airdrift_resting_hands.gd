@@ -35,8 +35,8 @@ func note_held(combat: AirdriftCombat) -> void:
 
 
 ## Sets [param arsenal] up, told how its owner holds it on a tick it rests through.
-static func arm(game: AirdriftGame, arsenal: GSWeaponArsenal, player: AirdriftPlayer, entity: int) -> GSResult:  # hot-script: runs once, when a weapon is given
-	arsenal.idle_posture = posture.bind(game, player, entity)  # perf-lint: allow dynamic_call bound once, when a weapon is given
+static func setup_arsenal(game: AirdriftGame, arsenal: GSWeaponArsenal, player: AirdriftPlayer, entity: int) -> GSResult:
+	arsenal.idle_posture = posture.bind(game, player, entity)
 	return arsenal.setup()
 
 

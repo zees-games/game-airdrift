@@ -421,7 +421,7 @@ func _arm(player: AirdriftPlayer) -> void:
 	arsenal.catalogue = catalogue()
 	player.add_child(arsenal)
 
-	var armed := RestingHands.arm(game, arsenal, player, entity)
+	var armed := RestingHands.setup_arsenal(game, arsenal, player, entity)
 	if not armed.ok:
 		push_error(armed.error.message)
 
