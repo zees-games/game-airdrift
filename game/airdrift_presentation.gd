@@ -437,12 +437,14 @@ func _apply_chat_visibility() -> void:
 
 # --- What the game asks for -------------------------------------------------
 
+# native-twin: GSSimAirdriftTails.step
 func present(delta: float, eye: Vector3, forward: Vector3) -> void:
 	audio.listener_position = eye
 	fx.viewer_position = eye
 	fx.viewer_forward = forward
 	fx.advance(delta)
-	_advance_tails(delta)
+	if _tails != null:
+		_tails.step(audio, db_to_linear(GSWeaponSound.TAIL_GAIN_DB), delta)
 
 
 func camera_shake() -> Vector3:
@@ -501,8 +503,8 @@ const FAR_METRES := 60.0
 ## Whether the listener stands under a roof, stepped by the client each frame: roofed, a deagle shot is followed by its room tail.
 var shot_roof := GSAmbienceRoof.new()
 
-## Tails waiting out [constant GSWeaponSound.TAIL_DELAY]: `{id, at, left}`.
-var _tails: Array[Dictionary] = []
+## Tails waiting out [constant GSWeaponSound.TAIL_DELAY].
+var _tails: RefCounted = GSNativeHooks.make(&"GSSimAirdriftTails", "deagle shots have no room tail")
 
 
 ## The listener's roof, once a frame.
@@ -513,14 +515,6 @@ func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, w
 		ambient.follow_roof(delta, eye, space, world_mask)
 
 
-func _advance_tails(delta: float) -> void:
-	for tail in _tails.duplicate():
-		tail.left -= delta
-		if tail.left <= 0.0:
-			_tails.erase(tail)
-			var _voice := audio.play_at(tail.id, tail.at, db_to_linear(GSWeaponSound.TAIL_GAIN_DB))
-
-
 ## A weapon went off at [param at]. Positional, so a shot across a course has a direction.
 func on_weapon_used(weapon: StringName, at: Vector3, listener: Vector3) -> void:
 	var id: StringName = WEAPON_SOUNDS.get(weapon, &"")
@@ -529,8 +523,8 @@ func on_weapon_used(weapon: StringName, at: Vector3, listener: Vector3) -> void:
 	if weapon == &"deagle" and listener.distance_to(at) > FAR_METRES:
 		id = &"weapon_magnum_far"
 	var _voice := audio.play_at(id, at)
-	if weapon == &"deagle" and shot_roof.roofed and GSWeaponSound.pick_tail(&"magnum", true) != null:
-		_tails.append({"id": &"weapon_magnum_far", "at": at, "left": GSWeaponSound.TAIL_DELAY})
+	if _tails != null and weapon == &"deagle" and shot_roof.roofed and GSWeaponSound.pick_tail(&"magnum", true) != null:
+		_tails.add(&"weapon_magnum_far", at, GSWeaponSound.TAIL_DELAY)
 
 
 ## The trigger fell on nothing.

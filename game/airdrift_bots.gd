@@ -99,25 +99,11 @@ var _native_routes: Object = null
 ## The route points [member _native_route_id] was written from.
 var _native_points: Array[Dictionary] = []
 var _native_route_id := -1
-## Route bots waiting for this tick's one native call, a row each: who, and what the call is given.
-var _batch: Array[Rider] = []
-var _batch_players: Array[AirdriftPlayer] = []
-var _batch_slots := PackedInt32Array()
-var _batch_at := PackedVector3Array()
-var _batch_velocity := PackedVector3Array()
-var _batch_grounded := PackedByteArray()
-var _batch_space: PhysicsDirectSpaceState3D = null
-var _batch_tunables: GSFpsTunables = null
-## Whether gs-sim's `GSSimRideBook` keeps every bot's ride when it is loaded: when one is over, and what it counted.
-static var native_book := true
-## A script that redefines one of these keeps the rides in script.
-const BOOK_HOOKS: PackedStringArray = ["_wedged", "_finish"]
-## The rides while gs-sim keeps them, or null; a [Rider]'s own counts are then as [method _pull] last read them.
-var _book: Object = null
-## Every bot of this tick by its place in [member ids], from [method _gather].
-var _at := PackedVector3Array()
-var _velocity := PackedVector3Array()
-var _book_slots := PackedInt32Array()
+## Every bot's ride (`GSSimRideBook`): when it is over, and what it counted; a [Rider]'s own counts are as [method _pull]
+## last read them.
+var _book: RefCounted = GSNativeHooks.make(&"GSSimRideBook", "bots do not ride")
+## Judges and drives every bot of a tick in one call, asking [method _wedged] and [method _finish] when a script overrides them.
+var _rides: RefCounted = GSNativeHooks.make(&"GSSimAirdriftRides", "bots do not ride")
 ## The planner for this map, or null (off, no gs-npc-ai, or the map has a route file).
 var nav: RefCounted = null
 ## Whether the route is still being planned; the bots stand until it is.
@@ -183,146 +169,20 @@ func is_bot(id: StringName) -> bool:
 
 
 ## This tick's command for every bot, before the game moves anybody.
+# native-twin: GSSimAirdriftRides.drive
 func drive(step: float) -> void:
-	if ids.is_empty():
+	if ids.is_empty() or _rides == null:
 		return
 	_ensure_course()
 	_step_nav()
-	var book := _ride_book()
-	_gather(book)
-	var events := _events_native()
-	var over := _judge(book, events)
-	var limit := int(RIDE_SECONDS * float(game.tick_rate))
-	for i in ids.size():
-		var player: AirdriftPlayer = game.players.get(ids[i])
-		var rider: Rider = _riders.get(ids[i])
-		if player == null or rider == null:
-			continue
-		if course == null:
-			player.controller.apply_command(GSFpsCommand.new())
-			continue
-		var state := player.controller.state
-		var ended := false
-		if book != null:
-			ended = over[i] != 0
-		else:
-			ended = _ride_over(rider, state.position, events[i] if not events.is_empty() else course.event_at(state), limit)
-		if ended:
-			_flush_routes(step)  # the rays queued so far see the world before this teleport, as the script's did
-			_pull(rider)
-			_put_back(player, rider)
-			_push(rider)
-			state = player.controller.state
-
-		var pilot := rider.pilot
-		var route := rider.route
-		if pilot == null and route != null and route.native != null and route.native == _native_routes:
-			var space := player.get_world_3d().direct_space_state
-			var tunables: GSFpsTunables = player.controller.tunables
-			if space != _batch_space or tunables != _batch_tunables:
-				_flush_routes(step)
-				_batch_space = space
-				_batch_tunables = tunables
-			_batch.append(rider)
-			_batch_players.append(player)
-			_batch_slots.append(route.native_slot)
-			_batch_at.append(state.position)
-			_batch_velocity.append(state.velocity)
-			_batch_grounded.append(1 if state.is_grounded() else 0)
-			continue
-		var began := Time.get_ticks_usec()
-		var command: GSFpsCommand = pilot.command(state) if pilot != null else GSFpsCommand.new()
-		var spent := Time.get_ticks_usec() - began
-		if book != null:
-			player.controller.apply_command(command)
-			book.drove_one(rider.slot, state.position, spent)
-		else:
-			_finish(player, rider, command, spent)
-	_flush_routes(step)
+	AirdriftRouteBot.native_driven += _rides.drive(self, step, RIDE_SECONDS, SETTLE_SECONDS, SETTLE_RADIUS)
 
 
-## Whether [param rider]'s ride ends here, counted by how: arrived, fell or stuck.
-func _ride_over(rider: Rider, at: Vector3, event: int, limit: int) -> bool:
-	var wedged := _wedged(at, rider)
-	if event == GSBotSurfCourse.EVENT_NONE and rider.ticks < limit and not wedged:
-		return false
-	if event == GSBotSurfCourse.EVENT_GOAL:
-		rider.arrived += 1
-		var took := float(rider.ticks) / float(maxi(game.tick_rate, 1))
-		rider.best = took if rider.best <= 0.0 else minf(rider.best, took)
-	elif event == GSBotSurfCourse.EVENT_NONE:
-		rider.stuck += 1
-	else:
-		rider.fell += 1
-	return true
-
-
-## Where every bot is, for the calls that answer for all of them; one with no player has no slot in [param book].
-# native-twin: GSSimCourseTick.standing
-func _gather(book: Object) -> void:
-	var n := ids.size()
-	_at.resize(n)
-	_velocity.resize(n)
-	_book_slots.resize(n)
-	var stands: PackedVector3Array = game.course_tick.native.standing(ids, game.players)
-	for i in n:
-		var player: AirdriftPlayer = game.players.get(ids[i])
-		var rider: Rider = _riders.get(ids[i])
-		_book_slots[i] = -1
-		if player == null:
-			_at[i] = Vector3.ZERO
-			_velocity[i] = Vector3.ZERO
-			continue
-		_at[i] = stands[i * 2]
-		_velocity[i] = stands[i * 2 + 1]
-		if book == null or rider == null:
-			continue
-		if rider.slot < 0:
-			rider.slot = book.add()
-			_push(rider)
-		_book_slots[i] = rider.slot
-
-
-## A byte per bot from [param book], 1 when its ride is over, with [param events] asked in script when the course has none for it.
-## Every bot is judged before any is driven: only [method _put_back] moves one here, and that one was already judged.
-func _judge(book: Object, events: PackedByteArray) -> PackedByteArray:
-	if book == null:
-		return PackedByteArray()
-	var each := events
-	if each.is_empty():
-		each.resize(ids.size())
-		for i in ids.size():
-			if _book_slots[i] >= 0:
-				var player: AirdriftPlayer = game.players.get(ids[i])
-				each[i] = course.event_at(player.controller.state)
-	return book.judge(_book_slots, _at, each)
-
-
-## gs-sim's ride book under this tick's rules, or null when the rides are kept in script.
-func _ride_book() -> Object:
-	if not native_book or course == null or not GSSim.has(&"ride_book") or _books_in_script():
-		if _book != null:
-			for id: StringName in _riders:
-				_pull(_riders[id])
-				_riders[id].slot = -1
-			_book = null
-		return null
-	if _book == null:
-		_book = ClassDB.instantiate(&"GSSimRideBook")
-	var rate := float(game.tick_rate)
-	_book.begin(course.start, int(RIDE_SECONDS * rate), int(SETTLE_SECONDS * rate), SETTLE_RADIUS, game.tick_rate)
-	return _book
-
-
-## [method _books_in_script]'s answer, or -1 before it is asked: a script's methods do not change while it runs.
-var _book_hooked := -1
-
-
-func _books_in_script() -> bool:
-	if _book_hooked < 0:
-		var base := load(AirdriftPaths.rebase("res://game/airdrift_bots.gd")) as GDScript
-		_book_hooked = int(GSNativeHooks.overridden(self, base, BOOK_HOOKS, "airdrift bot rides"))
-	return _book_hooked == 1
+## A ride that ended, asked by [member _rides]: its bot back at the start, on a new one.
+func _on_ride_over(player: AirdriftPlayer, rider: Rider) -> void:
+	_pull(rider)
+	_put_back(player, rider)
+	_push(rider)
 
 
 ## Reads [param rider]'s counts out of the book, when that is where they are.
@@ -354,77 +214,17 @@ func _push(rider: Rider) -> void:
 		rider.worst_usec, rider.driven, rider.best, rider.far, rider.far_ride, spot.x, spot.y, spot.z, rider.anchor_tick]))
 
 
-## What the course says of every bot, by its place in [member ids], from one native call; empty when it is asked in script.
-## A bot moves only after [method drive], so an answer for the whole list holds until that bot's own turn.
-func _events_native() -> PackedByteArray:
-	var zones := course as AirdriftSurfCourse
-	if zones == null:
-		return PackedByteArray()
-	return zones.events_native(_at, _velocity)
-
-
-## The bookkeeping after a bot's command, and the command applied.
+## A bot's command applied, and its cost and distance booked. An override sees [param rider]'s counts as they stand now.
+# native-twin: GSSimRideBook.drove_one
 func _finish(player: AirdriftPlayer, rider: Rider, command: GSFpsCommand, spent: int) -> void:
-	rider.usec += spent
-	rider.worst_usec = maxi(rider.worst_usec, spent)
-	rider.driven += 1
-	rider.ticks += 1
 	player.controller.apply_command(command)
-	# The farthest from the start a ride got, as the crow flies, in metres: what a map nobody
-	# can finish is measured by, and what `bot_nav` is judged on.
-	var away := player.controller.state.position.distance_to(course.start)
-	if away > rider.far_ride:
-		rider.far_ride = away
-		rider.far = maxf(rider.far, away)
-
-
-## Drives the queued route bots in one native call, in queue order (rays are cast in that order), then applies their commands.
-func _flush_routes(step: float) -> void:
-	var n := _batch.size()
-	if n == 0:
-		return
-	var t := _batch_tunables
-	var began := Time.get_ticks_usec()
-	var out: PackedFloat64Array = _native_routes.drive(_batch_slots, _batch_at, _batch_velocity, _batch_grounded, _batch_space,
-		PackedFloat64Array([t.max_slope_angle, t.gravity, t.max_speed, t.air_accelerate, t.max_air_wish_speed]), step)
-	var each := (Time.get_ticks_usec() - began) / n
-	var ok := out.size() == n * 4
-	if ok:
-		AirdriftRouteBot.native_driven += n
-	var slots := PackedInt32Array()
-	var cost := PackedInt64Array()
-	for i in n:
-		var player := _batch_players[i]
-		var rider := _batch[i]
-		var command := rider.command
-		if ok:
-			command.yaw = out[i * 4]
-			command.pitch = 0.0
-			command.move = Vector2(out[i * 4 + 1], out[i * 4 + 2])
-			command.buttons = int(out[i * 4 + 3])
-		if _book == null:
-			_finish(player, rider, command, each)
-			continue
-		player.controller.apply_command(command)
-		slots.append(rider.slot)
-		cost.append(each)
-	if _book != null:
-		_book.drove(slots, _batch_at, cost)
-	_batch.clear()
-	_batch_players.clear()
-	_batch_slots.clear()
-	_batch_at.clear()
-	_batch_velocity.clear()
-	_batch_grounded.clear()
+	_book.drove_one(rider.slot, player.controller.state.position, spent)
 
 
 ## Whether the bot has stayed within SETTLE_RADIUS of one spot for SETTLE_SECONDS.
+# native-twin: GSSimRideBook.wedged
 func _wedged(at: Vector3, rider: Rider) -> bool:
-	if rider.anchor == Vector3.INF or at.distance_to(rider.anchor) > SETTLE_RADIUS:
-		rider.anchor = at
-		rider.anchor_tick = rider.ticks
-		return false
-	return rider.ticks - rider.anchor_tick >= int(SETTLE_SECONDS * float(game.tick_rate))
+	return _book.wedged(rider.slot, at)
 
 
 ## Builds the course for the map that is loaded, once per map. Every bot is put back on it,

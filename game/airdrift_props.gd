@@ -69,6 +69,8 @@ var _limits: GSPropLimits = null
 ## single held prop, so the second player to press the button takes the first player's
 ## block out of their hands.
 var _phys_guns: Dictionary = {}
+## Keeps every held block where its holder is looking, in one call a tick.
+var _hands: RefCounted = GSNativeHooks.make(&"GSSimFcPropGuns", "a held block stays where it was grabbed")
 
 
 func setup() -> GSResult:
@@ -310,38 +312,14 @@ func release_player(player_id: StringName) -> void:
 		spawner.player_left(player_id)
 
 
+# native-twin: GSSimFcPropGuns.follow
 func tick(delta: float) -> void:
 	if spawner != null:
 		spawner.advance(delta)
 
-	_carry(delta)
-
-
-## Keeps every held block where its holder is looking. Once per tick.
-##
-## [b]A grab happens once and a held prop moves every tick.[/b] A layer that only
-## called `grab` would give an admin a block that stayed exactly where it was picked
-## up, which reads as the physics gun not working rather than as a missing call.
-func _carry(delta: float) -> void:
-	if game == null:
-		return
-
-	for id in _phys_guns.keys():
-		var gun: GSPhysGun = _phys_guns[id]
-
-		if gun.held == null or not gun.held.is_alive():
-			continue
-
-		var player: AirdriftPlayer = game.players.get(id)
-
-		if player == null:
-			gun.release()
-			continue
-
-		var aim := player.aim_direction()
-		gun.hold(
-			player.eye_position(), aim, Basis.looking_at(aim, Vector3.UP), delta
-		)
+	# A grab happens once and a held prop moves every tick: each block is kept where its holder is looking.
+	if game != null and _hands != null:
+		_hands.follow(_phys_guns, game.players, delta)
 
 
 func _on_spawned(prop: GSPropInstance) -> void:
