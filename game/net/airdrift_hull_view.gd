@@ -16,7 +16,6 @@ var _grid_named := false
 
 
 func _init(game: Object, bridge: Object, server: bool) -> void:
-	super()
 	_game = game
 	_bridge = bridge
 	is_server = server

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## A bot that follows a route written down as data, and air-strafes to keep up with it.
+## A bot that follows a route written down as data, and air-strafes to keep up with it (the driving is gs-sim's).
 ##
 ## [b]Why a route and not a heading (`g2g-maps-1`).[/b] `stage_ride` heading straight for
 ## the finish finished none of eight imported maps: a bhop corridor turns, and a bot
@@ -45,33 +45,6 @@ const DEFAULT_RADIUS := 96.0
 ## A route without its own `max`: fast enough for any jump on these maps, slow enough
 ## that the next point is still turnable-to. 0 for no cap.
 const DEFAULT_MAX := 0.0
-## Flat speed (u/s) from which a jump is taken from the ground. A jump from a standstill
-## creeps at the air cap for ever (headless_run's `_prestrafe`).
-const JUMP_FROM := 230.0
-## Inside this angle of the target the bot alternates strafe sides rather than turning.
-const STRAIGHT_DEGREES := 2.0
-const TRACE_UNITS := 160.0
-## Wanting this much more speed (u/s) than it has, the bot strafes to gain rather than aims.
-const GAIN_MARGIN := 20.0
-## No landing is aimed faster than this (u/s); further than that, it is a long flight.
-const MAX_AIM_SPEED := 3500.0
-## The lip test: the ground looked for this far ahead (units, plus LEDGE_TICKS of travel)
-## and up to LEDGE_DROP under the feet.
-const LEDGE_LEAD := 6.0
-const LEDGE_TICKS := 3.0
-const LEDGE_DROP := 24.0
-## Ground this much (units) under the feet ahead counts as no ground: a step down is not a floor to keep running on.
-const LEDGE_STEP := 4.0
-## The wall test: a ray at a step's height plus a little, this far ahead.
-const STEP_PLUS := 22.0
-const WALL_LOOK := 40.0
-## No progress: the bot stayed within STUCK_RADIUS metres for STUCK_SECONDS (wedged on a wall the
-## route does not know about), so it hops off the aimed line for UNSTICK_SECONDS, a new side each time.
-const STUCK_SECONDS := 2.0
-const STUCK_RADIUS := 1.0
-const UNSTICK_SECONDS := 1.0
-const UNSTICK_TURNS := [90.0, -90.0, 180.0, 45.0, -45.0, 135.0, -135.0]
-
 ## Each `{"at": Vector3 metres, "radius": metres, "max": u/s, "walk": bool}`.
 var points: Array[Dictionary] = []
 ## The finish's centre in metres, aimed at once every point is passed.
@@ -86,18 +59,10 @@ var _held := 0.0
 var _unstick_left := 0.0
 var _unstick_turn := 0.0
 
-## The native twin (gs-sim's `GSSimRouteBots`, `rustport-airdrift-tick-1`): with it, AirdriftBots.drive
-## runs every route bot of a tick in one native call, the same commands to the bit, and this
-## script's fields above are stale until [method pull]. Off (or no gs-sim `route`), this script drives.
-static var native_route := true
-## Every native tick re-run in this script beside it and compared; a difference is an error
-## and the script's answer wins (the native state is set from it). Keeps the fields current.
-static var route_verify := false
-## Counted by AirdriftBots: bots driven natively, of those re-run under [member route_verify], and
-## the re-runs that differed (`headless_native_route` reads them).
+## The state above is advanced by gs-sim's `GSSimRouteBots` (AirdriftBots.drive runs every route bot of a tick in one call)
+## and is stale here until [method pull]. Without gs-sim's `route` module a route bot stands.
+## Bot ticks driven natively, counted by AirdriftBots.
 static var native_driven := 0
-static var verify_checked := 0
-static var verify_mismatches := 0
 ## The `GSSimRouteBots` this bot holds a slot in, or null.
 var native: Object = null
 var native_slot := -1
@@ -211,202 +176,37 @@ func _target() -> Vector3:
 	return points[index]["at"] if index < points.size() else finish
 
 
-## This tick's command for a player in [param state], in [param space].
+## This tick's command for one bot alone, for the tools that drive a single rider; a game's bots are driven together.
 func command(state: GSFpsState, space: PhysicsDirectSpaceState3D, tunables: GSFpsTunables, delta: float) -> GSFpsCommand:
-	var max_slope := tunables.max_slope_angle
-	var at := state.position
-	if _leg_from == Vector3.INF:
-		_leg_from = at
-	_advance(at, state.is_grounded())
-	var goal := _target()
-	if _watch_progress(at, delta):
-		return _unstick(state, goal)
-	var point: Dictionary = points[index] if index < points.size() else {}
-	var to := Vector3(goal.x - at.x, 0.0, goal.z - at.z)
-	var goal_yaw := rad_to_deg(atan2(-to.x, -to.z))
-	var flat := Vector3(state.velocity.x, 0.0, state.velocity.z)
-	var speed := AirdriftUnits.to_units(flat.length())
-	var cap: float = point.get("max", DEFAULT_MAX)
-	var hop: bool = point.get("hop", false)
-
 	var c := GSFpsCommand.new()
-	var ramp := ramp_under(space, at, flat, max_slope)
-	if ramp != Vector3.ZERO and bool(point.get("slide", false)):
-		c = _air(state, goal, flat, cap, tunables, delta)  # down the face to the point below it, not along it
-	elif ramp != Vector3.ZERO:
-		var inward := Vector3(-ramp.x, 0.0, -ramp.z).normalized()
-		var along := Vector3(inward.z, 0.0, -inward.x)
-		var going := to if to.length() > 0.01 else flat
-		if along.dot(going) < 0.0:
-			along = -along
-		c.yaw = rad_to_deg(atan2(-along.x, -along.z))
-		var right := Vector3(cos(deg_to_rad(c.yaw)), 0.0, -sin(deg_to_rad(c.yaw)))
-		c.move = Vector2(signf(right.dot(inward)), 0.0)
-		surfed += 1
-	elif state.is_grounded():
-		c.yaw = goal_yaw
-		c.move = Vector2(0.0, 1.0)
-		var jump := false
-		if not bool(point.get("walk", false)) and not bool(point.get("slide", false)):
-			var dir := flat.normalized() if speed > 30.0 else to.normalized()
-			jump = (hop and speed > JUMP_FROM) or ledge_ahead(space, at, dir, speed) or wall_ahead(space, at, dir) \
-					or _on_launch(at)
-		c.set_button(GSFpsCommand.BUTTON_JUMP, jump)
-	else:
-		c = _air(state, goal, flat, cap, tunables, delta)
-	return c
-
-
-## Whether the point just passed is a booster pad the bot still stands on: its push is given on leaving, so jump.
-func _on_launch(at: Vector3) -> bool:
-	if index == 0 or index > points.size() or not bool(points[index - 1].get("launch", false)):
-		return false
-	var p: Vector3 = points[index - 1]["at"]
-	return Vector2(at.x - p.x, at.z - p.z).length() < 2.0 * float(points[index - 1]["radius"])
-
-
-## Whether the bot is off the line to hop free right now; counts how long it has gone nowhere.
-func _watch_progress(at: Vector3, delta: float) -> bool:
-	if _unstick_left > 0.0:
-		_unstick_left -= delta
-		_anchor = at
-		_held = 0.0
-		return _unstick_left > 0.0
-	if _anchor == Vector3.INF or Vector2(at.x - _anchor.x, at.z - _anchor.z).length() > STUCK_RADIUS \
-			or absf(at.y - _anchor.y) > 2.0 * STUCK_RADIUS:
-		_anchor = at
-		_held = 0.0
-		return false
-	_held += delta
-	if _held < STUCK_SECONDS:
-		return false
-	_held = 0.0
-	_unstick_left = UNSTICK_SECONDS
-	_unstick_turn = UNSTICK_TURNS[unstuck % UNSTICK_TURNS.size()]
-	unstuck += 1
-	return true
-
-
-## Forward and jumping, turned [member _unstick_turn] degrees off the goal.
-func _unstick(state: GSFpsState, goal: Vector3) -> GSFpsCommand:
-	var at := state.position
-	var c := GSFpsCommand.new()
-	c.yaw = rad_to_deg(atan2(-(goal.x - at.x), -(goal.z - at.z))) + _unstick_turn
-	c.move = Vector2(0.0, 1.0)
-	if not state.is_grounded() and (unstuck / 2) % 2 == 0:
-		# Forward alone gains nothing in the air: every other pair of attempts strafes to build speed off the spot.
-		_side = -_side
-		c.move = Vector2(_side, 1.0)
-	c.set_button(GSFpsCommand.BUTTON_JUMP, state.is_grounded())
-	return c
-
-
-## In the air, aim the landing: the horizontal velocity that brings the player down
-## onto [param goal]'s height over [param goal] is what to have, and the wish is spent
-## turning the velocity into it. Under this game's `sv_airaccelerate` a wish can change
-## the velocity by almost anything in a tick -- so the bot can brake in the air as well
-## as gain, which is what makes a 64-unit block reachable at speed. Too slow for the
-## landing it wants, it strafes at right angles to its velocity (the most any wish adds)
-## toward the target's side, which gains and turns at once.
-func _air(state: GSFpsState, goal: Vector3, flat: Vector3, cap: float,
-		tunables: GSFpsTunables, delta: float) -> GSFpsCommand:
-	var c := GSFpsCommand.new()
-	var at := state.position
-	var to := Vector3(goal.x - at.x, 0.0, goal.z - at.z)
-	var g := tunables.gravity
-	var vy := state.velocity.y
-	var drop := goal.y - at.y
-	var disc := vy * vy - 2.0 * g * drop
-	# Time until the feet are back at the goal's height; past the apex already and still
-	# under it, there is no landing on it this flight, so go as fast as allowed.
-	var t := (vy + sqrt(disc)) / g if disc >= 0.0 else 0.0
-	var want_speed := to.length() / t if t > delta else INF
-	if cap > 0.0:
-		want_speed = minf(want_speed, AirdriftUnits.to_metres(cap))
-	var speed := flat.length()
-	var goal_yaw := rad_to_deg(atan2(-to.x, -to.z))
-	var heading := rad_to_deg(atan2(-flat.x, -flat.z)) if speed > 0.5 else goal_yaw
-	var off := wrapf(goal_yaw - heading, -180.0, 180.0)
-
-	if want_speed > speed + AirdriftUnits.to_metres(GAIN_MARGIN) and absf(off) < 90.0:
-		c.yaw = heading
-		if absf(off) < STRAIGHT_DEGREES:
-			_side = -_side
-		else:
-			_side = -1.0 if off > 0.0 else 1.0  # +yaw is a left turn; strafe left is -1
-		c.move = Vector2(_side, 0.0)
+	if native == null and GSSim.has(&"route"):
+		var bots: Object = ClassDB.instantiate(&"GSSimRouteBots")
+		bind_native(bots, add_to(bots, points, finish))
+	if native == null:
 		return c
-
-	# The velocity wanted, and the wish that turns this one into it in one tick where
-	# the air cap allows: the step is `air_accelerate * wish * delta` and the target is
-	# the cap, so the move's magnitude chooses whichever of the two binds.
-	var want := to.normalized() * minf(want_speed, AirdriftUnits.to_metres(MAX_AIM_SPEED)) if to.length() > 0.01 else Vector3.ZERO
-	var change := want - flat
-	var need := change.length()
-	if need < 0.01:
-		return c
-	var w := change / need
-	var run := tunables.max_speed
-	var along := flat.dot(w)
-	var per_unit := tunables.air_accelerate * run * delta
-	var m := 1.0
-	if need + along <= tunables.max_air_wish_speed:
-		m = clampf(maxf(need / per_unit, (need + along) / run), 0.0, 1.0)
-	c.yaw = rad_to_deg(atan2(-w.x, -w.z))
-	c.move = Vector2(0.0, m)
+	var out: PackedFloat64Array = native.drive(PackedInt32Array([native_slot]), PackedVector3Array([state.position]),
+		PackedVector3Array([state.velocity]), PackedByteArray([1 if state.is_grounded() else 0]), space,
+		PackedFloat64Array([tunables.max_slope_angle, tunables.gravity, tunables.max_speed, tunables.air_accelerate,
+			tunables.max_air_wish_speed]), delta)
+	if out.size() == 4:
+		c.yaw = out[0]
+		c.move = Vector2(out[1], out[2])
+		c.buttons = int(out[3])
+	pull()
 	return c
 
 
-func _advance(at: Vector3, grounded: bool) -> void:
-	while index < points.size():
-		var p: Vector3 = points[index]["at"]
-		var flat := Vector2(at.x - p.x, at.z - p.z)
-		var leg := Vector2(p.x - _leg_from.x, p.z - _leg_from.z)
-		var near := flat.length() < float(points[index]["radius"])
-		var beyond := leg.length() > 0.01 and flat.dot(leg) > 0.0
-		if not (near or beyond):
-			return
-		# A block is passed by landing on it. Flying over one and aiming at the next
-		# from the air commits the bot to a jump it never took off for.
-		if bool(points[index]["land"]) and not grounded:
-			return
-		if bool(points[index]["door"]):
-			return  # passed by the teleport, never by standing near it
-		_leg_from = p
-		index += 1
-
-
-## No ground under the point the player is about to move over: a lip, so jump now.
-## A chained hop takes off wherever the last one landed (docs/routes.md, "How the bots drive"), so the
-## default jumps AT gaps, from the last ground before them.
-static func ledge_ahead(space: PhysicsDirectSpaceState3D, position: Vector3, dir: Vector3, speed: float) -> bool:
-	var ahead := AirdriftUnits.to_metres(LEDGE_LEAD + speed * LEDGE_TICKS / 128.0)
-	var from := position + dir * ahead + Vector3.UP * AirdriftUnits.to_metres(8.0)
-	var to := from + Vector3.DOWN * AirdriftUnits.to_metres(8.0 + LEDGE_DROP)
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
-	# Ground a few units lower is still the lip of the block the bot stands on (an island over a shallow floor).
-	return hit.is_empty() or (hit["position"] as Vector3).y < position.y - AirdriftUnits.to_metres(LEDGE_STEP)
-
-
-## Something too tall to walk up just ahead of the player's knees: jump onto it.
-static func wall_ahead(space: PhysicsDirectSpaceState3D, position: Vector3, dir: Vector3) -> bool:
-	var from := position + Vector3.UP * AirdriftUnits.to_metres(STEP_PLUS)
-	var to := from + dir * AirdriftUnits.to_metres(WALL_LOOK)
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
-	return not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.7
-
-
-## The normal of a surf face under or beside a player at [param feet], or ZERO.
-static func ramp_under(space: PhysicsDirectSpaceState3D, position: Vector3, flat: Vector3, limit: float) -> Vector3:
-	var feet := position + Vector3.UP * AirdriftUnits.to_metres(8.0)
-	var ahead := flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD
-	var side := Vector3(-ahead.z, 0.0, ahead.x)
-	var reach := AirdriftUnits.to_metres(TRACE_UNITS)
-	for dir: Vector3 in [Vector3.DOWN, (Vector3.DOWN + side).normalized(), (Vector3.DOWN - side).normalized()]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(feet, feet + dir * reach))
-		if hit.is_empty():
-			continue
-		var angle := rad_to_deg((hit["normal"] as Vector3).angle_to(Vector3.UP))
-		if angle > limit and angle < 85.0:
-			return hit["normal"]
-	return Vector3.ZERO
+## Writes [param route] into [param bots] (a `GSSimRouteBots`) and returns its route id.
+static func add_to(bots: Object, route: Array[Dictionary], finish_centre: Vector3) -> int:
+	var at := PackedVector3Array()
+	var radius := PackedFloat64Array()
+	var cap := PackedFloat64Array()
+	var flags := PackedInt32Array()
+	for p: Dictionary in route:
+		at.append(p["at"])
+		radius.append(float(p["radius"]))
+		cap.append(float(p.get("max", DEFAULT_MAX)))
+		flags.append((1 if bool(p.get("walk", false)) else 0) | (2 if bool(p.get("hop", false)) else 0)
+			| (4 if bool(p["land"]) else 0) | (8 if bool(p["door"]) else 0)
+			| (16 if bool(p.get("launch", false)) else 0) | (32 if bool(p.get("slide", false)) else 0))
+	return bots.add_route(at, radius, cap, flags, finish_centre)

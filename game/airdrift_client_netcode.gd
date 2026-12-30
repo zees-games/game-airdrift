@@ -176,10 +176,8 @@ func _process(delta: float) -> void:
 	_fold_correction()
 	_fold_clock()
 
-	for id in (game.players if game != null else {}):
-		(game.players[id] as AirdriftPlayer).present(delta)
-
 	if game != null:
+		AirdriftPresent.frame(game.players, delta)
 		_present_others()
 		_use_key_frame(delta)
 	if bridge != null:

@@ -29,15 +29,15 @@ func request_reads(manifest: Variant, dir: String, threaded: bool) -> int:
 
 ## The texture at [param path]: the thread's read when it was asked, else null (the caller loads it as before).
 func take_read(path: String) -> Resource:
-	if _reads == null or not bool(_reads.call(&"asked", path)):
+	if _reads == null or not bool(_reads.asked(path)):
 		return null
-	return _reads.call(&"take", path) as Resource
+	return _reads.take(path) as Resource
 
 
 ## Ends every read not taken, so the loader holds nothing the build skipped.
 func drop_reads() -> void:
 	if _reads != null:
-		_reads.call(&"drop")
+		_reads.drop()
 	_reads = null
 
 

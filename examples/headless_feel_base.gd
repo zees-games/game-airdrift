@@ -383,8 +383,8 @@ func _note_corrections() -> void:
 	if _w.is_empty():
 		return
 	var predictor := _client.net.predictor
-	var applied := int(predictor.get("_corrections_applied"))
-	var snaps := int(predictor.get("_snaps"))
+	var applied := int(predictor.corrections())
+	var snaps := int(predictor.snaps())
 	if applied == int(_w.get("seen_corrections", -1)) and snaps == int(_w.get("seen_snaps", -1)):
 		return
 	var first := not _w.has("seen_corrections")

@@ -93,14 +93,33 @@ func tick(delta: float) -> void:
 		var _thrown := _step_key(held_id, true, delta)
 	if drops.count() == 0:
 		return
-	for player_id: StringName in game.players:
-		var arsenal := _arsenal(player_id)
-		var player: AirdriftPlayer = game.players[player_id]
-		if arsenal != null and not arsenal.disabled and game.combat.health_of(player_id).alive:
-			if use_step(player_id, arsenal, player, bool(use_down.get(player_id, false)), delta):
-				continue
-			var _taken := drops.take_for(arsenal, player.controller.state.position + Vector3.UP * 0.5,
-				game.combat.entity_for(player_id))
+	var near := drops.players_in_reach(game.players, 0.5, maxf(rules.pickup_radius_for(null), rules.use_radius_for(null) + EYE_REACH))
+	for player_id: StringName in near:
+		_reach_for(player_id, delta)
+	for player_id: StringName in _using.keys():
+		if not near.has(player_id):
+			_reach_for(player_id, delta)
+		if not bool(use_down.get(player_id, false)):
+			_using.erase(player_id)
+
+
+## How much further from a drop the eyes the use key looks from can be than the point half a metre over the feet.
+const EYE_REACH := 1.0
+
+## Players whose use key is down or was just let go: they are stepped with no drop near too, so a hold ends.
+var _using: Dictionary[StringName, bool] = {}
+
+
+## One player with a drop in reach, or a use key to follow: the key first, else a drop at their feet.
+func _reach_for(player_id: StringName, delta: float) -> void:
+	var player: AirdriftPlayer = game.players.get(player_id)
+	var arsenal := _arsenal(player_id)
+	if player == null or arsenal == null or arsenal.disabled or not game.combat.health_of(player_id).alive:
+		return
+	if use_step(player_id, arsenal, player, bool(use_down.get(player_id, false)), delta):
+		return
+	var _taken := drops.take_for(arsenal, player.controller.state.position + Vector3.UP * 0.5,
+		game.combat.entity_for(player_id))
 
 
 ## The use key over a dropped weapon, the shared rules of [GSWeaponUseKey]. Server side; true while the key is busy with a drop.
@@ -116,6 +135,7 @@ func use_step(player_id: StringName, arsenal: GSWeaponArsenal, player: AirdriftP
 ## The ask: the use key went down or up. Server side.
 func set_use(player_id: StringName, down: bool) -> void:
 	use_down[player_id] = down
+	_using[player_id] = true
 
 
 ## Client, every frame: the panel over the weapon looked at; returns the crosshair ring fill, 0..1.
@@ -153,6 +173,7 @@ func clear() -> void:
 	_keys.clear()
 	_drop_keys.clear()
 	_down.clear()
+	_using.clear()
 	if drops != null:
 		drops.clear()
 

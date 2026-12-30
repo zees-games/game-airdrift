@@ -509,108 +509,28 @@ func tick(delta: float) -> void:
 	if not _started:
 		return
 
-	var shots: Array[GSShot] = []
-	if enabled and _resting.takes(self):
-		_held_cleared = -1
-		for id in _resting.rest(self):
-			_tick_kit(id, delta, shots)
-			_resting.freshen(self, id)
-	else:
-		_note_held()
-		if not enabled:
-			return
-		for id in _kit.keys():
-			_tick_kit(id, delta, shots)
-
-	if game.authoritative:
-		for shot in shots:
-			manager.resolve_shot(shot)
-
-	match_node.tick(game.current_tick())
+	_resting.run(self, delta)
+	if enabled:
+		match_node.tick(game.current_tick())
 
 
-## The resting weapons' part of [method tick], in gs-sim (`airdrift_resting_hands.gd`).
+## The armed players' part of [method tick], in gs-sim (`airdrift_resting_hands.gd`).
 var _resting := RestingHands.new()
 
 
-## One armed player's tick; what it fired is added to [param shots].
-# native-twin: GSSimCourseTick.rest_hands
+## One armed player's tick; what it fired is added to [param shots]. gs-sim ticks every player itself and calls this only
+## where a class overrides it.
 func _tick_kit(id: StringName, delta: float, shots: Array[GSShot]) -> void:
-	var player: AirdriftPlayer = game.players.get(id)
-	var kit: Dictionary = _kit[id]  # perf-lint: allow untyped_array one kit, as `tick` always read it
-	var health: GSHealth = kit["health"]
-
-	if player == null or not health.alive:
-		return
-
-	var arsenal: GSWeaponArsenal = kit["arsenal"]
-	var state := player.controller.state
-
-	health.tick(game.current_tick(), delta)
-	manager.set_authoritative_origin(int(kit["entity"]), player.eye_position())
-
-	# has_meta first: a null default is an ERROR with a backtrace, once a tick per armed player.
-	# Consumed so a dropped packet does not replay the last trigger; `previous` stays put.
-	if not player.has_meta("airdrift_fire"):
-		return
-
-	var command: GSWeaponCommand = player.get_meta("airdrift_fire")
-	player.remove_meta("airdrift_fire")
-
-	if command == null:
-		return
-
-	command.yaw = state.yaw
-	command.pitch = state.pitch
-
-	# From the simulated state, never a rendered one: interpolation differs per end.
-	var ctx := GSWeaponContext.make(
-		int(kit["entity"]),
-		game.current_tick(),
-		player.eye_position(),
-		command.aim_direction()
-	)
-	ctx.speed = state.horizontal_speed()
-	ctx.airborne = not state.is_grounded()
-	ctx.crouched = state.is_crouched()
-	ctx.authority = game.authoritative
-
-	var previous: GSWeaponCommand = player.get_meta("airdrift_fire_previous") \
-		if player.has_meta("airdrift_fire_previous") else null
-	var outcome := arsenal.simulate_tick(command, ctx, previous)
-	player.set_meta("airdrift_fire_previous", command.duplicate_command())
-
-	shots.append_array(outcome.shots)
-
-	if outcome.used and not ctx.replayed:
-		var weapon := arsenal.current_def()
-		weapon_used.emit(id, weapon.id if weapon != null else &"", player.eye_position())
-
-	# Heard by the hunters: a gunfight on a course brings them.
-	if not outcome.shots.is_empty() and game.hunters != null:
-		game.hunters.note_fire(id, player.eye_position())
-
-
-## How many kits had their hands emptied since deathmatch went off, or -1 while it is on.
-var _held_cleared := -1
+	_resting.one(self, id, delta, shots)
 
 
 ## Writes each armed player's weapon in hand onto [member AirdriftPlayer.held_weapon], for
 ## the HUD offline and for `AirdriftPlayerNet` to send its owner. Empty with deathmatch off: the
 ## arsenal stays armed under `sv_deathmatch 0`, but nobody can use it, and a counter naming
 ## a weapon nobody may fire is a lie on the screen. The tick's start, so it is last tick's
-## pick: one tick late on a counter is invisible, and it keeps one line out of the loop
-## that `continue`s past players with no fresh command.
+## pick: one tick late on a counter is invisible. Written by gs-sim, which calls this only where a class overrides it.
 func _note_held() -> void:
-	if not enabled and _held_cleared == _kit.size():
-		return
-	_held_cleared = -1 if enabled else _kit.size()
-	for id in _kit.keys():
-		var player: AirdriftPlayer = game.players.get(id)
-		if player == null:
-			continue
-		var def := (_kit[id]["arsenal"] as GSWeaponArsenal).current_def() if enabled else null
-		player.held_weapon = def.id if def != null else &""
+	_resting.note_held(self)
 
 
 ## What a player is trying to do with their weapon this tick.

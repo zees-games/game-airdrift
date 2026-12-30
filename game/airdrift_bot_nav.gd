@@ -12,9 +12,10 @@ extends RefCounted
 ##
 ## [b]Never in a tick.[/b] A map's colliders are parsed in one engine call (milliseconds); the
 ## bake runs on a worker thread where there are threads; the annotator is a [GSJob] stepped a
-## few items at a time; the graph, the search and the thinning are cursors over arrays. Every
+## few items at a time; the avoid rule is asked for every polygon in one call. Every
 ## [method step] takes a budget in microseconds and returns when it is spent, so a server calls
-## it once a tick with a millisecond and carries on. The annotations are cached by their own key
+## it once a tick with a millisecond and carries on. The graph, the search and the thinning are
+## gs-sim's ([code]GSSimAirdriftNav[/code]); without it there is no plan and bots go straight. The annotations are cached by their own key
 ## ([method GSNpcAiNavAnnotator.cache_key]), and the baked mesh by the map id and a digest of its
 ## geometry (gs-bot's [GSBotNav] cache), so a round change on a map the server has seen skips both.
 ##
@@ -32,21 +33,17 @@ const CHANNEL := "g2g.bots.nav"
 
 enum State { IDLE, BAKING, ANNOTATING, GRAPH, PLAN, READY, FAILED }
 
-## Cost of crossing a link, as a multiple of walking the same distance. A drop is the cheapest
+const NATIVE := &"GSSimAirdriftNav"
+
+## Cost of crossing a link, as a multiple of walking the same distance. Its keys are the link kinds
+## a bot follows: a ladder, a teleport and a ride are declared by a game, and this one declares none.
+## A drop is the cheapest
 ## (nothing to miss), a jump up is a jump the bot must time, and a gap is the one that kills a run.
 const WEIGHTS := {
 	GSNpcAiNavAnnotations.LINK_DROP: 1.5,
 	GSNpcAiNavAnnotations.LINK_JUMP_UP: 3.0,
 	GSNpcAiNavAnnotations.LINK_JUMP_GAP: 4.0,
 }
-## Link kinds a bot follows. A ladder, a teleport and a ride are declared by a game, and this
-## one declares none.
-const FOLLOWED := [
-	GSNpcAiNavAnnotations.LINK_DROP,
-	GSNpcAiNavAnnotations.LINK_JUMP_UP,
-	GSNpcAiNavAnnotations.LINK_JUMP_GAP,
-]
-
 ## A gap is judged at this multiple of the running speed: the route bot chains hops and strafes
 ## in the air, and a bhop map's gaps are laid out for a player who has gained speed, so the
 ## walking reach (about 3 m) is shorter than every block's gap on them.
@@ -97,29 +94,22 @@ var _cache_dir := ""
 ## Whether a point is somewhere the course puts a bot back from (a pit, below the floor): a
 ## floor there is on the mesh and a drop onto it is a link, and both are a death, not a route.
 var _avoid: Callable = Callable()
-var _blocked: Dictionary = {}
 var _generation := 0
 var _baked := false
 var _job: GSNpcAiNavAnnotator = null
 var _started_us := 0
 var _phase_started_us := 0
 
-var _vertices := PackedVector3Array()
+var _native: RefCounted = null
 var _centres := PackedVector3Array()
-var _polygons: Array = []
-var _cursor := 0
-var _step_no := 0
-var _edge_owner: Dictionary = {}
-var _canon: PackedInt32Array = PackedInt32Array()
-var _seen: Dictionary = {}
-var _grid: Dictionary = {}
-var _graph := AStar3D.new()
-var _adj: Array = []
-var _linked: Array[Dictionary] = []
+## One byte a polygon: where [member _avoid] says no bot goes.
+var _blocked := PackedByteArray()
+var _blocked_count := 0
 
 
 ## Starts the work for the map under [param root], whose physics are in [param world]: a body as [param body]
 ## moves, from [param start] to [param goal] (metres). Spawns are the seeds that decide which floors count.
+## [param avoid] takes a [PackedVector3Array] and returns a byte a point, 1 where no bot goes.
 ## [param cache_dir] keeps annotations by key and the baked mesh under [param map_id] (empty is no mesh cache).
 func begin(root: Node3D, world: World3D, body: GSFpsTunables, start: Vector3, goal: Vector3,
 		seeds: PackedVector3Array, cache_dir: String, avoid: Callable = Callable(), map_id: String = "") -> void:
@@ -159,13 +149,12 @@ func cancel() -> void:
 	_baker = null
 	_baked = false
 	mesh_from_cache = false
-	_graph = AStar3D.new()
-	_adj = []
-	_grid = {}
-	_edge_owner = {}
-	_blocked = {}
-	_linked = []
-	_polygons = []
+	_native = null
+	_centres = PackedVector3Array()
+	_blocked = PackedByteArray()
+	_blocked_count = 0
+	link_edges = 0
+	reachable_count = 0
 	phase_ms = {}
 	worst_step_ms = 0.0
 	worst_by_phase = {}
@@ -202,7 +191,7 @@ func step(budget_usec: int) -> bool:
 			State.ANNOTATING:
 				_step_annotating()
 			State.GRAPH:
-				_step_graph(deadline)
+				_build_graph()
 			State.PLAN:
 				_plan()
 		var took := (Time.get_ticks_usec() - began) / 1000.0
@@ -235,6 +224,9 @@ func _finish_bake() -> void:
 	if _mesh.get_polygon_count() == 0:
 		_fail("the bake found nowhere to walk")
 		return
+	if not ClassDB.class_exists(NATIVE):
+		_fail("this build's gs-sim has no %s" % NATIVE)
+		return
 	_job = GSNpcAiNavAnnotator.new(_mesh, _world)
 	_job.agent_radius = _body.radius
 	_job.stand_height = _body.stand_height
@@ -260,8 +252,6 @@ func _finish_bake() -> void:
 		from_cache = true
 		phase_ms["annotate"] = _lap()
 		state = State.GRAPH
-		_cursor = 0
-		_step_no = 0
 		return
 	state = State.ANNOTATING
 
@@ -278,219 +268,53 @@ func _step_annotating() -> void:
 	if not saved.ok:
 		GSLog.debug(CHANNEL, "annotations not cached", {"error": saved.error.message})
 	state = State.GRAPH
-	_cursor = 0
-	_step_no = 0
 
 
-# --- The graph -----------------------------------------------------------------
-#
-# Step 0 reads the mesh, 4 gives vertices at one place one id (so two polygons meeting along an
-# edge are neighbours whether or not the bake shared a vertex index), 1 joins polygons that share an edge, 2 buckets them for lookups,
-# 3 adds the links; each a cursor over its own array.
+# --- The graph and the way -------------------------------------------------------
 
-func _step_graph(deadline: int) -> void:
-	match _step_no:
-		0:
-			_vertices = _mesh.get_vertices()
-			_canon = PackedInt32Array()
-			_canon.resize(_vertices.size())
-			_seen = {}
-			_edge_owner = {}
-			_polygons = []
-			_centres = PackedVector3Array()
-			_graph.reserve_space(_mesh.get_polygon_count() + annotations.links.size())
-			_step_no = 4
-			_cursor = 0
-		4:
-			var count := _vertices.size()
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				var v := _vertices[_cursor]
-				var key := Vector3i(roundi(v.x * 50.0), roundi(v.y * 50.0), roundi(v.z * 50.0))
-				if not _seen.has(key):
-					_seen[key] = _cursor
-				_canon[_cursor] = _seen[key]
-				_cursor += 1
-			if _cursor >= count:
-				_seen = {}
-				_step_no = 1
-				_cursor = 0
-		1:
-			var count := _mesh.get_polygon_count()
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				_add_polygon(_cursor)
-				_cursor += 1
-			if _cursor >= count:
-				_step_no = 2
-				_cursor = 0
-		2:
-			var count := _polygons.size()
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				_bucket(_cursor)
-				_cursor += 1
-			if _cursor >= count:
-				_step_no = 3
-				_cursor = 0
-		3:
-			var count := annotations.links.size()
-			while _cursor < count and Time.get_ticks_usec() < deadline:
-				_add_link(annotations.links[_cursor], _cursor)
-				_cursor += 1
-			if _cursor >= count:
-				phase_ms["graph"] = _lap()
-				state = State.PLAN
+## The avoid rule is asked once for every polygon centre and once for every followed link's ends.
+func _build_graph() -> void:
+	_native = ClassDB.instantiate(NATIVE)
+	_centres = _native.load(_mesh)
+	_blocked = _avoided(_centres)
+	_blocked_count = _blocked.count(1)
+	var ends := PackedVector3Array()
+	var followed := PackedInt32Array()
+	for index in annotations.links.size():
+		var link: Dictionary[Variant, Variant] = annotations.links[index]
+		if WEIGHTS.has(int(link["kind"])):
+			followed.append(index)
+			ends.append(link["from"])
+			ends.append(link["to"])
+	var avoided := _avoided(ends)
+	var link_blocked := PackedByteArray()
+	link_blocked.resize(annotations.links.size())
+	for i in followed.size():
+		link_blocked[followed[i]] = avoided[i * 2] | avoided[i * 2 + 1]
+	link_edges = _native.build(_blocked, annotations.links, link_blocked, WEIGHTS, {"grid": GRID, "snap": SNAP})
+	phase_ms["graph"] = _lap()
+	state = State.PLAN
 
 
-func _add_polygon(i: int) -> void:
-	var polygon := _mesh.get_polygon(i)
-	var centre := Vector3.ZERO
-	for v in polygon:
-		centre += _vertices[v]
-	centre /= float(maxi(polygon.size(), 1))
-	_polygons.append(polygon)
-	_centres.append(centre)
-	_graph.add_point(i, centre)
-	if _avoid.is_valid() and bool(_avoid.call(centre)):
-		_blocked[i] = true
-		_graph.set_point_disabled(i, true)
-	_adj.append([])
-	for k in range(polygon.size()):
-		var a := _canon[polygon[k]]
-		var b := _canon[polygon[(k + 1) % polygon.size()]]
-		var key := (mini(a, b) << 24) | maxi(a, b)
-		if _edge_owner.has(key):
-			var other: int = _edge_owner[key]
-			if other != i and not _graph.are_points_connected(i, other):
-				_graph.connect_points(i, other, true)
-				_adj[i].append(other)
-				_adj[other].append(i)
-		else:
-			_edge_owner[key] = i
+## One byte a point: where [member _avoid] says no bot goes. Nowhere without a rule.
+func _avoided(at: PackedVector3Array) -> PackedByteArray:
+	if _avoid.is_valid():
+		return _avoid.call(at)
+	var none := PackedByteArray()
+	none.resize(at.size())
+	return none
 
-
-func _bucket(i: int) -> void:
-	var polygon: PackedInt32Array = _polygons[i]
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for v in polygon:
-		var p := _vertices[v]
-		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
-		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
-	for cx in range(floori(lo.x / GRID), floori(hi.x / GRID) + 1):
-		for cz in range(floori(lo.y / GRID), floori(hi.y / GRID) + 1):
-			var key := Vector2i(cx, cz)
-			if not _grid.has(key):
-				_grid[key] = []
-			_grid[key].append(i)
-
-
-## The polygon under [param at] (its floor within a metre of it), or else the nearest centre
-## within [constant SNAP]; -1 when nowhere.
-func polygon_at(at: Vector3) -> int:
-	var best := -1
-	var best_dy := 1.0
-	var cx := floori(at.x / GRID)
-	var cz := floori(at.z / GRID)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var bucket: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
-			if bucket == null:
-				continue
-			for i: int in bucket:
-				var height := _height_in(i, at)
-				if not is_nan(height) and absf(at.y - height) < best_dy:
-					best_dy = absf(at.y - height)
-					best = i
-	if best >= 0:
-		return best
-	var near := SNAP
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var bucket: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
-			if bucket == null:
-				continue
-			for i: int in bucket:
-				var c := _centres[i]
-				var d := Vector2(c.x - at.x, c.z - at.z).length()
-				if d < near and absf(c.y - at.y) < SNAP:
-					near = d
-					best = i
-	return best
-
-
-## The polygon whose centre is nearest [param at] within [param within] metres (a spawn pad the
-## bake eroded away has a floor a step off it); -1 when none. A scan, used once.
-func _nearest_centre(at: Vector3, within: float) -> int:
-	var best := -1
-	var best_d := within
-	for i in range(_centres.size()):
-		var d := _centres[i].distance_to(at)
-		if d < best_d:
-			best_d = d
-			best = i
-	return best
-
-
-## Polygon [param i]'s floor under [param at] seen from above, or NAN when [param at] is not over it.
-func _height_in(i: int, at: Vector3) -> float:
-	var polygon: PackedInt32Array = _polygons[i]
-	var a := _vertices[polygon[0]]
-	for k in range(1, polygon.size() - 1):
-		var b := _vertices[polygon[k]]
-		var c := _vertices[polygon[k + 1]]
-		var d := (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
-		if absf(d) < 0.000001:
-			continue
-		var u := ((b.z - c.z) * (at.x - c.x) + (c.x - b.x) * (at.z - c.z)) / d
-		var v := ((c.z - a.z) * (at.x - c.x) + (a.x - c.x) * (at.z - c.z)) / d
-		if u >= -0.01 and v >= -0.01 and u + v <= 1.01:
-			return u * a.y + v * b.y + (1.0 - u - v) * c.y
-	return NAN
-
-
-func _add_link(link: Dictionary, index: int) -> void:
-	var kind := int(link["kind"])
-	if not FOLLOWED.has(kind):
-		return
-	var from: Vector3 = link["from"]
-	var to: Vector3 = link["to"]
-	var a := polygon_at(from)
-	var b := polygon_at(to)
-	if a < 0 or b < 0 or a == b or _blocked.has(a) or _blocked.has(b):
-		return
-	if _avoid.is_valid() and (bool(_avoid.call(from)) or bool(_avoid.call(to))):
-		return
-	var id := _polygons.size() + index
-	_graph.add_point(id, (from + to) * 0.5, float(WEIGHTS[kind]))
-	_graph.connect_points(a, id, false)
-	_graph.connect_points(id, b, false)
-	_adj[a].append(b)
-	link_edges += 1
-	_linked.append({"id": id, "from": from, "to": to, "kind": kind})
-
-
-# --- The way ---------------------------------------------------------------------
 
 func _plan() -> void:
-	var from := polygon_at(_start)
-	if from < 0:
-		from = _nearest_centre(_start, 8.0)
-	if from < 0:
-		var nearest := INF
-		for c in _centres:
-			nearest = minf(nearest, c.distance_to(_start))
-		_fail("the spawn is not on the mesh (start %s, %d polygons, nearest centre %.2f m, %d buckets)" % [_start, _polygons.size(), nearest, _grid.size()])
+	var planned: Dictionary[Variant, Variant] = _native.plan(_start, _goal, {
+		"drop": GSNpcAiNavAnnotations.LINK_DROP, "gap": GSNpcAiNavAnnotations.LINK_JUMP_GAP,
+		"tolerance": TOLERANCE, "walk": WALK_RADIUS, "ledge": LEDGE_RADIUS, "landing": LANDING_RADIUS})
+	reachable_count = int(planned["reachable"])
+	reached_goal = bool(planned["reached_goal"])
+	if String(planned["failure"]) != "":
+		_fail(String(planned["failure"]))
 		return
-	var goal := polygon_at(_goal)
-	var reach := _reachable(from)
-	reachable_count = reach.size()
-	reached_goal = goal >= 0 and reach.has(goal)
-	if not reached_goal:
-		goal = _nearest_reachable(from)
-	if goal < 0:
-		_fail("nothing reachable")
-		return
-	var ids := _graph.get_id_path(from, goal)
-	points = _points_for(ids)
+	points.assign(planned["points"])
 	phase_ms["plan"] = _lap()
 	state = State.READY
 	GSLog.info(CHANNEL, "bots have a route", {
@@ -498,106 +322,9 @@ func _plan() -> void:
 		"links": annotations.link_counts(), "phases_ms": phase_ms, "worst_step_ms": snappedf(worst_step_ms, 0.1)})
 
 
-## Every polygon [param from] reaches over walks and links, as a dictionary of polygon -> true.
-func _reachable(from: int) -> Dictionary:
-	var seen := {from: true}
-	var queue: Array[int] = [from]
-	var head := 0
-	while head < queue.size():
-		var at: int = queue[head]
-		head += 1
-		for next: int in _adj[at]:
-			if not seen.has(next) and not _blocked.has(next):
-				seen[next] = true
-				queue.append(next)
-	return seen
-
-
-## The reachable polygon nearest the goal, by the flat distance with a quarter of the height
-## (a goal above a floor is further than one beside it).
-func _nearest_reachable(from: int) -> int:
-	var best := -1
-	var best_d := INF
-	for i: int in _reachable(from):
-		var c := _centres[i]
-		var d := Vector2(c.x - _goal.x, c.z - _goal.z).length() + absf(c.y - _goal.y) * 0.25
-		if d < best_d:
-			best_d = d
-			best = i
-	return best
-
-
-## Route-bot points for [param ids], a path of polygons and link nodes: a link becomes its ledge
-## and its landing, a walk is thinned to the points a straight line would cut.
-func _points_for(ids: PackedInt64Array) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var walk: Array[Vector3] = []
-	var count := _polygons.size()
-	for id in ids:
-		if id < count:
-			walk.append(_centres[id])
-			continue
-		var link: Dictionary = {}
-		for l in _linked:
-			if int(l["id"]) == id:
-				link = l
-				break
-		if link.is_empty():
-			continue
-		_flush(walk, out, link["from"])
-		var ledge := _point(link["from"], LEDGE_RADIUS, false)
-		ledge["hop"] = int(link["kind"]) == GSNpcAiNavAnnotations.LINK_JUMP_GAP
-		out.append(ledge)
-		out.append(_point(link["to"], LANDING_RADIUS, int(link["kind"]) == GSNpcAiNavAnnotations.LINK_DROP))
-		walk = []
-	_flush(walk, out, Vector3.INF)
-	return out
-
-
-## Thinned [param walk] appended to [param out]; the first point is dropped when it is where the
-## last link landed, and a trailing walk that ends at a link's ledge is dropped at the ledge.
-func _flush(walk: Array[Vector3], out: Array[Dictionary], _until: Vector3) -> void:
-	if walk.size() < 2:
-		return
-	for p in _thin(walk):
-		out.append(_point(p, WALK_RADIUS, false))
-
-
-## Douglas-Peucker: the points a polyline needs to stay within [constant TOLERANCE] of itself.
-func _thin(line: Array[Vector3]) -> Array[Vector3]:
-	var keep := PackedByteArray()
-	keep.resize(line.size())
-	keep[0] = 1
-	keep[line.size() - 1] = 1
-	var stack: Array[Vector2i] = [Vector2i(0, line.size() - 1)]
-	while not stack.is_empty():
-		var span: Vector2i = stack.pop_back()
-		var far := -1
-		var far_d := TOLERANCE
-		for i in range(span.x + 1, span.y):
-			var seg := Geometry3D.get_closest_point_to_segment(line[i], line[span.x], line[span.y])
-			var d := seg.distance_to(line[i])
-			if d > far_d:
-				far_d = d
-				far = i
-		if far >= 0:
-			keep[far] = 1
-			stack.append(Vector2i(span.x, far))
-			stack.append(Vector2i(far, span.y))
-	var out: Array[Vector3] = []
-	for i in range(line.size()):
-		if keep[i] == 1:
-			out.append(line[i])
-	return out
-
-
-static func _point(at: Vector3, radius: float, walk: bool) -> Dictionary:
-	return {"at": at, "radius": radius, "max": 0.0, "walk": walk, "hop": false, "land": true, "door": false}
-
-
 func describe() -> Dictionary:
 	return {
 		"state": State.keys()[state].to_lower(), "points": points.size(), "reached_goal": reached_goal,
-		"from_cache": from_cache, "reachable": reachable_count, "blocked": _blocked.size(), "link_edges": link_edges, "polygons": _polygons.size(), "phases_ms": phase_ms, "worst_step_ms": snappedf(worst_step_ms, 0.1), "worst_by_phase": worst_by_phase,
+		"from_cache": from_cache, "reachable": reachable_count, "blocked": _blocked_count, "link_edges": link_edges, "polygons": _centres.size(), "phases_ms": phase_ms, "worst_step_ms": snappedf(worst_step_ms, 0.1), "worst_by_phase": worst_by_phase,
 		"links": annotations.link_counts() if annotations != null else {}, "failure": failure,
 	}

@@ -98,7 +98,8 @@ var spot: SpotLight3D = null
 var _image: Image = null
 var _texture: ImageTexture = null
 var _shaders: Array[Shader] = []
-var _basis := Basis.IDENTITY
+## Eases the beam behind the eye and writes the texels, in gs-sim; [member _placed] false puts it straight on the eye.
+var _held: RefCounted = GSNativeHooks.make(&"GSSimHeldLight", "the flashlight's beam is not drawn")
 var _placed := false
 
 signal toggled(is_on: bool)
@@ -166,35 +167,15 @@ func toggle() -> bool:
 	return set_on(not on)
 
 
+# native-twin: GSSimHeldLight.present
 ## Puts the beam at [param eye], pointing where it faces. Once a frame, from the client.
 func present(delta: float, eye: Transform3D) -> void:
-	if not on:
+	if not on or _held == null:
 		return
-
-	var target := eye.basis.orthonormalized()
-
-	if not _placed or follow_rate <= 0.0:
-		_basis = target
-		_placed = true
-	else:
-		# Exponential, so the lag is the same at 60 frames a second and at 240.
-		_basis = _basis.slerp(target, 1.0 - exp(-follow_rate * delta)).orthonormalized()
-
-	var offset := AirdriftUnits.to_metres(1.0) * offset_units
-	var origin := eye.origin + target.x * offset.x + target.y * offset.y - target.z * offset.z
-
-	global_transform = Transform3D(_basis, origin)
-
-	var forward := -_basis.z
-	var outer := cos(deg_to_rad(cone_degrees * 0.5))
-	var inner := cos(deg_to_rad(minf(core_degrees, cone_degrees) * 0.5))
-	var lit := Color(colour.r * energy, colour.g * energy, colour.b * energy)
-
-	_image.set_pixel(0, 0, Color(origin.x, origin.y, origin.z, 1.0))
-	_image.set_pixel(1, 0, Color(forward.x, forward.y, forward.z, outer))
-	_image.set_pixel(2, 0, Color(lit.r, lit.g, lit.b, AirdriftUnits.to_metres(range_units)))
-	_image.set_pixel(3, 0, Color(inner, AirdriftUnits.to_metres(reference_units), 0.0, 0.0))
-	_texture.update(_image)
+	_held.present(self, _image, _texture, eye, delta, not _placed, follow_rate, AirdriftUnits.to_metres(1.0) * offset_units,
+		Vector2(cone_degrees, core_degrees), colour, energy,
+		Vector2(AirdriftUnits.to_metres(range_units), AirdriftUnits.to_metres(reference_units)))
+	_placed = true
 
 
 func _write_off() -> void:

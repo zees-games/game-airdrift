@@ -22,9 +22,6 @@ const AirdriftRig := preload("airdrift_rig.gd")
 ## eye whichever camera is active; the player is looking at their own character
 ## rather than through it, and where the character is aiming is the same place.
 
-## Half life of the arm easing back out: `1 - exp(-8 dt)` per frame, which is `ln 2 / 8` seconds.
-const ARM_RETURN_HALF_LIFE := 0.0866434
-
 enum Mode {
 	FIRST_PERSON,
 	THIRD_PERSON,
@@ -178,21 +175,6 @@ func is_third_person() -> bool:
 ## The active camera, for whatever needs one.
 func active() -> Camera3D:
 	return third if mode == Mode.THIRD_PERSON else first
-
-
-## Points both cameras. [param pitch] and [param yaw] are the player's view, in degrees. The rig pitches nothing; the
-## third-person arm pitches about the pivot so looking down swings the camera up and over, as a spring arm gives for free.
-func look(pitch: float, delta: float) -> void:
-	if first != null:
-		first.rotation = Vector3(deg_to_rad(pitch), 0.0, 0.0)
-
-	if arm != null:
-		arm.rotation = Vector3(deg_to_rad(pitch), 0.0, 0.0)
-		# Eased toward the configured length, so a camera pushed in by a wall comes
-		# back out rather than snapping. Frame-rate independent by construction.
-		arm.spring_length = GSCameraSmoothing.damp(
-			arm.spring_length, third_person_distance, ARM_RETURN_HALF_LIFE, delta
-		)
 
 
 ## The vertical field of view actually in use, for a HUD or a test.

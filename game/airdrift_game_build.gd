@@ -455,7 +455,7 @@ func _simulate_tick(step: float) -> void:
 		mover.walk = walk
 		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
 		if hull_view != null and hulls_live and body_rules.unlag:
-			hull_view.call(&"around", body_rules, id, hull_bodies, _tick, mover.simulate.bind(_tick, step))
+			hull_view.around(body_rules, id, hull_bodies, _tick, mover.simulate.bind(_tick, step))
 		else:
 			mover.simulate(_tick, step)
 	course_tick.close(world_is_static())
