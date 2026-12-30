@@ -121,8 +121,7 @@ func _phased(step: float, acc: Dictionary) -> void:
 	if g.bots != null:
 		g.bots.call("drive", step)
 	t = _lap(acc, "bots", t)
-	for id in g.players:
-		g.players[id].simulate(_tick, step)
+	g.course_tick.native.walk(g.players, g._walk(), null, g.body_rules, null, _tick, step, false)
 	t = _lap(acc, "players", t)
 	if g.progress != null:
 		g.progress.sample(step)

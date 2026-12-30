@@ -92,8 +92,6 @@ var velocity: Vector3:
 		return controller.state.velocity if controller != null else Vector3.ZERO
 var sampler: GSFpsSampler = null
 const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
-## gs-player-controller's roster walk while the game lends it (`airdrift_native_walk`); null ticks the controller itself.
-var walk: RefCounted = null
 var rig: AirdriftRig = null
 var camera: AirdriftCamera = null
 
@@ -111,9 +109,7 @@ var timer_style: GSTimerStyle = null
 ## its timer is never fed. See [method AirdriftGame.spawn_ghost].
 var replay: GSTimerReplayPlayer = null
 
-## How long a ghost stands at the finish before starting over.
-const REPLAY_HOLD_SEC := 2.0
-
+## How long a ghost has stood at the finish, and where it was: gs-sim's `course_walk.rs` keeps them.
 var _replay_hold: float = 0.0
 var _replay_previous: Vector3 = Vector3.ZERO
 var _replay_moving: bool = false
@@ -357,69 +353,9 @@ func is_on_floor() -> bool:
 
 # --- The tick --------------------------------------------------------------
 
-func simulate(tick: int, delta: float) -> void:
-	if replay != null:
-		_play_replay(delta)
-		return
-
-	# A body the load gate froze is not moved by the game's tick either: the gate switches
-	# the node's processing off, which this direct call would walk straight past.
-	if not can_process():
-		return
-
-	if sampler != null:
-		# While the gate settles the body under its cover the keys are off but the body
-		# still falls and lands (neutral command), and the sampler is left unread so a
-		# mouse turn does not pile up behind the cover.
-		if has_meta(GSLoadGate.SETTLING_META):
-			controller.apply_command(GSFpsCommand.new())
-		else:
-			controller.apply_command(sampler.sample(delta))
-
-	if walk != null:
-		var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
-	else:
-		controller.simulate_tick(tick, delta)
-
-
 ## A new roster walk, or null on an addon below its API 79.
 static func new_walk() -> RefCounted:
 	return (load(ROSTER_WALK) as GDScript).new() if ResourceLoader.exists(ROSTER_WALK) else null
-
-
-## A ghost's tick: the replay's pose goes straight into the state, so everything
-## that reads the state — the rig, the HUD's speed, the net behaviour — sees a
-## player, and nothing that moves one runs.
-func _play_replay(delta: float) -> void:
-	replay.advance(delta)
-	var frame := replay.sample()
-	if frame == null:
-		return
-
-	var s := controller.state
-
-	# Derived from the last frame, not stored: a replay carries poses, and the speed
-	# a HUD or a spectator reads has to come from the difference between two of them.
-	# A flag rather than a zero-vector sentinel, because a replay that passes through
-	# the world origin is an ordinary replay.
-	s.velocity = (
-		(frame.position - _replay_previous) / maxf(delta, 0.0001) if _replay_moving
-		else Vector3.ZERO
-	)
-	_replay_moving = true
-	_replay_previous = frame.position
-	s.position = frame.position
-	s.yaw = frame.yaw
-	s.pitch = frame.pitch
-	global_position = frame.position
-
-	if replay.progress() >= 1.0:
-		_replay_hold += delta
-		_replay_moving = false
-		if _replay_hold >= REPLAY_HOLD_SEC:
-			_replay_hold = 0.0
-			_replay_moving = false
-			replay.seek(0.0)
 
 
 ## Drops the motor's remembered quarter probe: the level it was asked in is gone.

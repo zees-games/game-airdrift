@@ -12,9 +12,6 @@ game/airdrift_bindings.gd::make::dynamic_call	1
 game/airdrift_bindings.gd::make::string_build	1
 game/airdrift_bot_nav.gd::<members>::untyped_array	8
 game/airdrift_bot_nav.gd::_fail::alloc	2
-game/airdrift_bot_nav.gd::_finish_bake::string_build	1
-game/airdrift_bot_nav.gd::_plan::alloc	1
-game/airdrift_bot_nav.gd::_plan::string_build	1
 game/airdrift_bot_nav.gd::_step_annotating::alloc	1
 game/airdrift_bot_nav.gd::_step_annotating::string_build	2
 game/airdrift_bot_nav.gd::begin::alloc	2
@@ -25,7 +22,6 @@ game/airdrift_bot_nav.gd::describe::untyped_array	1
 game/airdrift_bots.gd::_ensure_course::alloc	6
 game/airdrift_bots.gd::_ensure_course::string_build	1
 game/airdrift_bots.gd::_ensure_course::untyped_array	1
-game/airdrift_bots.gd::_flush_routes::alloc	1
 game/airdrift_bots.gd::_stage_data::alloc	2
 game/airdrift_bots.gd::_stage_data::dynamic_call	1
 game/airdrift_bots.gd::_stage_data::string_build	2
@@ -505,7 +501,6 @@ game/airdrift_player_stack.gd::choose_start::alloc	1
 game/airdrift_player_stack.gd::describe::untyped_array	1
 game/airdrift_player_stack.gd::refresh_spawns::alloc	5
 game/airdrift_player_stack.gd::refresh_spawns::string_build	1
-game/airdrift_presentation.gd::_advance_tails::alloc	1
 game/airdrift_presentation.gd::_apply_chat_visibility::alloc	1
 game/airdrift_presentation.gd::_apply_chat_visibility::string_build	1
 game/airdrift_presentation.gd::_local_commands::singleton_lookup	1

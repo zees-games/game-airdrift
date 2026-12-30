@@ -1,20 +1,13 @@
 # gd-native-strict
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/airdrift_bots.gd::_gather::unported_gdscript	29
 game/airdrift_client_base.gd::_leave::unported_gdscript	12
 game/airdrift_client_base.gd::_menu_return::unported_gdscript	3
 game/airdrift_client_base.gd::_offer_solo_maps::unported_gdscript	13
 game/airdrift_client_boot.gd::_adopt::unported_gdscript	13
-game/airdrift_course_tick.gd::close::unported_gdscript	11
 game/airdrift_course_tick.gd::open::unported_gdscript	1
-game/airdrift_effects.gd::_apply_movement::unported_gdscript	12
 game/airdrift_game_state.gd::_adopt_descriptor_owner::unported_gdscript	18
 game/airdrift_game_state.gd::_walk::unported_gdscript	3
-game/airdrift_map_mechanics.gd::ridden::unported_gdscript	1
-game/airdrift_player.gd::_after_move::unported_gdscript	13
 game/airdrift_progress.gd::_file_sampled::unported_gdscript	7
-game/airdrift_progress.gd::sample::unported_gdscript	17
-game/airdrift_resting_hands.gd::arm::unported_gdscript	2
 game/airdrift_resting_hands.gd::posture::unported_gdscript	10
 game/airdrift_solo_maps.gd::asked_start_map::unported_gdscript	4
 game/airdrift_solo_maps.gd::start_menu_maps::unported_gdscript	6

@@ -33,34 +33,23 @@ game/airdrift_awards.gd::_add_timer::hot_gdscript	36
 game/airdrift_awards.gd::catalogue::hot_gdscript	5
 game/airdrift_bindings.gd::make::hot_gdscript	7
 game/airdrift_bot_nav.gd::_fail::hot_gdscript	4
-game/airdrift_bot_nav.gd::_finish_bake::hot_gdscript	28
 game/airdrift_bot_nav.gd::_lap::hot_gdscript	4
-game/airdrift_bot_nav.gd::_plan::hot_gdscript	14
 game/airdrift_bot_nav.gd::_step_annotating::hot_gdscript	11
 game/airdrift_bot_nav.gd::begin::hot_gdscript	20
 game/airdrift_bot_nav.gd::cancel::hot_gdscript	21
 game/airdrift_bot_nav.gd::is_working::hot_gdscript	1
 game/airdrift_bot_nav.gd::step::hot_gdscript	21
 game/airdrift_bots.gd::_begin_nav::hot_gdscript	2
-game/airdrift_bots.gd::_books_in_script::hot_gdscript	4
 game/airdrift_bots.gd::_count_from_zero::hot_gdscript	10
 game/airdrift_bots.gd::_end_nav::hot_gdscript	4
 game/airdrift_bots.gd::_ensure_course::hot_gdscript	46
-game/airdrift_bots.gd::_events_native::hot_gdscript	4
-game/airdrift_bots.gd::_finish::hot_gdscript	9
-game/airdrift_bots.gd::_flush_routes::hot_gdscript	36
-game/airdrift_bots.gd::_judge::hot_gdscript	10
 game/airdrift_bots.gd::_pull::hot_gdscript	16
 game/airdrift_bots.gd::_push::hot_gdscript	5
 game/airdrift_bots.gd::_put_back::hot_gdscript	26
-game/airdrift_bots.gd::_ride_book::hot_gdscript	12
-game/airdrift_bots.gd::_ride_over::hot_gdscript	12
 game/airdrift_bots.gd::_stage_data::hot_gdscript	7
 game/airdrift_bots.gd::_start_nav::hot_gdscript	19
 game/airdrift_bots.gd::_step_nav::hot_gdscript	17
-game/airdrift_bots.gd::_wedged::hot_gdscript	5
 game/airdrift_bots.gd::add_bot::hot_gdscript	11
-game/airdrift_bots.gd::drive::hot_gdscript	54
 game/airdrift_bots.gd::is_bot::hot_gdscript	1
 game/airdrift_bots.gd::remove_bot::hot_gdscript	8
 game/airdrift_browser.gd::add::hot_gdscript	11
@@ -113,7 +102,6 @@ game/airdrift_client_base.gd::_input_busy::hot_gdscript	2
 game/airdrift_client_base.gd::_look_position::hot_gdscript	6
 game/airdrift_client_base.gd::_mirror_roaming::hot_gdscript	3
 game/airdrift_client_base.gd::_offer_collection::hot_gdscript	3
-game/airdrift_client_base.gd::_present_others::hot_gdscript	5
 game/airdrift_client_base.gd::_refresh_spectator_hud::hot_gdscript	6
 game/airdrift_client_base.gd::_refresh_suspended::hot_gdscript	4
 game/airdrift_client_base.gd::_restore_style::hot_gdscript	10
@@ -261,7 +249,7 @@ game/airdrift_game_build.gd::_no_restart_reason::hot_gdscript	7
 game/airdrift_game_build.gd::_physics_process::hot_gdscript	12
 game/airdrift_game_build.gd::_reference_of::hot_gdscript	3
 game/airdrift_game_build.gd::_release_record_key::hot_gdscript	4
-game/airdrift_game_build.gd::_simulate_tick::hot_gdscript	33
+game/airdrift_game_build.gd::_simulate_tick::hot_gdscript	24
 game/airdrift_game_build.gd::_zone_spawn::hot_gdscript	6
 game/airdrift_game_build.gd::add_dropped_maps::hot_gdscript	2
 game/airdrift_game_build.gd::apply_movement::hot_gdscript	20
@@ -564,7 +552,6 @@ game/airdrift_paths.gd::rebase_onto::hot_gdscript	5
 game/airdrift_paths.gd::root::hot_gdscript	2
 game/airdrift_player.gd::_apply_own_body::hot_gdscript	5
 game/airdrift_player.gd::_new_beacon_marker::hot_gdscript	7
-game/airdrift_player.gd::_play_replay::hot_gdscript	22
 game/airdrift_player.gd::aim_direction::hot_gdscript	1
 game/airdrift_player.gd::eye_position::hot_gdscript	1
 game/airdrift_player.gd::fill_sample::hot_gdscript	6
@@ -576,7 +563,6 @@ game/airdrift_player.gd::replay_teleport::hot_gdscript	7
 game/airdrift_player.gd::set_mechanics::hot_gdscript	8
 game/airdrift_player.gd::set_movement::hot_gdscript	8
 game/airdrift_player.gd::set_style::hot_gdscript	12
-game/airdrift_player.gd::simulate::hot_gdscript	14
 game/airdrift_player.gd::speed::hot_gdscript	1
 game/airdrift_player.gd::teleport::hot_gdscript	16
 game/airdrift_player.gd::use_collision_mask::hot_gdscript	5
@@ -597,7 +583,6 @@ game/airdrift_player_stack.gd::refresh_spawns::hot_gdscript	27
 game/airdrift_player_stack.gd::team_index_of::hot_gdscript	6
 game/airdrift_player_stack.gd::tick::hot_gdscript	4
 game/airdrift_points.gd::release::hot_gdscript	6
-game/airdrift_presentation.gd::_advance_tails::hot_gdscript	5
 game/airdrift_presentation.gd::_apply_chat_visibility::hot_gdscript	9
 game/airdrift_presentation.gd::_local_commands::hot_gdscript	6
 game/airdrift_presentation.gd::apply_all::hot_gdscript	2
@@ -613,7 +598,6 @@ game/airdrift_presentation.gd::follow_runs::hot_gdscript	15
 game/airdrift_presentation.gd::help_for::hot_gdscript	1
 game/airdrift_presentation.gd::keep_walkers::hot_gdscript	15
 game/airdrift_presentation.gd::names::hot_gdscript	1
-game/airdrift_presentation.gd::present::hot_gdscript	5
 game/airdrift_presentation.gd::set_chat_relayed::hot_gdscript	4
 game/airdrift_presentation.gd::source_name::hot_gdscript	1
 game/airdrift_presentation.gd::swallows_input::hot_gdscript	5
@@ -629,7 +613,6 @@ game/airdrift_presentation_schema.gd::_schema_video::hot_gdscript	9
 game/airdrift_presentation_schema.gd::migrations::hot_gdscript	12
 game/airdrift_presentation_schema.gd::schema::hot_gdscript	28
 game/airdrift_presentation_schema.gd::sound_catalogue::hot_gdscript	80
-game/airdrift_progress.gd::_flush_movement::hot_gdscript	5
 game/airdrift_progress.gd::_flush_playtime::hot_gdscript	8
 game/airdrift_progress.gd::_key::hot_gdscript	1
 game/airdrift_progress.gd::_publish_rank::hot_gdscript	1
@@ -643,7 +626,6 @@ game/airdrift_progress.gd::record::hot_gdscript	4
 game/airdrift_progress.gd::session_values::hot_gdscript	1
 game/airdrift_props.gd::_block::hot_gdscript	7
 game/airdrift_props.gd::_block_wide::hot_gdscript	7
-game/airdrift_props.gd::_carry::hot_gdscript	14
 game/airdrift_props.gd::_platform::hot_gdscript	7
 game/airdrift_props.gd::_space::hot_gdscript	4
 game/airdrift_props.gd::catalogue::hot_gdscript	9
@@ -653,7 +635,6 @@ game/airdrift_props.gd::limits::hot_gdscript	13
 game/airdrift_props.gd::phys_gun::hot_gdscript	6
 game/airdrift_props.gd::release_player::hot_gdscript	5
 game/airdrift_props.gd::taints_records::hot_gdscript	1
-game/airdrift_props.gd::tick::hot_gdscript	3
 game/airdrift_props.gd::undo::hot_gdscript	1
 game/airdrift_query.gd::_contribute::hot_gdscript	33
 game/airdrift_query.gd::_provider_name::hot_gdscript	1
@@ -679,7 +660,6 @@ game/airdrift_rig.gd::_mount::hot_gdscript	5
 game/airdrift_rig.gd::_set_layers_recursive::hot_gdscript	11
 game/airdrift_route_bot.gd::_push::hot_gdscript	2
 game/airdrift_route_bot.gd::_target::hot_gdscript	1
-game/airdrift_route_bot.gd::command::hot_gdscript	16
 game/airdrift_route_bot.gd::pull::hot_gdscript	14
 game/airdrift_route_bot.gd::restart::hot_gdscript	6
 game/airdrift_route_bot.gd::state_vector::hot_gdscript	2
@@ -734,7 +714,6 @@ game/airdrift_surf_course.gd::_refresh_zones::hot_gdscript	2
 game/airdrift_surf_course.gd::cache_dir::hot_gdscript	1
 game/airdrift_surf_course.gd::cache_path::hot_gdscript	1
 game/airdrift_surf_course.gd::event_at::hot_gdscript	6
-game/airdrift_surf_course.gd::events_native::hot_gdscript	4
 game/airdrift_surf_course.gd::for_stage::hot_gdscript	46
 game/airdrift_surf_course.gd::guide_from_cache::hot_gdscript	9
 game/airdrift_surf_course.gd::has_cache::hot_gdscript	1

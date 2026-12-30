@@ -436,10 +436,7 @@ func _simulate_tick(step: float) -> void:
 	# clock, bots, hunters, combat, effects and above all the timers wait: a run started behind the cover would be a
 	# time the player never played.
 	if is_covered():
-		for id in players:
-			var body: AirdriftPlayer = players[id]
-			if body.has_camera:
-				body.simulate(_tick, step)
+		course_tick.native.walk(players, null, null, body_rules, null, _tick, step, true)
 		return
 
 	maps.advance(step)
@@ -448,16 +445,10 @@ func _simulate_tick(step: float) -> void:
 	if bots != null:
 		bots.call("drive", step)
 
-	var walk := _walk()
 	course_tick.open(mechanics, hulls_live)
-	for id in players:
-		var mover: AirdriftPlayer = players[id]
-		mover.walk = walk
-		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
-		if hull_view != null and hulls_live and body_rules.unlag:
-			hull_view.around(body_rules, id, hull_bodies, _tick, mover.simulate.bind(_tick, step))
-		else:
-			mover.simulate(_tick, step)
+	# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
+	var view: RefCounted = hull_view if hulls_live and body_rules.unlag else null
+	course_tick.native.walk(players, _walk(), view, body_rules, hull_bodies, _tick, step, false)
 	course_tick.close(world_is_static())
 
 	# After the moves and before the timers, which is where every per-tick measurement
