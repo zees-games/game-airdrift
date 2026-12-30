@@ -193,9 +193,10 @@ func _on_scales_changed(_entity: int) -> void:
 #
 # gs-sim walks the players, once a tick: the plain top speeds while nobody was ever slowed or hasted, else each player's
 # own scale read from the manager's state.
+# native-twin: GSSimAirdriftCrew.scaled_speeds
 func _apply_movement() -> void:
 	if not _any_scale:
-		game.course_tick.native.call(&"base_speeds", game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+		game.course_tick.native.base_speeds(game.players)
 	elif _crew != null:
 		_crew.scaled_speeds(game.players, manager, game.entities if game.combat != null else null)
 

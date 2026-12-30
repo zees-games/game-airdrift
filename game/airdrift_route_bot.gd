@@ -177,11 +177,11 @@ func _target() -> Vector3:
 
 
 ## This tick's command for one bot alone, for the tools that drive a single rider; a game's bots are driven together.
-func command(state: GSFpsState, space: PhysicsDirectSpaceState3D, tunables: GSFpsTunables, delta: float) -> GSFpsCommand:
+func on_command_asked(state: GSFpsState, space: PhysicsDirectSpaceState3D, tunables: GSFpsTunables, delta: float) -> GSFpsCommand:
 	var c := GSFpsCommand.new()
 	if native == null and GSSim.has(&"route"):
 		var bots: Object = ClassDB.instantiate(&"GSSimRouteBots")
-		bind_native(bots, add_to(bots, points, finish))
+		bind_native(bots, register_route(bots, points, finish))
 	if native == null:
 		return c
 	var out: PackedFloat64Array = native.drive(PackedInt32Array([native_slot]), PackedVector3Array([state.position]),
@@ -197,7 +197,7 @@ func command(state: GSFpsState, space: PhysicsDirectSpaceState3D, tunables: GSFp
 
 
 ## Writes [param route] into [param bots] (a `GSSimRouteBots`) and returns its route id.
-static func add_to(bots: Object, route: Array[Dictionary], finish_centre: Vector3) -> int:
+static func register_route(bots: Object, route: Array[Dictionary], finish_centre: Vector3) -> int:
 	var at := PackedVector3Array()
 	var radius := PackedFloat64Array()
 	var cap := PackedFloat64Array()

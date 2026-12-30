@@ -27,14 +27,7 @@ var net_state: int = 0
 
 ## `GSSimBodyMirror`: reads every hunter of a server into its behaviour, and draws a client's from it. A script that
 ## extends this one and has a `pull`, `_draw` or `_net_*` of its own keeps it.
-static var _native: RefCounted = null
-
-
-static func mirror() -> RefCounted:
-	if _native == null:
-		_native = GSNativeHooks.make(&"GSSimBodyMirror", "hunters do not reach the wire")
-
-	return _native
+static var mirror: RefCounted = GSNativeHooks.make(&"GSSimBodyMirror", "hunters do not reach the wire")
 
 
 func _register_net_vars() -> void:

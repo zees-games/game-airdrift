@@ -48,7 +48,7 @@ const EVENT_HOOKS: PackedStringArray = ["event_at"]
 const ZONE_HOOKS: PackedStringArray = ["contains", "is_point_kind"]
 ## The grid tests that were script; a script that redefines one is told to redefine [method event_at].
 const GONE_HOOKS: PackedStringArray = ["_any_contains", "_index_zones", "_grid_of"]
-## Every zone in gs-sim, written by [method _write_zones].
+## Every zone in gs-sim, written by [method _build_zones].
 var _zones: RefCounted = GSNativeHooks.make(&"GSSimCourseZones", "surf bots do not see a course's goals and pits")
 ## Zones whose script redefines one of [constant ZONE_HOOKS]: asked in script, after gs-sim's.
 var _own_goals: Array[GSTimerZone] = []
@@ -188,7 +188,7 @@ func settle_zones() -> void:
 			goal_centre = goal.centre()
 		lowest = minf(lowest, minf(goal.from.y, goal.to.y))
 	floor_y = lowest - below_margin
-	_write_zones()
+	_build_zones()
 	var _settled := settle()
 
 
@@ -198,24 +198,25 @@ func event_at(state: Variant) -> int:
 	native_asked += 1
 	var event: int = _zones.event_of(state.position, state.velocity, floor_y)
 	if goal_fn.is_valid() or not (_own_goals.is_empty() and _own_pits.is_empty()):
-		return _own_event(event, state)
+		return _on_event_asked(event, state)
 	return event
 
 
 ## [method event_at] for every body of a tick, a byte each: one native call, unless a script redefines [method event_at]
 ## or adds a goal or a zone of its own.
+# native-twin: GSSimCourseZones.events
 func events_native(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
 	_refresh_zones()
 	var base := load(AirdriftPaths.rebase("res://game/airdrift_surf_course.gd")) as GDScript
 	if goal_fn.is_valid() or not (_own_goals.is_empty() and _own_pits.is_empty()) \
 			or GSNativeHooks.overridden(self, base, EVENT_HOOKS, "airdrift course zones"):
-		return _own_events(positions, velocities)
+		return _on_events_asked(positions, velocities)
 	native_asked += positions.size()
 	return _zones.events(positions, velocities, floor_y)
 
 
 ## The override path of [method events_native]: every body through [method event_at].
-func _own_events(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
+func _on_events_asked(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
 	var probe := GSFpsState.new()
 	var out := PackedByteArray()
 	out.resize(positions.size())
@@ -228,7 +229,7 @@ func _own_events(positions: PackedVector3Array, velocities: PackedVector3Array) 
 
 ## Adds [member goal_fn] and the zones with a script test to gs-sim's [param event]. A goal wins over a pit zone; under
 ## the floor and falling too fast win over both.
-func _own_event(event: int, state: Variant) -> int:
+func _on_event_asked(event: int, state: Variant) -> int:
 	if event == EVENT_BELOW or event == EVENT_GOAL or state.velocity.y < -STUCK_FALL:
 		return event
 	if goal_fn.is_valid() and bool(goal_fn.call(state)):
@@ -244,11 +245,11 @@ func _own_event(event: int, state: Variant) -> int:
 
 func _refresh_zones() -> void:
 	if _grid_goals != goal_zones.size() or _grid_pits != pit_zones.size():
-		_write_zones()
+		_build_zones()
 
 
 ## Writes the goal and pit zones to gs-sim. Point-kind zones contain nothing and are left out.
-func _write_zones() -> void:
+func _build_zones() -> void:
 	var base := load(AirdriftPaths.rebase("res://game/airdrift_surf_course.gd")) as GDScript
 	GSNativeHooks.moved(self, base, GONE_HOOKS, "airdrift course zones", "event_at")
 	_grid_goals = goal_zones.size()

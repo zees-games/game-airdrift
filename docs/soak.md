@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Bot soak
 
 `./game.sh soak [map] [minutes]` runs `tools/soak.tscn`: four of the game's course-riding bots (`game/airdrift_bots.gd`) on one map, driven by gs-bot's `GSBotSoak` with gs-spawn's `GSSpawnWatch` for stuck and fell-out verdicts. The report is `.godot/test-logs/soak-<map>.json` and one `SOAK {...}` line. There is no combat here, so the kill check is off. There is no navigation mesh either, so off-nav and unreachable are off; a bot rides its stage or the route, and the course puts it back when it arrives, falls or runs out of `RIDE_SECONDS`.

@@ -3,7 +3,7 @@ extends "headless_run_reach.gd"
 func _test_stages_descent() -> void:
 	_section("where bhop_g2g_stages' descent comes from")
 
-	var course := BhopStages._course()
+	var course := BhopStages._build_course()
 	var up := 0.0
 	var down := 0.0
 	var y := BhopStages.FLOOR_Y

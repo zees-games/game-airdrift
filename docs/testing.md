@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Testing: the suites, the tools, and what they cannot see
 
 `./game.sh test` parses every script and runs every suite in `SUITES` with a timeout and the stderr check; `./game.sh test NAME...` runs some; `./game.sh suites` lists them. Logs go to `.godot/test-logs/`. **Read a suite's stderr even when it exits 0**: a script error aborts that test, not the run (family [testing.md](../../../docs/testing.md)). Every suite counts its sections and its checks and exits 1 when either is off.

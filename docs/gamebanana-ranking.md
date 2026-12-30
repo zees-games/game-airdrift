@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The most popular surf and bunny-hop maps on GameBanana, and which we have
 
 Measured 2026-10-05 for nightly item gb-maps-1. This is the list the imports work down; re-run it rather than trusting it after a few months, because view counts move.

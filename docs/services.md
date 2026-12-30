@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Services: moderation, chat, voice, the vote, the browser, identity
 
 `AirdriftServices` builds gs-chat, gs-voice and gs-moderation on a dedicated server; `AirdriftIdentity` joins gs-cloud, gs-auth, gs-user and gs-platform; `AirdriftVote` is gs-vote over the map catalogue; `AirdriftBrowser` is gs-browser's client half; `AirdriftQuery` is what a browser is told. The rule each was added under: **a player who came to run must not be stopped by anything added for a player who came to do something else.**

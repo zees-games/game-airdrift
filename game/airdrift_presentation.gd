@@ -711,12 +711,16 @@ var _walkers: Array[Variant] = []
 
 ## Everybody on the map steps, once a frame. A rider is a Node3D moved by its controller, so
 ## the ground is the controller's own answer, not a ray.
-func keep_walkers(players: Array) -> void:
-	# The engine compares the two lists; the loop below runs only when somebody came or went.
-	if steps == null or players == _walkers:
-		return
+func keep_walkers(players: Array[Variant]) -> void:
+	# The engine compares the two lists.
+	if steps != null and players != _walkers:
+		_on_walkers_changed(players)
+
+
+## Somebody came or went.
+func _on_walkers_changed(players: Array[Variant]) -> void:
 	_walkers = players
-	var live: Array = []
+	var live: Array[Variant] = []
 	for p: Variant in players:
 		if not (p is Node3D) or not is_instance_valid(p):
 			continue

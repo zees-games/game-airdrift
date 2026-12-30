@@ -62,10 +62,8 @@ var ladders: Array[AABB] = []
 enum Kind { PUSH, GRAVITY, CONVEYOR, HURT, BLOCK }
 ## The number each [enum Kind] of volume acts by, by its key.
 const AMOUNTS: PackedStringArray = ["", "scale", "", "damage", "delay"]
-var _twin: Object = null
-## The list sizes [member _twin] was written from.
-var _twin_sizes := Vector4i(-1, -1, -1, -1)
-var _twin_blocks := -1
+## Counted up by [method reindex]; gs-sim reads the lists again when it moves.
+var reindexed := 0
 
 ## One player's memory of the volumes: which pushes held them on which tick, and which block they are standing on and
 ## since when, in gs-sim's `GSSimHullRider`.
@@ -135,25 +133,15 @@ static func make_course() -> Object:
 	return made
 
 
-## The lists in a `GSSimHullVolumes`, or null when the map has none. Written again when a list changes length; after an edit
-## in place, call [method reindex].
-# hot-script: one read a tick
-func ridden() -> Object:
-	var sizes := Vector4i(pushes.size(), gravity.size(), conveyors.size(), hurt.size())
-	if sizes != _twin_sizes or blocks.size() != _twin_blocks:
-		_twin_sizes = sizes
-		_twin_blocks = blocks.size()
-		_twin = _make_twin()
-	return _twin
-
-
 ## Reads the lists again on the next tick: for a script that changed a volume in place (its box, push, scale, damage or delay).
 func reindex() -> void:
-	_twin_blocks = -1
+	reindexed += 1
 
 
+## The lists in a `GSSimHullVolumes`, or null when the map has none. gs-sim asks again when a list changes length; after an
+## edit in place, call [method reindex].
 func _make_twin() -> Object:
-	if _twin_sizes == Vector4i.ZERO and _twin_blocks == 0:
+	if pushes.is_empty() and gravity.is_empty() and conveyors.is_empty() and hurt.is_empty() and blocks.is_empty():
 		return null
 	var twin: Object = ClassDB.instantiate(&"GSSimHullVolumes")
 	twin.begin(STAND_TOLERANCE)

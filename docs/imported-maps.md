@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Imported maps: the importer
 
 `tools/bsp_import.py` turns a compiled `.bsp` from the genre's maps into a map this game loads: geometry, the textures the file carried, the lighting its compiler baked, its start line, finish, stages, bonus tracks, pits, static props and what its brush entities do. An imported map is **content**: it is read, not rebuilt. How it is drawn is in [map-rendering.md](map-rendering.md), how it reaches a server and a client in [map-delivery.md](map-delivery.md), and every brush entity class and its handling in [brush-entities.md](brush-entities.md). The zones-file format is `maps/zones/README.md`.

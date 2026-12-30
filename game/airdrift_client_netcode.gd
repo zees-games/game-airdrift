@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 	_fold_clock()
 
 	if game != null:
-		AirdriftPresent.frame(game.players, delta)
+		AirdriftPresent.present(game.players, delta)
 		_present_others()
 		_use_key_frame(delta)
 	if bridge != null:

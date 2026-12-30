@@ -404,14 +404,13 @@ func _hidden(body: AirdriftPlayer) -> bool:
 	return true
 
 
+# native-twin: GSSimAirdriftCrew.show_others
 func _present_others() -> void:
 	if _crew == null:
 		return
 	var hide: bool = presentation != null and presentation.settings.get_bool(&"hide_others", false)
-	var shown := &""
-	if hide and player != null and game.spectate != null and game.spectate.is_spectating(player.player_id):
-		shown = StringName(game.spectate.target_of(player.player_id))
-	_crew.show_others(game.players, player, hide, shown, _watched_from_inside())
+	var watching: bool = hide and player != null and game.spectate != null and game.spectate.is_spectating(player.player_id)
+	_crew.show_others(game.players, player, hide, game.spectate.target_of(player.player_id) if watching else "", _watched_from_inside())
 
 
 var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "other runners are neither hidden nor shown")

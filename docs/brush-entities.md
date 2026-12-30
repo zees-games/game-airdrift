@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Brush entities, and what an imported map does with each
 
 Every brush entity the genre's level editor offers, and what `tools/bsp_import.py` and `tools/bsp_mechanics.py` make of it. The rule behind every row: **what a player feels standing in a volume is run, and the map's own logic is not.** This game is not a scripting engine, so an output that renames a player, a button that opens a door, a relay that enables a trigger are not executed. A teleport, a push, water, a ladder and a block that sinks under you are what a jump or surf map *is*, and a map plays wrong without them.

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The timer, records and runs
 
 gs-timer decides; this game acts, files and shows. The rules here are about what counts as a time.
@@ -8,7 +10,7 @@ Taint is gs-timer's own "assisted" mark (`GSTimerRun.tainted`): the run still fi
 
 | What | Effect on the run |
 | --- | --- |
-| An admin's noclip | Abandons the run it interrupts. `AirdriftPlayer._admin_help` taints any run while noclip is on, **every tick**, because a noclipped player can fly into a start zone and out again and begin a new one. |
+| An admin's noclip | Abandons the run it interrupts. gs-sim taints any run while noclip is on (`AirdriftPlayer._on_admin_help` reads the change), **every tick**, because a noclipped player can fly into a start zone and out again and begin a new one. |
 | An admin's speed or gravity step | Taints, every tick, the same way. |
 | An admin's teleport | Ends the run, like every teleport here. |
 | Freeze, blind | **Not** a taint: they can only cost a runner time. |

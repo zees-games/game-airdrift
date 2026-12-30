@@ -26,8 +26,12 @@ const AirdriftUnits := preload("airdrift_units.gd")
 
 const CHANNEL := "g2g.player"
 
-## Whether an admin's help was on last tick, so [method _admin_help] logs the edge.
+## Whether an admin's help is on. gs-sim marks the run every tick it is.
 var _assisted := false
+## The state's modifiers when [method _on_admin_help] last read them.
+var _helped_by: Array[Vector2i] = []
+## This player alone, for [method present].
+var _alone: Dictionary[Variant, Variant] = {}
 
 signal finished(run: GSTimerRun)
 
@@ -432,18 +436,21 @@ var after: Object = null
 
 ## Everything after a move. A subclass's own is called in its place, and may call this one; a subclass may also declare
 ## `_ask_modes(state)` or `_settle(state)` to replace that part alone.
+# native-twin: GSSimCourseTick.finish
 func _after_move(_state: GSFpsState) -> void:
 	after.finish(self)
 
 
-## Marks the run of a player an admin helps. Called by the native pass only while the state carries a modifier, and once after.
+## The state's modifiers changed: whether an admin helps this player now. gs-sim calls this on the change alone, and marks
+## the run itself every tick the help stays on.
 ##
 ## [b]An admin's help makes a run assisted, every tick it is on.[/b] Noclip abandons the run it interrupts
 ## (`AirdriftModTools`), but a noclipped player can fly into a start zone and out again and begin a new one, and a speed or
 ## gravity step is help on the ground. `taint` is gs-timer's own "assisted" mark, which `can_record` refuses, so the run
 ## still finishes and still shows and is simply never filed. Every tick rather than at the moment it is granted, because a
 ## run started afterwards has to carry it too. Freeze is not here: it can only cost a runner time.
-func _admin_help() -> void:
+func _on_admin_help() -> void:
+	_helped_by.assign(controller.state.modifiers)
 	var noclip := GSFpsAdminModifiers.is_noclipped(controller)
 	var speed := GSFpsAdminModifiers.speed_of(controller)
 	var pull := GSFpsAdminModifiers.gravity_of(controller)
@@ -452,14 +459,12 @@ func _admin_help() -> void:
 		timer.taint()
 	if helped == _assisted:
 		return
-	# Logged on the edge, not the tick: an operator asking "why was this run not filed" wants the moment the help went on,
-	# not 128 lines a second of it.
 	_assisted = helped
 	if helped:
-		GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {  # perf-lint: allow alloc on the edge only
+		GSLog.info(CHANNEL, "an admin's help is on this player; their runs are assisted", {
 			"player": String(name), "noclip": noclip, "speed": speed, "gravity": pull})
 	else:
-		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})  # perf-lint: allow alloc on the edge only
+		GSLog.info(CHANNEL, "an admin's help is off this player", {"player": String(name)})
 
 
 func fill_sample(sample: GSTimerSample) -> void:
@@ -497,8 +502,10 @@ func fill_sample(sample: GSTimerSample) -> void:
 ## networked case, which is exactly the set that is simulated here.
 ##
 ## The client presents every player in one call; this is one player on its own, and what an override calls as `super`.
+# native-twin: GSSimAirdriftPresent.present
 func present(delta: float) -> void:
-	AirdriftPresent.frame({player_id: self}, delta, true)
+	_alone[player_id] = self
+	AirdriftPresent.present(_alone, delta, true)
 
 
 ## The marker, sized to this game's hull: a runner is 32 units across, 0.61 m, and a ring as

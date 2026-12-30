@@ -279,7 +279,7 @@ func _command_for(bot: AirdriftPlayer, flat: Vector3, ramp: Vector3, pilot: GSBo
 		c = pilot.command(state)
 		_surfed += 1 if not state.is_grounded() else 0
 	elif router != null:
-		c = router.command(state, get_world_3d().direct_space_state, bot.controller.tunables, 1.0 / float(game.tick_rate))
+		c = router.on_command_asked(state, get_world_3d().direct_space_state, bot.controller.tunables, 1.0 / float(game.tick_rate))
 	elif ramp != Vector3.ZERO:
 		# Along the face, in the direction already moving (or the heading at a
 		# standstill), and strafe INTO it.

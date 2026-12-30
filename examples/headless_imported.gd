@@ -261,7 +261,7 @@ func _test_runs_its_route() -> void:
 	var ticks := int(ROUTE_SECONDS * float(game.tick_rate))
 	var t := 0
 	while t < ticks and finished.is_empty() and put_back.is_empty():
-		bot.controller.apply_command(router.command(bot.controller.state, space, bot.controller.tunables, delta))
+		bot.controller.apply_command(router.on_command_asked(bot.controller.state, space, bot.controller.tunables, delta))
 		await get_tree().physics_frame
 		t += 1
 	game.timers.effect_requested.disconnect(on_effect)

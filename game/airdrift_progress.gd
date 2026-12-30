@@ -230,7 +230,7 @@ func leave(player_id: StringName) -> void:
 	if not _attached:
 		return
 
-	_flush_movement(player_id)
+	_on_left_moving(player_id)
 	_flush_playtime(player_id, true)
 
 	var owed := float(_distance_owed.get(player_id, 0.0))
@@ -321,10 +321,11 @@ func points_of(player_id: StringName) -> int:
 ## so the whole new value is filed. The top speed is filed only when it beats the last one filed. The distance is
 ## horizontal, or a surf descent would credit a player for falling; half a metre or more in one tick is a respawn, a warp or
 ## a `!r` and not travel; and it is owed, and filed a metre at a time.
+# native-twin: GSSimCourseTick.sample
 func sample(delta: float) -> void:
 	if not _attached or _game == null:
 		return
-	_file_sampled(_game.course_tick.native.call(&"sample", _game.players, _movement_baseline, _last_position,  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+	_file_sampled(_game.course_tick.native.sample(_game.players, _movement_baseline, _last_position,
 		_distance_owed, _playtime, delta))
 
 
@@ -334,7 +335,7 @@ const SAMPLED: Array[StringName] = [
 
 ## Files the figures the native sample found: a player, a figure and its value in turn.
 # hot-script: files only what the native sample found
-func _file_sampled(found: Array) -> void:  # perf-lint: allow untyped_array gs-sim's mixed answer rows
+func _file_sampled(found: Array[Variant]) -> void:
 	for i in range(0, found.size(), 3):
 		var what: int = found[i + 1]
 		if what >= SAMPLED.size():
@@ -344,7 +345,7 @@ func _file_sampled(found: Array) -> void:  # perf-lint: allow untyped_array gs-s
 		record(found[i], SAMPLED[what], AirdriftUnits.to_units(value) if what == 3 else value)
 
 
-func _flush_movement(player_id: StringName) -> void:
+func _on_left_moving(player_id: StringName) -> void:
 	if not _movement_baseline.has(player_id) or _game == null:
 		return
 

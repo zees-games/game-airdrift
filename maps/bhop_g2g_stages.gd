@@ -3,7 +3,7 @@ func _build() -> void:
 	tier = 4
 	AirdriftGeometry.sun(self)
 
-	var course := _course()
+	var course := _build_course()
 
 	fallback_spawn_units = Vector3(0.0, FLOOR_Y + 8.0, START_Z - 96.0)
 
@@ -45,7 +45,7 @@ func _build() -> void:
 	# because a run that has not finished is a legitimate thing for a run to be.
 	#
 	# One function now answers "where is the finish", and the geometry and the zone both
-	# call it. That is this map's own rule -- `_course()` is the single source for the
+	# call it. That is this map's own rule -- `_build_course()` is the single source for the
 	# blocks -- applied to the one place that was still doing the arithmetic twice.
 	var end_at := _pad_centre(last)
 
@@ -203,7 +203,7 @@ static func build_zones() -> GSTimerZoneSet:
 	zones.meta["author"] = "airdrift"
 
 	var main := GSTimerTrack.MAIN
-	var course := _course()
+	var course := _build_course()
 	var last: Dictionary = course[course.size() - 1]
 
 	zones.add(zone_box(GSTimerZone.Kind.START, main,

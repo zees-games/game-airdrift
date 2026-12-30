@@ -264,7 +264,7 @@ func _gather(book: Object) -> void:
 	_at.resize(n)
 	_velocity.resize(n)
 	_book_slots.resize(n)
-	var stands: PackedVector3Array = game.course_tick.native.call(&"standing", ids, game.players)  # perf-lint: allow dynamic_call a native class reached by name, once a tick
+	var stands: PackedVector3Array = game.course_tick.native.standing(ids, game.players)
 	for i in n:
 		var player: AirdriftPlayer = game.players.get(ids[i])
 		var rider: Rider = _riders.get(ids[i])
@@ -505,12 +505,12 @@ func _start_nav() -> void:
 		return
 	nav = script.new()
 	nav.begin(map, map.get_world_3d(), player.controller.tunables, course.start, course.goal_centre,
-		PackedVector3Array([course.start]), nav_cache_dir, _in_pits, String(game.maps.current.id))
+		PackedVector3Array([course.start]), nav_cache_dir, _build_pit_mask, String(game.maps.current.id))
 
 
 ## A byte a point: whether a bot there would be put back by the course, in a pit or under the floor. One
 ## native call, or the course's own [code]event_at[/code] a point when it has to be asked in script.
-func _in_pits(at: PackedVector3Array) -> PackedByteArray:
+func _build_pit_mask(at: PackedVector3Array) -> PackedByteArray:
 	var events := PackedByteArray()
 	var zones := course as AirdriftSurfCourse
 	if zones != null:
@@ -628,7 +628,7 @@ func _bind_native(route: AirdriftRouteBot) -> void:
 		_native_routes = ClassDB.instantiate(&"GSSimRouteBots")
 		_native_route_id = -1
 	if _native_route_id < 0 or not is_same(_native_points, _route_points):
-		_native_route_id = AirdriftRouteBot.add_to(_native_routes, _route_points, course.goal_centre)
+		_native_route_id = AirdriftRouteBot.register_route(_native_routes, _route_points, course.goal_centre)
 		_native_points = _route_points
 	route.bind_native(_native_routes, _native_route_id)
 

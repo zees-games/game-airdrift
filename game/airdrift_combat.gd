@@ -520,6 +520,7 @@ var _resting := RestingHands.new()
 
 ## One armed player's tick; what it fired is added to [param shots]. gs-sim ticks every player itself and calls this only
 ## where a class overrides it.
+# native-twin: GSSimAirdriftHands.one
 func _tick_kit(id: StringName, delta: float, shots: Array[GSShot]) -> void:
 	_resting.one(self, id, delta, shots)
 

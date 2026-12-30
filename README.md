@@ -359,6 +359,29 @@ Every game below runs on the same GameSpice addons as this one, which makes them
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/brush-entities.md`](docs/brush-entities.md): Every brush entity class and what the importer and AirdriftMapMechanics make of it.
+- [`docs/client.md`](docs/client.md): Field of view, the camera and the player's own body, avatars, keys, the pointer, menus (gs-menu), the HUD, the flashlight, presentation and sound,...
+- [`docs/comment-notes.md`](docs/comment-notes.md): The longer reasoning that used to sit above code in the files below, kept here when the comment was cut to its summary.
+- [`docs/gamebanana-ranking.md`](docs/gamebanana-ranking.md): Candidate maps for import, ranked, and why each was or was not taken.
+- [`docs/history.md`](docs/history.md): Bugs this game found and how they looked.
+- [`docs/imported-maps.md`](docs/imported-maps.md): The importer: scale and axes, zones and the zones file, pits, spawns, the solid as convex brushes, roles from slope, what brush entities do,...
+- [`docs/map-delivery.md`](docs/map-delivery.md): The catalogue with no list, airdrift-maps and owners, pack versions, the map-change protocol and the trusted template, rotation and the map list.
+- [`docs/map-rendering.md`](docs/map-rendering.md): Lighting, the lightmap atlas, translucency, glass and water, stand-in textures and the prototype grid, skies, static prop lighting, the surface...
+- [`docs/maps.md`](docs/maps.md): The three hand-built maps: the default map, geometry and zones from one list, export_zones, pits per route, the stages map, surface roles, the survey.
+- [`docs/modes.md`](docs/modes.md): Layers over the timer: deathmatch, the fire bit, hunters, practice blocks, effects, spectating.
+- [`docs/movement.md`](docs/movement.md): Genre units and the one conversion boundary, auto-bhop and the styles, the prestrafe, movement effects as styles, the player stack (spawns per...
+- [`docs/netcode.md`](docs/netcode.md): The bridge, the movement config on the wire, the tick rate, drawing between ticks, what a connected player sees, wire rules, hunters, what a full...
+- [`docs/not-yet.md`](docs/not-yet.md): What is declared but not built: Workshop maps load as timer courses only.
+- [`docs/routes.md`](docs/routes.md): What a jump reaches (RUN and CHAIN), every bonus route and how its bot drives it, the route bot and replay follower for imported maps.
+- [`docs/services.md`](docs/services.md): Admin tools (blind, beacon), chat and voice, the vote and its clock, the server browser, identity, statistics.
+- [`docs/soak.md`](docs/soak.md): ./game.sh soak [map] [minutes] runs tools/soak.tscn: four of the game's course-riding bots (game/airdrift_bots.gd) on one map, driven by gs-bot's...
+- [`docs/stock-props.md`](docs/stock-props.md): A map's pakfile carries only the models its mapper added; a prop that names a model from the original game's archives is counted and not drawn...
+- [`docs/testing.md`](docs/testing.md): The suites and what each proves, lists asserted both ways, checks that could not fail, the tools.
+- [`docs/timer.md`](docs/timer.md): What taints a run, the record's ghost and replays, stages and restarts and R, records, standings, the SQL store, points, statistics, how a run...
+- [`docs/touch.md`](docs/touch.md): Phones and tablets: gs-mobile's stick, drag-look and buttons, the two samplers, the emulated mouse, the server's cvars.
+
 ## Status
 
 - This game is still a big work in progress and in development. A lot of it works, but it is not ready for general release or use yet.

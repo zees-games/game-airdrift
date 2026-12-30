@@ -187,13 +187,13 @@ func step(budget_usec: int) -> bool:
 			State.BAKING:
 				if not _baked:
 					return true
-				_finish_bake()
+				_on_bake_ready()
 			State.ANNOTATING:
 				_step_annotating()
 			State.GRAPH:
 				_build_graph()
 			State.PLAN:
-				_plan()
+				_build_plan()
 		var took := (Time.get_ticks_usec() - began) / 1000.0
 		worst_step_ms = maxf(worst_step_ms, took)
 		var phase: String = State.keys()[state].to_lower()
@@ -219,7 +219,7 @@ func _fail(why: String) -> void:
 
 # --- Bake and annotate ---------------------------------------------------------
 
-func _finish_bake() -> void:
+func _on_bake_ready() -> void:
 	phase_ms["bake"] = _lap()
 	if _mesh.get_polygon_count() == 0:
 		_fail("the bake found nowhere to walk")
@@ -276,7 +276,7 @@ func _step_annotating() -> void:
 func _build_graph() -> void:
 	_native = ClassDB.instantiate(NATIVE)
 	_centres = _native.load(_mesh)
-	_blocked = _avoided(_centres)
+	_blocked = _build_avoided(_centres)
 	_blocked_count = _blocked.count(1)
 	var ends := PackedVector3Array()
 	var followed := PackedInt32Array()
@@ -286,7 +286,7 @@ func _build_graph() -> void:
 			followed.append(index)
 			ends.append(link["from"])
 			ends.append(link["to"])
-	var avoided := _avoided(ends)
+	var avoided := _build_avoided(ends)
 	var link_blocked := PackedByteArray()
 	link_blocked.resize(annotations.links.size())
 	for i in followed.size():
@@ -297,7 +297,7 @@ func _build_graph() -> void:
 
 
 ## One byte a point: where [member _avoid] says no bot goes. Nowhere without a rule.
-func _avoided(at: PackedVector3Array) -> PackedByteArray:
+func _build_avoided(at: PackedVector3Array) -> PackedByteArray:
 	if _avoid.is_valid():
 		return _avoid.call(at)
 	var none := PackedByteArray()
@@ -305,7 +305,7 @@ func _avoided(at: PackedVector3Array) -> PackedByteArray:
 	return none
 
 
-func _plan() -> void:
+func _build_plan() -> void:
 	var planned: Dictionary[Variant, Variant] = _native.plan(_start, _goal, {
 		"drop": GSNpcAiNavAnnotations.LINK_DROP, "gap": GSNpcAiNavAnnotations.LINK_JUMP_GAP,
 		"tolerance": TOLERANCE, "walk": WALK_RADIUS, "ledge": LEDGE_RADIUS, "landing": LANDING_RADIUS})

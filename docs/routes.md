@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Routes, reach and the bots that run them
 
 Every bonus on the hand-built maps is driven end to end by a bot in `headless_run`, which means the geometry, the zones, the splits and the end line are proved by something other than reading them. The imported maps have a route bot and a replay follower of their own, at the end of this file.

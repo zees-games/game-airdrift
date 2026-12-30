@@ -350,6 +350,7 @@ func tick(delta: float) -> void:
 ## that matters.
 ##
 ## A server without deathmatch has no health at all: everybody is whole there.
+# native-twin: GSSimAirdriftCrew.standing
 func _report_players() -> void:
 	if _crew == null:
 		return
@@ -371,6 +372,7 @@ func note_fire(player_id: Variant, origin: Vector3) -> void:
 
 ## Who there is to hunt, where, and how loud. Loudness is a radius that grows with speed: a player at 3000 u/s is heard
 ## across the map and one standing on the start pad is not heard at all.
+# native-twin: GSSimAirdriftCrew.sensed
 func _sense_players() -> void:
 	if _crew == null:
 		return

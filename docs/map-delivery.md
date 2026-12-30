@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Maps: the catalogue, delivery and the change protocol
 
 ## Maps are dropped in, not listed

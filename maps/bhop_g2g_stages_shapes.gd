@@ -33,7 +33,7 @@ const AirdriftReach := preload("../game/airdrift_reach.gd")
 ## 5  the zigzag     blocks alternating left and right.   Both directions.
 ## [/codeblock]
 ##
-## [b]Everything is derived from a cursor.[/b] `_course()` walks a position and a
+## [b]Everything is derived from a cursor.[/b] `_build_course()` walks a position and a
 ## heading and returns every block; the geometry and the zones both read that one list,
 ## so a stage line cannot drift from the block it is drawn on. That is `AirdriftMap`'s rule
 ## and it matters more here than on a straight course — a hand-placed line on a map that
@@ -337,7 +337,7 @@ static func bend_pad() -> Dictionary:
 ## a map whose stage lines drift off their blocks the first time somebody changes a gap,
 ## and nothing anywhere reports it: the run still finishes, the splits are just taken
 ## somewhere else.
-static func _course() -> Array:
+static func _build_course() -> Array:
 	var out: Array = []
 
 	# The cursor: where the next block goes, and which way the course is heading.
@@ -407,7 +407,7 @@ static func _course() -> Array:
 
 ## The last block of stage [param number], counted from 1.
 static func stage_block(number: int) -> Dictionary:
-	var course := _course()
+	var course := _build_course()
 
 	for block: Dictionary in course:
 		if int(block["stage"]) == number and bool(block["stage_end"]):
