@@ -74,47 +74,6 @@ func _tune_rules(r: GSSpectatorRules) -> GSSpectatorRules:
 	return r
 
 
-func _participants() -> PackedStringArray:
-	var ids: Array = game.players.keys()
-	# By text: the keys are StringNames, which sort() orders by interning, not by name.
-	ids.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
-	var out := PackedStringArray()
-	for id: Variant in ids:
-		out.append(String(id))
-	return out
-
-
-## The side they are actually on. gs-spectate treats 0 as "no team"; a hardcoded 1 made
-## everybody a team-mate of everybody. The stack is built before anything can spectate.
-func _team_of(key: String) -> int:
-	return game.player_stack.team_index_of(key) if game.player_stack != null else 0
-
-
-func _is_alive(key: String) -> bool:
-	var player: AirdriftPlayer = game.players.get(StringName(key), null)
-	if player == null:
-		return false
-	if game.combat == null or not game.combat.enabled:
-		# With no deathmatch there is nothing to be dead of, and answering "false" here
-		# would make every runner unwatchable.
-		return true
-	var health := game.combat.health_of(StringName(key))
-	return health == null or health.alive
-
-
-func _pose_of(key: String) -> Transform3D:
-	var player: AirdriftPlayer = game.players.get(StringName(key), null)
-	if player == null or player.controller == null:
-		return Transform3D.IDENTITY
-	var state := player.controller.state
-	var basis := Basis.from_euler(Vector3(deg_to_rad(state.pitch), deg_to_rad(state.yaw), 0.0))
-	return Transform3D(basis, player.eye_position())
-
-
-func _current_tick() -> int:
-	return game.current_tick()
-
-
 func tick(_delta: float) -> void:
 	advance_live()
 
