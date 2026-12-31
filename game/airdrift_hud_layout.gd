@@ -173,69 +173,6 @@ func shown_id() -> StringName:
 	return followed_id if followed_id != &"" else player_id
 
 
-## Puts every movable piece where the layout says. Every frame, because two of them change
-## size with what they show — the clock's block grows a line when a stage starts, and the
-## spectator list with every name — and a piece anchored by its centre has to be re-centred.
-func place() -> void:
-	if timer_hud == null or not is_inside_tree():
-		return
-	var area := size
-
-	# The clock: a corner placement, or a dragged centre.
-	if positions.has(&"timer"):
-		var block := _timer_block()
-		timer_hud.corner = GSTimerHud.Placement.TOP_LEFT
-		timer_hud.margin = _clamp_into(_centre_of(&"timer", area) - block * 0.5, block, area)
-	else:
-		timer_hud.corner = PLACEMENTS.get(_timer_placement, GSTimerHud.Placement.BOTTOM_CENTRE)
-		timer_hud.margin = TIMER_MARGIN_TOP if String(_timer_placement).begins_with("top") else TIMER_MARGIN
-
-	# The keys: under the clock wherever the clock is, and over it only when the clock sits
-	# so low there is no room beneath.
-	var keys_size := _keys.get_combined_minimum_size()
-	keys_size.x = maxf(keys_size.x, 260.0)
-	if positions.has(&"keys"):
-		_put(_keys, _clamp_into(_centre_of(&"keys", area) - keys_size * 0.5, keys_size, area), keys_size)
-	else:
-		var clock := element_rect(&"timer")
-		var below := clock.position.y + clock.size.y + KEYS_GAP
-		var y := below if below + keys_size.y <= area.y - 8.0 else clock.position.y - keys_size.y - KEYS_GAP
-		if clock.size == Vector2.ZERO:
-			y = area.y - 80.0
-		var x := clock.get_center().x - keys_size.x * 0.5 if clock.size != Vector2.ZERO \
-			else (area.x - keys_size.x) * 0.5
-		_put(_keys, _clamp_into(Vector2(x, y), keys_size, area), keys_size)
-	_keys.visible = _show_keys
-
-	# The status line: the whole top edge, or its own width where it was dragged.
-	_status.visible = _show_status
-	if positions.has(&"status"):
-		var status_size := _status.get_combined_minimum_size()
-		status_size.x = maxf(status_size.x, 200.0)
-		_put(_status, _clamp_into(_centre_of(&"status", area) - status_size * 0.5, status_size, area), status_size)
-	else:
-		_put(_status, Vector2(0.0, 14.0), Vector2(area.x, 26.0))
-
-	# The weapon: bottom right, and over the clock when the clock was put there. Not one of
-	# the layout editor's ELEMENTS: it is empty on every server but a deathmatch one.
-	# 24 in from the edge, not 10: the plate overhangs the control by 14 on the right.
-	var ammo_size := Vector2(290.0, 70.0)
-	var ammo_at := Vector2(area.x - ammo_size.x - 24.0, area.y - ammo_size.y - 14.0)
-	var clock_rect := element_rect(&"timer")
-	if clock_rect.intersects(Rect2(ammo_at, ammo_size)):
-		ammo_at.y = clock_rect.position.y - ammo_size.y - 8.0
-	_put(ammo, _clamp_into(ammo_at, ammo_size, area), ammo_size)
-	var icon_size := Vector2(ammo_size.x, 56.0)
-	_put(weapon_icon, _clamp_into(Vector2(ammo.position.x, ammo.position.y - icon_size.y - 2.0), icon_size, area), icon_size)
-
-	# The spectator list: down the right, centred vertically.
-	var list_size := _list_size()
-	if positions.has(&"spectators"):
-		_put(_spectators, _clamp_into(_centre_of(&"spectators", area) - list_size * 0.5, list_size, area), list_size)
-	else:
-		_put(_spectators, Vector2(area.x - list_size.x - 18.0, (area.y - list_size.y) * 0.42), list_size)
-
-
 ## Where piece [param id] is drawn now, in this HUD's coordinates. What the layout editor
 ## draws a frame round and picks with the mouse.
 func element_rect(id: StringName) -> Rect2:
@@ -306,26 +243,6 @@ func _timer_origin(block: Vector2) -> Vector2:
 		GSTimerHud.Placement.BOTTOM_LEFT, GSTimerHud.Placement.BOTTOM_CENTRE, GSTimerHud.Placement.BOTTOM_RIGHT:
 			out.y = size.y - block.y - timer_hud.margin.y
 	return out
-
-
-func _centre_of(id: StringName, area: Vector2) -> Vector2:
-	var at := positions[id] as Vector2
-	return Vector2(at.x * area.x, at.y * area.y)
-
-
-static func _clamp_into(origin: Vector2, piece: Vector2, area: Vector2) -> Vector2:
-	return Vector2(
-		clampf(origin.x, 0.0, maxf(area.x - piece.x, 0.0)),
-		clampf(origin.y, 0.0, maxf(area.y - piece.y, 0.0))
-	)
-
-
-## A Control placed by hand: top-left anchors, then the position and size. Offsets are set
-## through `position`/`size`, which with all four anchors at zero is the same thing.
-static func _put(c: Control, at: Vector2, extent: Vector2) -> void:
-	c.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	c.position = at
-	c.size = extent
 
 
 func _label(p_name: String, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:

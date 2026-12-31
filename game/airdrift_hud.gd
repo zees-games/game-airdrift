@@ -226,33 +226,6 @@ func confirm_hit(victim: int, amount: float, point: Vector3, killed: bool, heads
 	damage_numbers.add(victim, amount, point, headshot)
 
 
-## The counter for [param player]'s weapon in hand; cleared for null (watching somebody
-## else, whose weapon this client is never sent) or empty hands.
-func show_weapon(player: AirdriftPlayer) -> void:
-	if ammo == null:
-		return
-	var id: StringName = player.held_weapon if player != null else &""
-	if id == &"":
-		ammo.clear()
-		weapon_icon.visible = false
-		return
-	var sprite := AirdriftWeaponIcons.shared.texture(id)
-	weapon_icon.texture = sprite
-	weapon_icon.visible = sprite != null
-	AirdriftWeaponIcons.shared.filter(weapon_icon, true)
-	var def: GSWeaponDef = _weapon_defs().get(id)
-	ammo.show_ammo(def.display_name if def != null else String(id), -1, -1, false, true)
-
-
-static var _defs: Dictionary = {}
-
-
-static func _weapon_defs() -> Dictionary:
-	if _defs.is_empty():
-		_defs = AirdriftArsenal.weapon_table()
-	return _defs
-
-
 ## The ring round the crosshair that fills while the use key is held over a dropped weapon, 0..1.
 func set_hold_progress(fraction: float) -> void:
 	if _crosshair != null:
@@ -264,75 +237,6 @@ func notice(text: String) -> void:
 	_notice_until = Time.get_ticks_msec() / 1000.0 + 4.0
 
 
-func _process(delta: float) -> void:
-	present_blind(delta)
-
-	if game == null:
-		return
-
-	if Time.get_ticks_msec() / 1000.0 > _notice_until:
-		_notice.text = ""
-
-	place()
-
-	var player: AirdriftPlayer = game.players.get(shown_id())
-	if player == null:
-		player = game.players.get(player_id)
-	if player == null:
-		return
-
-	var state := player.controller.state
-
-	show_weapon(game.players.get(player_id) if shown_id() == player_id else null)
-
-	timer_hud.style_name = player.timer_style.display_name if player.timer_style != null else ""
-	timer_hud.show_run(player.timer.run if player.timer != null else null, player.speed(),
-		player.controller.stats.to_dictionary())
-	if splits_panel != null and splits_panel.visible:
-		splits_panel.show_run(player.timer.run if player.timer != null else null)
-
-	# The key display. Read from the state's own buttons — what the SIMULATION saw —
-	# rather than from Input, so it shows what the server would show for a replay.
-	var cmd := player.controller.current_command
-	var move := cmd.move if cmd != null else Vector2.ZERO
-	var buttons := cmd.buttons if cmd != null else 0
-
-	# No speed here: `GSTimerHud` draws it, and the same number twice was the old layout.
-	_keys.show_input(move, buttons & GSFpsCommand.BUTTON_JUMP != 0,
-		buttons & GSFpsCommand.BUTTON_CROUCH != 0)
-
-	# No track either: `GSTimerHud` draws it beside the style.
-	var parts := PackedStringArray([
-		game.maps.current.label() if game.maps.current != null else "-",
-	])
-
-	# No limit (offline, by default) is no clock, not "0:00": the same rule as a vote with none.
-	var local := game.maps.time_limit.formatted_remaining() if game.maps.time_limit.duration > 0.0 else ""
-	var time_left := time_left_text(clock_view, local, Time.get_ticks_msec() / 1000.0)
-
-	# Nothing when the vote has no clock, rather than "no limit": a slot players learn to skip.
-	if time_left != "":
-		parts.append(time_left)
-
-	parts.append("autobhop %s" % ("on" if game.config.auto_bhop else "off"))
-	# In words: the enum's own name ("FIRST_PERSON") is a debug string on a player's screen.
-	if player.camera != null:
-		parts.append("third person" if player.camera.is_third_person() else "first person")
-
-	if player.timer != null and player.timer.run.used_checkpoints:
-		parts.append("PRACTICE")
-
-	if state.is_grounded():
-		parts.append("ground")
-
-	_status.text = "   ·   ".join(parts)
-
-
-## Fades [member blind_overlay] toward whether the followed player is blinded.
-##
-## Read off the player rather than pushed by anybody, because the flag arrives in a
-## snapshot on a networked client and is set directly offline, and a HUD that had to be
-## told would need telling from two places. Public so a check can step it.
 ## Where the timer's plate is drawn, in screen pixels, or an empty rect while it draws none.
 ##
 ## For the chat box, which sits on its own unscaled layer bottom-left and has to stay out of
@@ -354,25 +258,6 @@ func timer_rect() -> Rect2:
 func _viewer_alive() -> bool:
 	var health: GSHealth = game.combat.health_of(player_id) if game != null and game.combat != null else null
 	return health == null or health.alive
-
-
-func present_blind(delta: float) -> void:
-	if blind_overlay == null:
-		return
-
-	var player: AirdriftPlayer = game.players.get(player_id) if game != null else null
-	var want := 1.0 if player != null and player.blinded else 0.0
-	blind_overlay.modulate.a = move_toward(
-		blind_overlay.modulate.a, want, maxf(delta, 0.0) / BLIND_FADE_SEC
-	)
-	blind_overlay.visible = blind_overlay.modulate.a > 0.0
-
-	if blind_overlay.visible and is_inside_tree():
-		# The whole viewport, in this HUD's own coordinates — whatever its parent and the
-		# interface scale did to where this HUD starts.
-		var inverse := get_global_transform().affine_inverse()
-		blind_overlay.position = inverse * Vector2.ZERO
-		blind_overlay.size = inverse.basis_xform(get_viewport_rect().size)
 
 
 ## The line a map change puts on screen: the map, and who made it when that is known.

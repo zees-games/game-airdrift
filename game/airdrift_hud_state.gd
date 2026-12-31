@@ -1,4 +1,4 @@
-extends Control
+extends GSSimAirdriftHudNode
 
 const AirdriftConfig := preload("airdrift_config.gd")
 const AirdriftGame := preload("airdrift_game.gd")
@@ -32,6 +32,9 @@ var hit_marker: GSHitMarker = null
 ## The weapon in hand under deathmatch, bottom right: its name alone, because both weapons
 ## have no magazine and an endless reserve (`AirdriftArsenal`), and "∞ | ∞" is a count that never
 ## moves. Nothing at all on a pure timer server.
+var _weapon_shown: StringName = &""
+var _weapon_table: Dictionary = AirdriftArsenal.weapon_table()
+var _icons := AirdriftWeaponIcons.shared
 var ammo: GSAmmoCounter = null
 ## The held weapon's sprite over [member ammo] (`cl_weapon_icons`); hidden when it has none.
 var weapon_icon: TextureRect = null
