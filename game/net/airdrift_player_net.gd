@@ -130,18 +130,3 @@ func _register_net_vars() -> void:
 	# a late join is corrected by the next one. Owner only, because nobody else's screen
 	# shows it; four bits, and nothing on a tick it did not change.
 	replicate(&"net_weapon", GSNetVar.Type.UINT).bits(4).to_owner_only()
-
-
-func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	if _work != null:
-		_work.apply_input(self, input)
-
-
-## On the authority the whole game ticks as one — every player moves, then every
-## timer sees the positions the moves produced — so the first behaviour through
-## drives the game and the rest find it done. On a predicting client there is one
-## predicted player, and simulating it directly is the whole of what a client may
-## compute.
-func _net_simulate(tick: int, delta: float) -> void:
-	if _work != null:
-		_work.simulate(self, tick, delta)
