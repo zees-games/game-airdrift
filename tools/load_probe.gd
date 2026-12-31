@@ -199,7 +199,6 @@ func _tick_once(bridge: AirdriftNetBridge, net: GSNetManager, tick: int) -> Pack
 	var started := Time.get_ticks_usec()
 	bridge._tick = tick
 	bridge._game_ticked_for = -1
-	bridge._watch_hunters()
 	net.clock.tick = maxi(net.clock.tick, tick)
 	var identities: Array[GSNetIdentity] = net.registry.all()
 	var step := net.clock.tick_duration()
