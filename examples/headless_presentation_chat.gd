@@ -354,7 +354,7 @@ func _test_blind_and_beacon() -> void:
 	hud.timer_hud.size = Vector2(1280.0, 720.0)
 	var plate := hud.timer_rect()
 	var box := _make()
-	var fitted := AirdriftPresentation.chat_width_beside(plate, box.chat_window, 720.0)
+	var fitted := GSSimAirdriftTails.chat_width(plate, box.chat_window, 720.0)
 	_check(
 		plate.size.x > 0.0 and box.chat_window.margin_left + fitted <= plate.position.x,
 		"a full chat log stays left of the timer's plate (%.0f wide at x %.0f)" % [plate.size.x, plate.position.x],

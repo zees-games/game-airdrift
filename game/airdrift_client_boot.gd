@@ -276,9 +276,7 @@ func _build_ragdolls() -> void:
 		)
 		game.combat.player_respawned.connect(rise)
 		# The deagle and the knife are heard (gs-audio's weapon stock).
-		game.combat.weapon_used.connect(func(_id: StringName, weapon: StringName, at: Vector3) -> void:
-			var cam: Camera3D = player.camera.active() if player != null and player.camera != null else null
-			presentation.on_weapon_used(weapon, at, cam.global_position if cam != null else at))
+		game.combat.weapon_used.connect(Callable(presentation._tails, &"used").bind(self))
 		game.combat.weapon_dry.connect(func(_id: StringName, at: Vector3) -> void:
 			presentation.on_weapon_dry(at))
 		game.combat.weapon_equipped.connect(func(id: StringName, weapon: StringName, at: Vector3) -> void:
@@ -505,12 +503,7 @@ func _wire_bridge_world() -> void:
 	)
 	bridge.match_end_received.connect(_match_over)
 	# Everybody else's shots: the local player's own is predicted by the combat layer here.
-	bridge.shot_received.connect(func(who: StringName, weapon: StringName, at: Vector3) -> void:
-		if player != null and who == player.player_id:
-			return
-		var cam: Camera3D = player.camera.active() if player != null and player.camera != null else null
-		presentation.on_weapon_used(weapon, at, cam.global_position if cam != null else at)
-	)
+	bridge.shot_received.connect(Callable(presentation._tails, &"heard").bind(self))
 	# The server's sv_ragdoll* set: this end draws the bodies. An older shell's link cannot
 	# say, and the rules keep their defaults.
 	if link != null:

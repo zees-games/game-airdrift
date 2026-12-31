@@ -237,24 +237,6 @@ func notice(text: String) -> void:
 	_notice_until = Time.get_ticks_msec() / 1000.0 + 4.0
 
 
-## Where the timer's plate is drawn, in screen pixels, or an empty rect while it draws none.
-##
-## For the chat box, which sits on its own unscaled layer bottom-left and has to stay out of
-## a plate that this HUD's scale and the player's placement decide.
-func timer_rect() -> Rect2:
-	if timer_hud == null or not timer_hud.is_visible_in_tree():
-		return Rect2()
-
-	var plate := timer_hud.block_size()
-
-	if plate == Vector2.ZERO:
-		return Rect2()
-
-	var origin: Vector2 = timer_hud.call("_plate_origin", plate)
-	var xf := timer_hud.get_global_transform_with_canvas()
-	return Rect2(xf * origin, xf.basis_xform(plate))
-
-
 func _viewer_alive() -> bool:
 	var health: GSHealth = game.combat.health_of(player_id) if game != null and game.combat != null else null
 	return health == null or health.alive

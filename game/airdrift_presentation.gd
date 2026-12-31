@@ -1,7 +1,6 @@
 extends "airdrift_presentation_schema.gd"
 
 const AirdriftWeaponIcons := preload("airdrift_weapon_icons.gd")
-const AirdriftUnits := preload("airdrift_units.gd")
 const AirdriftAmbience := preload("airdrift_ambience.gd")
 
 ## Settings, audio, effects and a console, on a client whose whole output is a number.
@@ -349,52 +348,11 @@ func _build_chat() -> void:
 	_chat_layer.add_child(chat_window)
 
 
-## The box's width when nothing is beside it, the narrowest it is squeezed to, and the gap
-## it keeps from the timer's plate.
+## The box's width when nothing is beside it. `GSSimAirdriftTails.fit_chat` narrows it each frame, so a full log stays
+## left of the timer's plate, which moves with the player's placement setting and the interface scale.
 const CHAT_WIDTH := 460.0
-const CHAT_MIN_WIDTH := 240.0
-const CHAT_GAP := 12.0
 
 
-## Narrows the box so a full log stays left of the timer's plate.
-##
-## [b]Bottom left is not free at every width.[/b] The plate is bottom CENTRE, 428 wide at
-## 1280, so its left edge is at 426 and a 460-wide box from 16 drew its wrapped lines over
-## "0 u/s" (seen in a game-ballot frame). Called every frame with [method AirdriftHud.timer_rect]:
-## the plate moves with the player's placement setting and the interface scale.
-func fit_chat_beside(plate: Rect2) -> void:
-	if chat_window == null or not chat_window.is_inside_tree():
-		return
-
-	var w := chat_width_beside(plate, chat_window, chat_window.get_viewport_rect().size.y)
-
-	if not is_equal_approx(w, chat_window.width):
-		chat_window.width = w
-		chat_window.offset_right = chat_window.margin_left + w
-
-
-## The width a box may have beside [param plate] on a screen [param screen_height] tall.
-## Snapped to 16 pixels, so a plate that grows a digit does not re-wrap the log every frame.
-static func chat_width_beside(plate: Rect2, window: GSChatWindow, screen_height: float) -> float:
-	if plate.size.x <= 0.0:
-		return CHAT_WIDTH
-
-	var log_top := screen_height - (
-		window.margin_bottom + window.entry_height
-		+ float(window.max_lines) * (window.line_height + window.line_gap)
-	)
-
-	if plate.end.y <= log_top or plate.position.x <= window.margin_left:
-		return CHAT_WIDTH
-
-	var room := floorf((plate.position.x - window.margin_left - CHAT_GAP) / 16.0) * 16.0
-	return clampf(room, CHAT_MIN_WIDTH, CHAT_WIDTH)
-
-
-## Puts one binding from the settings document onto its action.
-##
-## Empty is left alone rather than applied: a settings file somebody cleared the field in
-## would otherwise unbind chat with no way to get it back from inside the game.
 func _bind_chat(action: StringName, text: String) -> void:
 	if action == &"" or text.strip_edges() == "":
 		return
@@ -437,20 +395,6 @@ func _apply_chat_visibility() -> void:
 
 # --- What the game asks for -------------------------------------------------
 
-# native-twin: GSSimAirdriftTails.step
-func present(delta: float, eye: Vector3, forward: Vector3) -> void:
-	audio.listener_position = eye
-	fx.viewer_position = eye
-	fx.viewer_forward = forward
-	fx.advance(delta)
-	if _tails != null:
-		_tails.step(audio, db_to_linear(GSWeaponSound.TAIL_GAIN_DB), delta)
-
-
-func camera_shake() -> Vector3:
-	return fx.shake.offset()
-
-
 ## Whether something on screen owns the keyboard right now.
 ##
 ## [b]The chat box belongs here for the reason the console does[/b], and on a timer server
@@ -466,65 +410,11 @@ func swallows_input() -> bool:
 	return chat_window != null and chat_window.is_open()
 
 
-## Called once a tick with the local player's movement state.
-##
-## [b]Watched rather than listened for, and it is the same argument this family made about
-## eating in a 2D arena:[/b] a landing fires on the authority, which on a netted client is
-## somewhere else — so a client that hooked a signal would be silent online and perfectly
-## noisy offline, which is the kind of difference nothing catches. What a player perceives
-## is their own feet touching the ground, and that arrives either way.
-func watch_movement(grounded: bool, speed: float, at: Vector3) -> void:
-	if grounded and not _was_grounded:
-		# The pitch is the speed. A runner cannot see their own velocity while looking at
-		# a ramp, and a landing that sounds different at 400 units and at 1200 is the
-		# cheapest speedometer there is.
-		audio.play_at(&"land", at, 1.0, clampf(0.75 + speed / 2000.0, 0.6, 1.6))
-		fx.spawn(&"land_shake", Transform3D.IDENTITY)
-	elif _was_grounded and not grounded:
-		audio.play(&"jump")
-	_was_grounded = grounded
-	_last_at = at
-	if ambience != null and settings != null:
-		ambience.drive = wind_level(
-			speed * AirdriftUnits.UNITS_PER_METRE,
-			settings.get_float(&"snd_wind_min", 0.3),
-			settings.get_float(&"snd_wind_max", 1.1),
-			settings.get_float(&"snd_wind_full_speed", 1500.0)) / GSAudioAmbience.DEFAULT_LEVEL
-
-
-## The stock weapon sound each of this game's two weapons plays (gs-audio's weapon stock,
-## in the catalogue through GSAudioStock.add_to).
-const WEAPON_SOUNDS := {&"deagle": &"weapon_magnum_fire", &"knife": &"weapon_swing"}
-
-## Beyond this, a deagle is heard as its distant recording.
-const FAR_METRES := 60.0
-
-
 ## Whether the listener stands under a roof, stepped by the client each frame: roofed, a deagle shot is followed by its room tail.
 var shot_roof := GSAmbienceRoof.new()
 
-## Tails waiting out [constant GSWeaponSound.TAIL_DELAY].
-var _tails: RefCounted = GSNativeHooks.make(&"GSSimAirdriftTails", "deagle shots have no room tail")
-
-
-## The listener's roof, once a frame.
-func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, world_mask: int) -> void:
-	shot_roof.mask = world_mask
-	var _changed := shot_roof.step(delta, eye, space)
-	if ambient != null and ambient.has_moods():
-		ambient.follow_roof(delta, eye, space, world_mask)
-
-
-## A weapon went off at [param at]. Positional, so a shot across a course has a direction.
-func on_weapon_used(weapon: StringName, at: Vector3, listener: Vector3) -> void:
-	var id: StringName = WEAPON_SOUNDS.get(weapon, &"")
-	if id == &"" or audio == null:
-		return
-	if weapon == &"deagle" and listener.distance_to(at) > FAR_METRES:
-		id = &"weapon_magnum_far"
-	var _voice := audio.play_at(id, at)
-	if _tails != null and weapon == &"deagle" and shot_roof.roofed and GSWeaponSound.pick_tail(&"magnum", true) != null:
-		_tails.add(&"weapon_magnum_far", at, GSWeaponSound.TAIL_DELAY)
+## The client's shots, tails, steps, wind and roof, once a frame or a shot (`GSSimAirdriftTails`).
+var _tails: RefCounted = GSNativeHooks.make(&"GSSimAirdriftTails", "nothing is heard of a shot, a landing or the wind")
 
 
 ## The trigger fell on nothing.
@@ -540,12 +430,6 @@ func on_weapon_equipped(at: Vector3, body: Node3D = null, weapon: StringName = &
 		steps.set_gear(body, gear if gear != &"" else &"light")
 	if audio != null:
 		var _voice := audio.play_at(&"weapon_equip", at)
-
-
-## The bed's level for a horizontal speed in genre units a second. Static so the curve can be
-## checked without an audio device, which a headless run does not have.
-static func wind_level(units_per_second: float, level_min: float, level_max: float, full_speed: float) -> float:
-	return lerpf(level_min, level_max, clampf(units_per_second / maxf(full_speed, 1.0), 0.0, 1.0))
 
 
 ## Plays the timer's start, splits and finish for one player.
@@ -699,16 +583,8 @@ static func bed_for(map_id: StringName) -> StringName:
 	return &"amb_outdoor"
 
 
-## The players [method keep_walkers] was last given.
+## The players last given to [method _on_walkers_changed]; the client compares the list each frame.
 var _walkers: Array[Variant] = []
-
-
-## Everybody on the map steps, once a frame. A rider is a Node3D moved by its controller, so
-## the ground is the controller's own answer, not a ray.
-func keep_walkers(players: Array[Variant]) -> void:
-	# The engine compares the two lists.
-	if steps != null and players != _walkers:
-		_on_walkers_changed(players)
 
 
 ## Somebody came or went.
@@ -723,11 +599,7 @@ func _on_walkers_changed(players: Array[Variant]) -> void:
 		if not steps.is_tracking(rider):
 			# By property, not by type: a player script is referenced by path (a delivered
 			# pack's class_name is not registered in the host).
-			steps.track(rider, {"grounded": func() -> bool:
-				if not is_instance_valid(rider):
-					return false
-				var c: Variant = rider.get("controller")
-				return c != null and (c as Object).get("state") != null and bool(c.state.is_grounded())})
+			steps.track(rider, {"grounded": Callable(_tails, &"grounded").bind(rider)})
 	steps.keep(live)
 
 

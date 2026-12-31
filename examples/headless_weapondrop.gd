@@ -159,8 +159,10 @@ func _test_use_key() -> void:
 	_check(info.get("mode", "") == "ammo" or bool(info.get("hold", false)), "the prompt asks for a hold", str(info))
 	var dropped_id := int(layer.drops.snapshot()[0]["id"])
 	var fill := 0.0
+	layer._make_view()
 	for _i in range(5):
-		fill = layer.update_prompt(ada, arsenal, true, 0.1)
+		fill = GSSimWeaponPrompt.frame(layer._view, layer._client_key, layer.drops, layer.rules, arsenal,
+			ada.eye_position(), ada.aim_direction(), true, 0.1)
 	_check(fill > 0.0 and fill < 1.0, "holding fills the ring part way", str(fill))
 	var done := layer.use_step(&"u1", arsenal, ada, true, 0.1)
 	for _i in range(12):

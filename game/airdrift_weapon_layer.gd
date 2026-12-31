@@ -117,23 +117,13 @@ func set_use(player_id: StringName, down: bool) -> void:
 	use_down[player_id] = down
 
 
-## Client, every frame: the panel over the weapon looked at; returns the crosshair ring fill, 0..1.
-func update_prompt(player: AirdriftPlayer, arsenal: Object, pressed: bool, delta: float, key_text: String = "E") -> float:
-	if drops == null or player == null:
-		return 0.0
-	if _view == null:
-		_view = GSWeaponPickupView.new()
-		_view.name = "PickupView"
-		_view.visible = false
-		game.add_child(_view)
-	var info := {}
-	if drops.count() > 0:
-		info = drops.prompt_for(arsenal, player.eye_position(), player.aim_direction())
-	var fill := _client_key.client_progress(info, pressed, delta, rules.hold_time)
-	_view.key_text = key_text
-	# One ring: the crosshair's; the panel's own world circle stays off.
-	_view.show_prompt(info, 0.0)
-	return fill
+## The panel over the weapon looked at, made by the client's first frame with drops; `GSSimWeaponPrompt` drives it.
+func _make_view() -> void:
+	_view = GSWeaponPickupView.new()
+	_view.name = "PickupView"
+	_view.visible = false
+	_view.key_text = "E"
+	game.add_child(_view)
 
 
 ## Called as a player dies, before the combat layer disables the arsenal (a dead one gives up nothing).

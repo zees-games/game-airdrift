@@ -60,6 +60,15 @@ func _run() -> void:
 	_report_sections(_entered, _completed, SECTIONS, CHECKS - _skipped)
 
 
+## What a client frame does for the ear and the effects.
+func _frame(p: AirdriftPresentation, delta: float, eye: Vector3, forward: Vector3) -> void:
+	p.audio.listener_position = eye
+	p.fx.viewer_position = eye
+	p.fx.viewer_forward = forward
+	p.fx.advance(delta)
+	p._tails.step(p.audio, db_to_linear(GSWeaponSound.TAIL_GAIN_DB), delta)
+
+
 func _test_a_runner_is_not_shaken() -> void:
 	_section("A shaken camera on a surf ramp is a lost run")
 
@@ -84,12 +93,12 @@ func _test_a_runner_is_not_shaken() -> void:
 		"and the Audio page has its slider")
 	_check(s.find(&"snd_wind_min") != null and s.find(&"snd_wind_max") != null
 		and s.find(&"snd_wind_full_speed") != null, "the wind curve is three settings")
-	var calm := AirdriftPresentation.wind_level(0.0, 0.3, 1.1, 1500.0)
-	var half := AirdriftPresentation.wind_level(750.0, 0.3, 1.1, 1500.0)
-	var full := AirdriftPresentation.wind_level(9000.0, 0.3, 1.1, 1500.0)
+	var calm := GSSimAirdriftTails.wind_level(0.0, 0.3, 1.1, 1500.0)
+	var half := GSSimAirdriftTails.wind_level(750.0, 0.3, 1.1, 1500.0)
+	var full := GSSimAirdriftTails.wind_level(9000.0, 0.3, 1.1, 1500.0)
 	_check(is_equal_approx(calm, 0.3) and calm < half and half < full and is_equal_approx(full, 1.1),
 		"the wind rises with speed and stops at snd_wind_max", "%.2f %.2f %.2f" % [calm, half, full])
-	_check(is_equal_approx(AirdriftPresentation.wind_level(500.0, 0.3, 1.1, 0.0), 1.1),
+	_check(is_equal_approx(GSSimAirdriftTails.wind_level(500.0, 0.3, 1.1, 0.0), 1.1),
 		"and a full speed of zero is a step, not a division")
 	_check(
 		s.find(&"shake_scale").max_value > 0.0,
@@ -98,20 +107,20 @@ func _test_a_runner_is_not_shaken() -> void:
 
 	var p := _make()
 	p.on_run_started(Vector3.ZERO)
-	p.watch_movement(false, 900.0, Vector3.ZERO)
-	p.watch_movement(true, 900.0, Vector3.ZERO)
-	p.present(0.016, Vector3.ZERO, Vector3.FORWARD)
+	p._tails.movement(p, false, 900.0, Vector3.ZERO)
+	p._tails.movement(p, true, 900.0, Vector3.ZERO)
+	_frame(p, 0.016, Vector3.ZERO, Vector3.FORWARD)
 	_check(
-		p.camera_shake() == Vector3.ZERO,
+		p.fx.shake.offset() == Vector3.ZERO,
 		"so a landing at speed moves the camera by exactly nothing"
 	)
 
 	p.settings.set_value(&"shake_scale", 1.0)
-	p.watch_movement(false, 900.0, Vector3.ZERO)
-	p.watch_movement(true, 900.0, Vector3.ZERO)
-	p.present(0.016, Vector3.ZERO, Vector3.FORWARD)
+	p._tails.movement(p, false, 900.0, Vector3.ZERO)
+	p._tails.movement(p, true, 900.0, Vector3.ZERO)
+	_frame(p, 0.016, Vector3.ZERO, Vector3.FORWARD)
 	_check(
-		p.camera_shake() != Vector3.ZERO,
+		p.fx.shake.offset() != Vector3.ZERO,
 		"and a player who asked for it gets it"
 	)
 
@@ -257,8 +266,8 @@ func _test_a_run_is_drawn() -> void:
 
 	# Where the client says the feet are, a tick before the line is crossed.
 	var feet := Vector3(4.0, 2.0, -7.0)
-	p.present(0.016, feet + Vector3(0.0, 1.2, 3.0), Vector3.FORWARD)
-	p.watch_movement(true, 400.0, feet)
+	_frame(p, 0.016, feet + Vector3(0.0, 1.2, 3.0), Vector3.FORWARD)
+	p._tails.movement(p, true, 400.0, feet)
 	timers.player_started.emit(&"me", GSTimerRun.new())
 
 	var start: Variant = drawn.get(&"start_gate")
@@ -280,8 +289,8 @@ func _test_a_run_is_drawn() -> void:
 	_check(drawn.is_empty(), "somebody else's finish draws nothing on this screen (%s)" % str(drawn))
 
 	var end := feet + Vector3(-30.0, -5.0, 12.0)
-	p.present(0.016, end + Vector3(0.0, 1.2, 3.0), Vector3.FORWARD)
-	p.watch_movement(true, 900.0, end)
+	_frame(p, 0.016, end + Vector3(0.0, 1.2, 3.0), Vector3.FORWARD)
+	p._tails.movement(p, true, 900.0, end)
 	timers.player_finished.emit(&"me", GSTimerRun.new())
 	var finish: Variant = drawn.get(&"finish_gate")
 	_check(
@@ -367,8 +376,8 @@ func _test_the_landing_is_a_speedometer() -> void:
 	p.audio.listener_position = Vector3.ZERO
 
 	sink.forget()
-	p.watch_movement(false, 300.0, Vector3.ZERO)
-	p.watch_movement(true, 300.0, Vector3.ZERO)
+	p._tails.movement(p, false, 300.0, Vector3.ZERO)
+	p._tails.movement(p, true, 300.0, Vector3.ZERO)
 	# Typed explicitly. Indexing a Dictionary yields a Variant, and `var x := <Variant>`
 	# is a parse ERROR under these projects' settings -- which makes the SCENE fail to
 	# load, and a scene that fails to load HANGS rather than failing, because nothing ever
@@ -378,8 +387,8 @@ func _test_the_landing_is_a_speedometer() -> void:
 
 	OS.delay_msec(70)
 	sink.forget()
-	p.watch_movement(false, 1600.0, Vector3.ZERO)
-	p.watch_movement(true, 1600.0, Vector3.ZERO)
+	p._tails.movement(p, false, 1600.0, Vector3.ZERO)
+	p._tails.movement(p, true, 1600.0, Vector3.ZERO)
 	var fast: float = float(sink.played()[sink.played().size() - 1]["pitch"])
 
 	_check(
@@ -393,7 +402,7 @@ func _test_the_landing_is_a_speedometer() -> void:
 	# be silent online and perfectly noisy offline.
 	OS.delay_msec(70)
 	sink.forget()
-	p.watch_movement(true, 900.0, Vector3.ZERO)
+	p._tails.movement(p, true, 900.0, Vector3.ZERO)
 	_check(
 		sink.count_of(&"land") == 0,
 		"and staying on the ground is not a landing, because it is the EDGE that is heard"
@@ -419,31 +428,31 @@ func _test_the_weapons_are_heard() -> void:
 	_check(def != null and def.variants.size() >= 4 and ResourceLoader.exists(def.variants[0]), "and its deagle report has real variant files")
 
 	sink.forget()
-	p.on_weapon_used(&"deagle", Vector3.ZERO, Vector3.ZERO)
+	p._tails.shot(p, &"deagle", Vector3.ZERO, Vector3.ZERO)
 	_check(sink.count_of(&"weapon_magnum_fire") == 1, "a deagle shot plays the magnum report")
-	p.on_weapon_used(&"deagle", Vector3(200.0, 0.0, 0.0), Vector3.ZERO)
+	p._tails.shot(p, &"deagle", Vector3(200.0, 0.0, 0.0), Vector3.ZERO)
 	_check(sink.count_of(&"weapon_magnum_far") == 1, "and a far one plays the distant recording")
-	p.on_weapon_used(&"knife", Vector3.ZERO, Vector3.ZERO)
+	p._tails.shot(p, &"knife", Vector3.ZERO, Vector3.ZERO)
 	_check(sink.count_of(&"weapon_swing") == 1, "a knife plays a swing")
 	p.on_weapon_dry(Vector3.ZERO)
 	_check(sink.count_of(&"weapon_dry") == 1, "the trigger on nothing clicks")
 	p.on_weapon_equipped(Vector3.ZERO)
 	_check(sink.count_of(&"weapon_equip") == 1, "a weapon coming up is heard")
-	p.on_weapon_used(&"nothing", Vector3.ZERO, Vector3.ZERO)
+	p._tails.shot(p, &"nothing", Vector3.ZERO, Vector3.ZERO)
 	_check(sink.played().size() == 5, "and an unknown weapon plays nothing")
 
 	sink.forget()
-	p.on_weapon_used(&"deagle", Vector3.ZERO, Vector3.ZERO)
-	p.present(0.2, Vector3.ZERO, Vector3.FORWARD)
+	p._tails.shot(p, &"deagle", Vector3.ZERO, Vector3.ZERO)
+	_frame(p, 0.2, Vector3.ZERO, Vector3.FORWARD)
 	_check(sink.count_of(&"weapon_magnum_far") == 0, "outdoors a deagle shot has no room tail")
 	p.shot_roof.feed(true)
 	p.shot_roof.feed(true)
 	_check(p.shot_roof.roofed, "two rays under a ceiling roof the listener")
 	sink.forget()
-	p.on_weapon_used(&"deagle", Vector3.ZERO, Vector3.ZERO)
-	p.present(0.01, Vector3.ZERO, Vector3.FORWARD)
+	p._tails.shot(p, &"deagle", Vector3.ZERO, Vector3.ZERO)
+	_frame(p, 0.01, Vector3.ZERO, Vector3.FORWARD)
 	_check(sink.count_of(&"weapon_magnum_far") == 0, "indoors the tail waits out its delay")
-	p.present(0.2, Vector3.ZERO, Vector3.FORWARD)
+	_frame(p, 0.2, Vector3.ZERO, Vector3.FORWARD)
 	_check(sink.count_of(&"weapon_magnum_far") == 1, "and then the deagle's distant recording follows the report")
 
 	p.queue_free()
