@@ -43,7 +43,13 @@ var forced_third: bool = false
 
 ## [code]() -> Array[/code] of other players' bodies, for the fades on both cameras: a body
 ## at the lens is hidden, and in third person one between the camera and the player fades.
-var others_fn: Callable = Callable()
+var others_fn: Callable = Callable():
+	set(value):
+		others_fn = value
+		for cam: Camera3D in [first, third]:
+			var fade := cam.get_node_or_null(^"Fade") as GSCameraFade if cam != null else null
+			if fade != null:
+				fade.bodies_fn = value
 
 var mode: Mode = Mode.FIRST_PERSON
 
@@ -69,7 +75,7 @@ func _ready() -> void:
 	add_child(first)
 	var near_fade := GSCameraFade.new()
 	near_fade.name = "Fade"
-	near_fade.bodies_fn = _others
+	near_fade.bodies_fn = others_fn
 	first.add_child(near_fade)
 
 	arm = GSCameraBoom.new()
@@ -88,7 +94,7 @@ func _ready() -> void:
 	arm.add_child(third)
 	var line_fade := GSCameraFade.new()
 	line_fade.name = "Fade"
-	line_fade.bodies_fn = _others
+	line_fade.bodies_fn = others_fn
 	line_fade.focus = self
 	third.add_child(line_fade)
 
@@ -140,10 +146,6 @@ func set_mode(new_mode: Mode) -> bool:
 	mode_changed.emit(mode)
 
 	return true
-
-
-func _others() -> Array:
-	return others_fn.call() if others_fn.is_valid() else []
 
 
 ## Takes the server's `mp_forceview` ([GSPlayerViewRules]): which views are allowed, and

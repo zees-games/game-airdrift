@@ -244,12 +244,7 @@ func add_player(
 
 	if player.camera != null:
 		player.camera.fov_desired = config.fov_desired
-		player.camera.others_fn = func() -> Array:
-			var out: Array = []
-			for other_id in players:
-				if players[other_id] != player and is_instance_valid(players[other_id]):
-					out.append(players[other_id])
-			return out
+		player.camera.others_fn = GSSimSides.game_others.bind(self, player)
 		player.camera.allow_third_person = config.allow_thirdperson and view_rules.allows_third()
 		player.camera.forced_third = not view_rules.allows_first()
 		player.camera.set_mode(
