@@ -229,35 +229,13 @@ func _build_chat() -> GSResult:
 	chat.send_fn = _send
 	chat.peers_fn = _playing_peers
 
-	chat.name_fn = func(peer: int) -> String:
-		var session := server.session_of(peer)
-		return session.display_name if session != null else "unnamed"
+	chat.name_fn = _name_of
+	chat.key_fn = _key_of
+	chat.position_fn = _position_of
+	chat.is_admin_fn = _is_admin
+	chat.gag_fn = _chat_gagged
+	chat.membership_fn = _chat_member
 
-	chat.key_fn = func(peer: int) -> String:
-		var session := server.session_of(peer)
-		return str(session.userid) if session != null else ""
-
-	chat.position_fn = func(peer: int) -> Vector3:
-		var player := _player_of(peer)
-		return player.controller.state.position if player != null else Vector3.ZERO
-
-	# [constant CH_RUNNING] is a MEMBERS channel, and this is what decides membership.
-	# "Everybody who is mid-run" is a thing only this game knows, which is exactly why
-	# gs-chat asks rather than deciding.
-	chat.membership_fn = func(peer: int, channel_id: StringName) -> bool:
-		if channel_id != CH_RUNNING:
-			return true
-
-		var player := _player_of(peer)
-		return player != null and player.timer != null and player.timer.run.is_running()
-
-	chat.is_admin_fn = func(peer: int) -> bool:
-		var session := server.session_of(peer)
-		return session != null and session.permissions.has(GSAdminFlags.CHAT)
-
-	chat.gag_fn = func(peer: int) -> bool:
-		var session := server.session_of(peer)
-		return session != null and session.gagged
 
 	add_child(chat)
 
@@ -272,10 +250,7 @@ func _build_chat() -> GSResult:
 		if not added.ok:
 			return added.wrap("A chat channel was refused")
 
-	chat.message_accepted.connect(
-		func(message: GSChatMessage, _to: PackedInt32Array) -> void:
-			said.emit(message.sender_peer, message)
-	)
+	chat.message_accepted.connect(_on_message_accepted)
 	chat.command_entered.connect(
 		func(peer: int, command: String, args: PackedStringArray, _raw: String) -> void:
 			command_entered.emit(peer, command, args)
@@ -391,44 +366,8 @@ func _on_player_chat(event: GSEvent) -> void:
 
 ## What the router calls to put one line in front of some peers.
 ##
-## [b]The router's own wire, unflattened.[/b] This used to be `describe()` handed to
-## `send_system_to`, which made every line a player typed a SYSTEM line whose text happened
-## to start with their name — drawn as "[Server]: WhoZ: hello", and pushed onto the HUD's
-## centre notice with the server's announcements. The client's `GSChatClient.receive` reads
-## this form and keeps the speaker apart from the text; gs-server's own payload is only its
-## fallback, for a server running without gs-chat.
-func _send(wire: Dictionary, recipients: PackedInt32Array) -> void:
-	if not GSChatMessage.from_dictionary(wire).ok:
-		return
-
-	for peer in recipients:
-		_send_wire(server.session_of(peer), wire)
-
-
 ## One gs-chat line to one session, if it can still be reached.
 ##
-## The same reachability test as `GSChatManager._can_reach`: a session the server has not
-## yet noticed leaving is still active, and an RPC at a peer that is gone prints an engine
-## error per line.
-func _send_wire(session: GSClientSession, wire: Dictionary) -> void:
-	if session == null or not session.is_active():
-		return
-	var mp := server.multiplayer
-	if mp == null or mp.multiplayer_peer == null or not Array(mp.get_peers()).has(session.peer_id):
-		return
-
-	server.send_kind(session.peer_id, GSEnvelope.CHAT_LINE, wire, GSEnvelope.Lane.EVENT)
-
-
-func _playing_peers() -> PackedInt32Array:
-	var out := PackedInt32Array()
-
-	for session in server.playing_sessions():
-		out.append(session.peer_id)
-
-	return out
-
-
 func claim_command() -> void:
 	_command_claimed = true
 
