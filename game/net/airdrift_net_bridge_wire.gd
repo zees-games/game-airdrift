@@ -52,26 +52,6 @@ func _style_id(index: int) -> StringName:
 
 # --- Transport -------------------------------------------------------------
 
-func _send(peer_id: int, payload: PackedByteArray, delivery: int) -> void:
-	if link == null:
-		return
-	if delivery == GSNetMessage.Delivery.UNRELIABLE:
-		link.send_snapshot(peer_id, payload)
-	elif net.is_server:
-		link.send_event(peer_id, payload)
-	else:
-		link.send_request(payload)
-
-
-## Peer by peer, never the broadcast address: a broadcast reaches peers that have
-## not built their scene yet, and every one of those is a lost event.
-func _broadcast(kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server:
-		return
-	for peer_id in _ready_peers.keys():
-		net.send(AirdriftEvent.new(kind, body), int(peer_id))
-
-
 ## The map vote's cue or countdown second, to every ready peer. Server side.
 func broadcast_vote(cue: StringName, seconds_left: int, runoff: bool) -> void:
 	_broadcast(AirdriftEvents.Kind.VOTE, AirdriftEvents.write_vote(String(cue), seconds_left, runoff))
@@ -80,11 +60,6 @@ func broadcast_vote(cue: StringName, seconds_left: int, runoff: bool) -> void:
 ## The vote's clock, to every ready peer. Server side.
 func broadcast_clock(state: Dictionary) -> void:
 	_broadcast(AirdriftEvents.Kind.CLOCK, AirdriftEvents.write_clock(state))
-
-
-func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if net != null and net.is_server and peer_id > 0:
-		net.send(AirdriftEvent.new(kind, body), peer_id)
 
 
 # --- Membership (server) ---------------------------------------------------
@@ -203,33 +178,6 @@ var _watched_spawner: GSNpcSpawner = null
 var _hunter_world: Node3D = null
 
 
-func server_tick(tick: int) -> void:
-	_tick = tick
-	_game_ticked_for = -1
-	_watch_hunters()
-	_watch_spectate()
-	weapon_net.watch(game.weapon_layer)
-	if net != null:
-		net.server_tick(tick)
-	ensure_game_ticked(tick)
-	if killview != null and game.combat != null:
-		for clip: Dictionary in killview.tick(tick):
-			_tell(peer_for_player(session_of(clip["player"])), AirdriftEvents.Kind.KILLVIEW, clip["body"])
-
-
-func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
-	_game_ticked_for = tick
-
-	SeatWire.commands(_behaviours)
-	game.tick_once(tick)
-	SeatWire.record_feet(game, net.config, tick)
-
-	if AirdriftNpcNet.mirror != null and not _hunter_nets.is_empty():
-		AirdriftNpcNet.mirror.pull_all(_hunter_nets)
-
-
 # --- The client tick -------------------------------------------------------
 
 ## Whether the local player is holding the trigger this tick.
@@ -237,24 +185,6 @@ func ensure_game_ticked(tick: int) -> void:
 ## Set by the client each frame and read once, when the input packet is built: `client_tick`
 ## may run two or three times for one frame, so the trigger is not a parameter.
 var attack_wanted: bool = false
-
-
-## Client: whether the server is simulating this player on a map this client does not have
-## loaded yet.
-##
-## A joiner or a straggler is simulated by the server on a map this client lacks: predicting
-## there falls through nothing and is corrected by every snapshot (the grey screen on a cold
-## cache). Gated from the `load`, not the announce, or every map end freezes for the downloads.
-func in_transit() -> bool:
-	if net == null or net.is_server or game == null or game.maps == null:
-		return false
-
-	var current := game.maps.current
-
-	if current == null:
-		return true
-
-	return _server_map != &"" and current.id != _server_map
 
 
 ## Client: what the loading cover says, or empty when there is nothing to cover.
@@ -284,172 +214,6 @@ func transit_text() -> String:
 	return "Loading %s…" % name
 
 
-func client_tick(tick: int, command: GSFpsCommand) -> void:
-	if net == null or net.is_server or game == null:
-		return
-
-	_tick = tick
-
-	# [b]Still sent while in transit, and neutral.[/b] Not silence: the server applies the
-	# last command it heard to every tick it hears nothing for, so a key held when the
-	# world went away would be held for the whole download. Nor the real one: the player
-	# cannot see where they are going. The view is kept so it does not snap when the
-	# world arrives, and the packet carries the snapshot ack either way.
-	var transit := in_transit()
-	var move := command if command != null else GSFpsCommand.new()
-
-	if transit:
-		move = move.duplicate_command()
-		move.move = Vector2.ZERO
-		move.buttons = 0
-
-	var packet := AirdriftNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = move
-	packet.attack = attack_wanted and not transit
-	# The view the hull rewind uses, from this tick's frame: the server and the replay both read it back off the packet.
-	if game.hull_view != null and game.body_rules.solid and game.body_rules.unlag:
-		game.hull_view.fill(packet, tick)
-
-	# [b]Neither recorded nor predicted while in transit.[/b] There is nothing to predict
-	# against, so the server's own state is shown as it arrives; and a command kept in
-	# the history would be replayed by the first reconciliation on the new map, against
-	# the position it was never simulated from.
-	if not transit:
-		# Into the local history BEFORE predicting: reconciliation replays it.
-		net.local_inputs().push(packet)
-
-		# The behaviour simulates from last_move, on a fresh tick and on a replayed one
-		# alike — the predictor's replay sets it through _net_apply_input, and this is
-		# the fresh tick's equivalent.
-		var mine: AirdriftPlayerNet = _behaviours.get(local_player_id)
-		if mine != null:
-			mine.last_move = packet.move
-			mine.last_attack = packet.attack
-			mine.last_view_q = packet.view_lag_q
-			mine.last_view_back = packet.view_back
-			mine.last_view_span = packet.view_span
-			mine.last_view_tick = packet.tick
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	# The whole client game ticks once: predicted players simulate through their
-	# behaviours, and every timer — including remote players' — is fed afterwards.
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-		if not transit:
-			# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-			# tick it describes was remembered.
-			_fresh_tick = tick
-			net.predict_tick(tick, packet)
-		feed_client_timers(tick)
-
-
-## The predicted player's fresh move times the tick from inside the prediction, so a pit zone's teleport is
-## in the tick the predictor remembers. After it, every snapshot of a pit was a 5 m correction (nightly 1546).
-func timers_after_predicted_move(tick: int) -> void:
-	if tick == _fresh_tick:
-		feed_client_timers(tick)
-
-
-## Once a tick: a replay reaching a tick again must not re-enter its zones.
-func feed_client_timers(tick: int) -> void:
-	if _timers_fed_for == tick or game == null:
-		return
-	_timers_fed_for = tick
-	game.tick_timers_only(tick)
-
-
-# --- Receiving -------------------------------------------------------------
-
-func receive_snapshot(payload: PackedByteArray) -> GSResult:
-	if net == null or net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only a client receives these.")
-	if rtt_source.is_valid():
-		net.stats.note_rtt(float(rtt_source.call()))
-	return net.receive_snapshot(payload)
-
-
-## [param packet] and the commands before it from the local replay history, oldest first,
-## for one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
-
-
-func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-	if not _player_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]).
-	# Copies of ticks already simulated are skipped rather than pushed, or each would count
-	# as a late input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return AirdriftNetCommand.new()
-	)
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-		pushed = buffer.push(input)
-	return pushed
-
-
-func receive_event(payload: PackedByteArray) -> GSResult:
-	if net == null:
-		return GSResult.fail(GSError.CODE_STATE, "No manager.")
-	return net.receive(payload, 1)
-
-
-func receive_request(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null:
-		return GSResult.fail(GSError.CODE_STATE, "No manager.")
-	return net.receive(payload, peer_id)
-
-
-## A relayed voice frame arrived. Client side.
-##
-## [b]Deliberately NOT routed through [GSNetManager].[/b] Its schema hash and payload cap fit
-## the replication wire; a voice frame is an opaque codec blob, and a message type per codec
-## would change the hash both ends compare.
-func receive_voice(payload: PackedByteArray) -> GSResult:
-	if not voice_in_fn.is_valid():
-		return GSResult.fail(GSError.CODE_STATE, "Nothing here plays voice.")
-
-	voice_in_fn.call(payload)
-	return GSResult.success(payload.size())
-
-
-## A client's captured audio arrived. Server side.
-##
-## The speaker is [param peer_id], which the transport reported. It is never read out
-## of the payload: a client that could name its own speaker id could put words in
-## anybody's mouth.
-func receive_voice_frame(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if not voice_relay_fn.is_valid():
-		return GSResult.fail(GSError.CODE_STATE, "This end does not relay voice.")
-
-	voice_relay_fn.call(peer_id, payload)
-	return GSResult.success(payload.size())
 # --- Server: what a joining peer is told ------------------------------------
 
 var _watched_spectate: GSSpectatorManager = null

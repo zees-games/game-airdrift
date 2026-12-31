@@ -1,4 +1,6 @@
-extends Node
+extends GSSimAirdriftNet
+
+const _io_result := GSResult
 
 const AirdriftConfig := preload("../airdrift_config.gd")
 const AirdriftEvent := preload("airdrift_event.gd")

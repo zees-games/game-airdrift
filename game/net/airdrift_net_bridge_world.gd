@@ -543,12 +543,6 @@ func publish_avatar(avatar: GSAvatar) -> void:
 	_ask(AirdriftEvents.Ask.AVATAR, AirdriftEvents.write_avatar(avatar))
 
 
-func _ask(kind: int, body: PackedByteArray) -> void:
-	if net != null and not net.is_server:
-		net.send(AirdriftRequest.new(kind, body), 1)
-
-
-## One zone editor op, or its sync request.
 func ask_zones(bytes: PackedByteArray) -> void:
 	_ask(AirdriftEvents.Ask.ZONES, bytes)
 

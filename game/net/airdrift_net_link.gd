@@ -33,70 +33,13 @@ static func attached_to(_parent: Node, p_bridge: Node, server: bool) -> Airdrift
 	return link
 
 
-## One encoded voice frame, server to one listener.
-##
-## [b]Never a broadcast.[/b] [GSVoiceRouter] decides who hears a speaker, and a `send(bytes, 0)`
-## convention here would quietly deliver a proximity packet to the whole server.
-func send_voice(peer_id: int, payload: PackedByteArray) -> void:
-	if peer_id <= 0 or not _live():
-		return
-
-	voice_sent += 1
-	_cost(&"voice", 1, payload)
-
-	if loopback.is_valid():
-		loopback.call(&"voice", peer_id, payload)
-	else:
-		_net_voice.rpc_id(peer_id, payload)
-
-
-## One captured voice frame, client to server.
-func send_voice_frame(payload: PackedByteArray) -> void:
-	if not _live():
-		return
-
-	voice_sent += 1
-	_cost(&"voice", 1, payload)
-
-	if loopback.is_valid():
-		loopback.call(&"voice_frame", 1, payload)
-	else:
-		_net_voice_frame.rpc_id(1, payload)
-
-
-## A relayed voice frame. Unreliable: a lost frame is 20 ms of silence a jitter buffer conceals.
+## The authority sends a relayed frame to one listener.
 @rpc("authority", "unreliable", "call_remote", CHANNEL_VOICE)
 func _net_voice(payload: PackedByteArray) -> void:
-	voice_received += 1
-	_cost(&"voice", 0, payload)
-
-	if bridge != null:
-		bridge.receive_voice(payload)
+	ingest(&"voice", payload)
 
 
-## A client's captured audio. The speaker is stamped by the server from the transport's sender,
-## never read out of the payload.
+## The server takes the speaker's peer id from the transport.
 @rpc("any_peer", "unreliable", "call_remote", CHANNEL_VOICE)
 func _net_voice_frame(payload: PackedByteArray) -> void:
-	voice_received += 1
-	_cost(&"voice", 0, payload)
-
-	if bridge != null:
-		bridge.receive_voice_frame(multiplayer.get_remote_sender_id(), payload)
-
-
-## The voice kinds this game routes itself; every other kind goes through [method GSGameNetLink.deliver].
-func deliver(method: StringName, from_peer_id: int, payload: PackedByteArray) -> void:
-	match method:
-		&"voice":
-			if bridge != null:
-				voice_received += 1
-				_cost(&"voice", 0, payload)
-				bridge.receive_voice(payload)
-		&"voice_frame":
-			if bridge != null:
-				voice_received += 1
-				_cost(&"voice", 0, payload)
-				bridge.receive_voice_frame(from_peer_id, payload)
-		_:
-			super.deliver(method, from_peer_id, payload)
+	ingest(&"voice_frame", payload)
