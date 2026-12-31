@@ -43,8 +43,7 @@ var _grid_goals := -1
 var _grid_pits := -1
 ## Bodies gs-sim's `GSSimCourseZones` answered for, printed by the bots' `describe_lines`.
 static var native_asked := 0
-## Course functions a game script may redefine, asked a body then, and the zone functions likewise.
-const EVENT_HOOKS: PackedStringArray = ["event_at"]
+## Zone functions a game script may redefine, asked a body then.
 const ZONE_HOOKS: PackedStringArray = ["contains", "is_point_kind"]
 ## The grid tests that were script; a script that redefines one is told to redefine [method event_at].
 const GONE_HOOKS: PackedStringArray = ["_any_contains", "_index_zones", "_grid_of"]
@@ -56,6 +55,8 @@ var _own_pits: Array[GSTimerZone] = []
 ## The guide in gs-sim, and the points it was written from.
 var _line: RefCounted = GSNativeHooks.make(&"GSSimGuideLine", "surf bots do not measure their way along a guide")
 var _line_points := PackedVector3Array()
+## This course's zones, guide and mechanics as gs-sim runs them (`GSSimAirdriftCourse`); held here for [member GSFpsSimulator.mechanics].
+static var _course_native: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCourse", "surf bots do not read their course")
 
 
 ## The course for stage [param number] of the main track of the map [param game] has loaded (0 is
@@ -150,24 +151,14 @@ static func guide_from_cache(id: StringName, number: int, start: Vector3) -> Pac
 func progress(p: Vector3) -> float:
 	if guide.size() < 2:
 		return super.progress(p)
-	return _guide_line().progress(p)
+	return _course_native.along(self, p)
 
 
 func score(state: Variant) -> float:
-	var s := super.score(state)
-	if height_weight <= 0.0 or guide.size() < 2:
-		return s
-	var p: Vector3 = state.position
-	return s - height_weight * maxf(0.0, _guide_line().height(p) - p.y)
+	return super.score(state) - _course_native.under_guide(self, state.position)
 
 
-## The guide in gs-sim, written again when it changes.
-func _guide_line() -> RefCounted:
-	if _line_points != guide:
-		_on_guide_changed()
-	return _line
-
-
+## gs-sim found [member guide] changed.
 func _on_guide_changed() -> void:
 	_line_points = guide.duplicate()
 	_line.set_points(guide)
@@ -196,30 +187,12 @@ func settle_zones() -> void:
 	var _settled := settle()
 
 
-## What [param state] is in: in a goal zone, in a pit, below the course, or none of those.
-func event_at(state: Variant) -> int:
-	_refresh_zones()
-	native_asked += 1
-	var event: int = _zones.event_of(state.position, state.velocity, floor_y)
-	if goal_fn.is_valid() or not (_own_goals.is_empty() and _own_pits.is_empty()):
-		return _on_event_asked(event, state)
-	return event
+## What every place is in on [param course], a byte each; empty when it is not one of these.
+static func places_in(course: GSBotSurfCourse, places: PackedVector3Array, speeds: PackedVector3Array) -> PackedByteArray:
+	return _course_native.events(course, places, speeds)
 
 
-## [method event_at] for every body of a tick, a byte each: one native call, unless a script redefines [method event_at]
-## or adds a goal or a zone of its own.
-# native-twin: GSSimCourseZones.events
-func events_native(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
-	_refresh_zones()
-	var base := load(AirdriftPaths.rebase("res://game/airdrift_surf_course.gd")) as GDScript
-	if goal_fn.is_valid() or not (_own_goals.is_empty() and _own_pits.is_empty()) \
-			or GSNativeHooks.overridden(self, base, EVENT_HOOKS, "airdrift course zones"):
-		return _on_events_asked(positions, velocities)
-	native_asked += positions.size()
-	return _zones.events(positions, velocities, floor_y)
-
-
-## The override path of [method events_native]: every body through [method event_at].
+## Every body of a tick through [method event_at], for a script that redefines it or adds a goal or a zone of its own.
 func _on_events_asked(positions: PackedVector3Array, velocities: PackedVector3Array) -> PackedByteArray:
 	var probe := GSFpsState.new()
 	var out := PackedByteArray()
@@ -245,11 +218,6 @@ func _on_event_asked(event: int, state: Variant) -> int:
 		if zone.contains(state.position):
 			return EVENT_PIT
 	return event
-
-
-func _refresh_zones() -> void:
-	if _grid_goals != goal_zones.size() or _grid_pits != pit_zones.size():
-		_build_zones()
 
 
 ## Writes the goal and pit zones to gs-sim. Point-kind zones contain nothing and are left out.
@@ -281,9 +249,7 @@ func simulator_for(controller: GSFpsController, mechanics: AirdriftMapMechanics)
 	if sim == null:
 		return null
 	if mechanics != null:
-		var rider := AirdriftMapMechanics.Rider.new()
-		sim.mechanics = func(state: GSFpsState, motor: GSFpsMotor, delta: float, _start: Vector3) -> int:
-			return EVENT_PIT if mechanics.simulate(rider, motor, state, delta) == AirdriftMapMechanics.Event.HURT else EVENT_NONE
+		sim.mechanics = Callable(_course_native, &"hurt").bind(mechanics, AirdriftMapMechanics.Rider.new())
 	sim.oracle = event_at
 	return sim
 

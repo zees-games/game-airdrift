@@ -168,16 +168,6 @@ func is_bot(id: StringName) -> bool:
 	return _riders.has(id)
 
 
-## This tick's command for every bot, before the game moves anybody.
-# native-twin: GSSimAirdriftRides.drive
-func drive(step: float) -> void:
-	if ids.is_empty() or _rides == null:
-		return
-	_ensure_course()
-	_step_nav()
-	AirdriftRouteBot.native_driven += _rides.drive(self, step, RIDE_SECONDS, SETTLE_SECONDS, SETTLE_RADIUS)
-
-
 ## A ride that ended, asked by [member _rides]: its bot back at the start, on a new one.
 func _on_ride_over(player: AirdriftPlayer, rider: Rider) -> void:
 	_pull(rider)
@@ -308,15 +298,11 @@ func _start_nav() -> void:
 		PackedVector3Array([course.start]), nav_cache_dir, _build_pit_mask, String(game.maps.current.id))
 
 
-## A byte a point: whether a bot there would be put back by the course, in a pit or under the floor. One
-## native call, or the course's own [code]event_at[/code] a point when it has to be asked in script.
+## A byte a point: whether a bot there would be put back by the course, in a pit or under the floor.
 func _build_pit_mask(at: PackedVector3Array) -> PackedByteArray:
-	var events := PackedByteArray()
-	var zones := course as AirdriftSurfCourse
-	if zones != null:
-		var still := PackedVector3Array()
-		still.resize(at.size())
-		events = zones.events_native(at, still)
+	var still := PackedVector3Array()
+	still.resize(at.size())
+	var events: PackedByteArray = AirdriftSurfCourse.places_in(course, at, still)
 	var probe := GSFpsState.new()
 	var out := PackedByteArray()
 	out.resize(at.size())
