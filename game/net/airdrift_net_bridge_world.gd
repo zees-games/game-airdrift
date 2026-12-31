@@ -482,37 +482,6 @@ func _on_map_fetch_failed(map: GSMapDef, error: GSError) -> void:
 
 # --- Client: asking ----------------------------------------------------------
 
-func ask_ready() -> void:
-	_ask(AirdriftEvents.Ask.READY, PackedByteArray())
-
-
-func ask_style(style_id: StringName) -> void:
-	_ask(AirdriftEvents.Ask.STYLE, AirdriftEvents.write_int(_style_index(style_id)))
-
-
-func ask_track(track: int) -> void:
-	_ask(AirdriftEvents.Ask.TRACK, AirdriftEvents.write_int(track))
-
-
-func ask_restart(mode: int = AirdriftEvents.RESTART_TRACK) -> void:
-	_ask(AirdriftEvents.Ask.RESTART, AirdriftEvents.write_int(mode))
-
-
-## The drop key going down (true) or up (false); the server holds it for `sv_weapon_drop_key_hold`.
-func ask_drop_weapon(down: bool = true) -> void:
-	_ask(AirdriftEvents.Ask.DROP_WEAPON, AirdriftEvents.write_int(1 if down else 0))
-
-
-## The use key changed: down or up, for the pickup rules.
-func ask_use_key(down: bool) -> void:
-	_ask(AirdriftEvents.Ask.USE_KEY, AirdriftEvents.write_int(1 if down else 0))
-
-
-## A spectating step: one of `AirdriftEvents.SPECTATE_*`.
-func ask_spectate(step: int) -> void:
-	_ask(AirdriftEvents.Ask.SPECTATE, AirdriftEvents.write_int(step))
-
-
 ## The server's word on whom this client watches, onto the client's mirror. The mirror's
 ## camera then follows the target from the poses this client already draws, once a frame.
 func _apply_spectate(target: String, mode: int, target_name: String) -> void:
@@ -525,26 +494,8 @@ func _apply_spectate(target: String, mode: int, target_name: String) -> void:
 	spectate_received.emit(StringName(target), target_name)
 
 
-func ask_rtv() -> void:
-	_ask(AirdriftEvents.Ask.RTV, PackedByteArray())
-
-
-func ask_checkpoint(action: int) -> void:
-	_ask(AirdriftEvents.Ask.CHECKPOINT, AirdriftEvents.write_int(action))
-
-
-## Asks for the server's map list (empty id) or to change to [param id]. The server
-## checks the changemap flag for both and says no in a NOTICE.
-func ask_maps(id: String = "") -> void:
-	_ask(AirdriftEvents.Ask.MAPS, AirdriftEvents.write_map_id(id))
-
-
 func publish_avatar(avatar: GSAvatar) -> void:
 	_ask(AirdriftEvents.Ask.AVATAR, AirdriftEvents.write_avatar(avatar))
-
-
-func ask_zones(bytes: PackedByteArray) -> void:
-	_ask(AirdriftEvents.Ask.ZONES, bytes)
 
 
 ## Takes [param host] as the server's zone editor and sends what it says to the peers it names.
@@ -557,11 +508,6 @@ func serve_zones(host: GSTimerZoneHost) -> void:
 
 
 # --- Server: answering ------------------------------------------------------
-
-## The player asks to leave the kill view and respawn now.
-func ask_respawn() -> void:
-	_ask(AirdriftEvents.Ask.RESPAWN, PackedByteArray())
-
 
 func _on_request(message: GSNetMessage) -> void:
 	var ask := message as AirdriftRequest
@@ -584,12 +530,6 @@ func _on_request(message: GSNetMessage) -> void:
 	var reader := ask.reader()
 
 	match ask.kind:
-		AirdriftEvents.Ask.ZONES:
-			if zone_host != null:
-				zone_host.receive(peer_id, ask.body)
-		AirdriftEvents.Ask.STYLE:
-			if game.set_player_style(id, _style_id(AirdriftEvents.read_int(reader))):
-				_broadcast(AirdriftEvents.Kind.JOIN, _join_body(session_id))
 		AirdriftEvents.Ask.TRACK:
 			var track := AirdriftEvents.read_int(reader)
 			if GSTimerTrack.is_valid(track) and game.timers.set_player_track(game.record_key(id), track):
@@ -602,35 +542,8 @@ func _on_request(message: GSNetMessage) -> void:
 			# dropped, and a document that fails outright leaves the stock one.
 			if avatar != null and player != null:
 				dress(session_id, avatar)
-		AirdriftEvents.Ask.RESTART:
-			# The mode is the body; an older client sends none, which reads as TRACK —
-			# exactly what its R meant. A double tap from a bonus changes the track, and
-			# every client is told, as a track change from the menu is.
-			var track_before := _track_of(id)
-			var _restarted := game.restart(id, AirdriftEvents.read_int(reader))
-			if _track_of(id) != track_before:
-				_broadcast(AirdriftEvents.Kind.JOIN, _join_body(session_id))
-		AirdriftEvents.Ask.DROP_WEAPON:
-			# One byte: 1 down, 0 up. No body is an older client's tap.
-			var _thrown := game.weapon_layer.throw_for(id) if not reader.has_more() else game.weapon_layer.set_key(id, AirdriftEvents.read_int(reader) != 0)
-		AirdriftEvents.Ask.USE_KEY:
-			game.weapon_layer.set_use(id, AirdriftEvents.read_int(reader) != 0)
-		AirdriftEvents.Ask.SPECTATE:
-			_on_spectate_asked(peer_id, session_id, id, AirdriftEvents.read_int(reader))
-		AirdriftEvents.Ask.RESPAWN:
-			if killview != null:
-				killview.skip(id)
-		AirdriftEvents.Ask.RTV:
-			if rtv_fn.is_valid():
-				rtv_fn.call(id)
-			else:
-				game.rock_the_vote(id)
-		AirdriftEvents.Ask.CHECKPOINT:
-			_checkpoint(id, AirdriftEvents.read_int(reader))
 		AirdriftEvents.Ask.MAP:
 			_on_map_reply(peer_id, AirdriftEvents.read_map_message(reader, AirdriftEvents.MAP_REPLY_BYTES))
-		AirdriftEvents.Ask.MAPS:
-			_on_maps_asked(peer_id, session_id, AirdriftEvents.read_map_id(reader).strip_edges())
 
 
 func _track_of(id: StringName) -> int:
