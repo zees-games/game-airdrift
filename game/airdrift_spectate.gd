@@ -74,12 +74,6 @@ func _tune_rules(r: GSSpectatorRules) -> GSSpectatorRules:
 	return r
 
 
-func tick(_delta: float) -> void:
-	advance_live()
-
-
-## Watch somebody by id. What `!spec <name>` calls. DEBUG-logged either way: "who was
-## watching whom" is the first thing asked about a spectator complaint.
 func watch(viewer: String, target: String) -> GSResult:
 	return _watched(viewer, super.watch(viewer, target))
 
@@ -137,12 +131,3 @@ func toggle_roam(viewer: String) -> GSResult:
 	else:
 		GSLog.debug(CHANNEL, "free roam was refused", {"viewer": viewer, "why": res.error.message})
 	return res
-
-
-## Who a viewer is watching, or "".
-func target_of(viewer: StringName) -> StringName:
-	return StringName(watching(String(viewer)))
-
-
-func _on_player_removed(id: StringName) -> void:
-	left(String(id))
