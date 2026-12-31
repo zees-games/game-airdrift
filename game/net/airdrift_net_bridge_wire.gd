@@ -1,13 +1,5 @@
 extends "airdrift_net_bridge_state.gd"
 
-func _style_index(id: StringName) -> int:
-	return maxi(_style_ids.find(id), 0)
-
-
-func _style_id(index: int) -> StringName:
-	return _style_ids[index] if index >= 0 and index < _style_ids.size() else &"normal"
-
-
 # --- Membership (server) ---------------------------------------------------
 
 ## A player the game made itself — its ghost — becomes a bot: an entity with no
@@ -44,40 +36,6 @@ static func _player_key(session_id: int) -> StringName:
 
 static func session_of(id: StringName) -> int:
 	return String(id).trim_prefix("u").to_int()
-
-
-func _build_entity(player: AirdriftPlayer, peer_id: int) -> GSNetIdentity:
-	# The behaviour is added BEFORE the identity: GSNetIdentity collects behaviours
-	# in _ready by walking the subtree, and one added afterwards would never be found.
-	var behaviour := AirdriftPlayerNet.new()
-	behaviour.name = "Net"
-	behaviour.player = player
-	behaviour.bridge = self
-	player.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = peer_id
-	# SHARED: the server corrects, the owner predicts. SERVER would put a player's
-	# own movement a round trip behind their keys.
-	identity.authority = GSNetIdentity.Authority.SHARED
-	identity.always_relevant = true
-	player.add_child(identity)
-
-	_behaviours[session_of(player.player_id)] = behaviour
-	return identity
-
-
-func _release_entity(session_id: int) -> void:
-	# Untyped first: assigning a freed node to a typed variable is a script error, and the
-	# behaviour is freed with the world when a game change gets here before the module unloads.
-	var held: Variant = _behaviours.get(session_id)
-	_behaviours.erase(session_id)
-	if held == null or not is_instance_valid(held):
-		return
-	var behaviour := held as AirdriftPlayerNet
-	if behaviour != null and behaviour.identity != null and is_instance_valid(behaviour.identity) and net != null:
-		net.registry.unregister(behaviour.identity.net_id)
 
 
 ## Redresses a player from the server side — gs-platform's wardrobe change — and
@@ -245,15 +203,3 @@ func hunter_count() -> int:
 	return _hunter_nets.size() if net != null and net.is_server else _hunter_mirrors.size()
 
 
-func _join_body(session_id: int) -> PackedByteArray:
-	var behaviour: AirdriftPlayerNet = _behaviours.get(session_id)
-	if behaviour == null or behaviour.identity == null or behaviour.player == null:
-		return PackedByteArray()
-
-	var player := behaviour.player
-	return AirdriftEvents.write_join(
-		session_id, peer_for_player(session_id), behaviour.identity.net_id,
-		player.display_name, player.rig.avatar,
-		_style_index(player.timer_style.id if player.timer_style != null else &"normal"),
-		player.timer.track if player.timer != null else 0
-	)

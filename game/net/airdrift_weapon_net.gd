@@ -30,14 +30,6 @@ func watch(layer: AirdriftWeaponLayer) -> void:
 
 
 ## Every weapon lying about, at rest where it lies, for a joiner.
-func send_snapshot(peer_id: int, layer: AirdriftWeaponLayer) -> void:
-	if layer == null or layer.drops == null:
-		return
-	for entry in layer.drops.snapshot():
-		sink.call(peer_id, AirdriftEvents.Kind.WEAPON_DROP,
-			_drop_body(entry["state"], int(entry["id"]), entry["at"], Vector3.ZERO, float(entry["life"]), bool(entry["rest"])))
-
-
 static func write_settled(id: int, at: Transform3D) -> PackedByteArray:
 	var w := GSNetWriter.new()
 	w.write_varint(id)

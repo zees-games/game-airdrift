@@ -1,9 +1,15 @@
 extends GSSimAirdriftNet
 const TimerState := GSTimerNet.RunState
+const _timer_run_type := GSTimerRun
+const _movement_type := preload("../airdrift_movement.gd")
 
 const _io_result := GSResult
 const Death := GSPlayerDeath
 const Identity := GSNetIdentity
+const _avatar_type := GSAvatar
+const _log_type := GSLog
+const _clip_type := GSKillViewClip
+const _reader_type := GSNetReader
 
 const AirdriftConfig := preload("../airdrift_config.gd")
 const AirdriftEvent := preload("airdrift_event.gd")

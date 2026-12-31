@@ -116,60 +116,6 @@ func remove_player(session_id: int) -> void:
 	roster_changed.emit(session_id)
 
 
-func _admit(peer_id: int) -> void:
-	if peer_id <= 0:
-		return
-
-	if not _player_of_peer.has(peer_id):
-		_ready_unseated[peer_id] = true
-		return
-
-	_ready_peers[peer_id] = true
-	if not net.peers().has(peer_id):
-		net.add_peer(peer_id)
-
-	var session_id := int(_player_of_peer[peer_id])
-
-	_tell(peer_id, AirdriftEvents.Kind.HELLO, AirdriftEvents.write_hello(
-		game.tick_rate, session_id, peer_id, net.clock.tick, game.config
-	))
-
-	for other in _behaviours.keys():
-		_tell(peer_id, AirdriftEvents.Kind.JOIN, _join_body(int(other)))
-
-	for other in _behaviours.keys():
-		_send_timer(int(other), peer_id)
-
-	# The time left now: a quiet map's clock never changes, so a joiner would count nothing.
-	if clock_fn.is_valid():
-		_tell(peer_id, AirdriftEvents.Kind.CLOCK, AirdriftEvents.write_clock(clock_fn.call()))
-
-	_tell(peer_id, AirdriftEvents.Kind.RULES, AirdriftEvents.write_rules(rules_body()))
-
-	# The joiner's own standing, again: the join's spawn emitted it before this peer was
-	# mapped or ready, so a cached store told nobody.
-	var standing := game.standing_of(_player_key(session_id))
-	if not standing.is_empty():
-		_tell(peer_id, AirdriftEvents.Kind.STANDING, AirdriftEvents.write_standing(session_id, standing))
-	var reference := game.stage_reference(_player_key(session_id))
-	if not reference.is_empty():
-		_tell(peer_id, AirdriftEvents.Kind.STAGE_REF, AirdriftEvents.write_stage_ref(session_id, reference))
-
-	# Every hunter already out, or the joiner is hit by things it was never told about.
-	for instance_id in _hunter_nets.keys():
-		var hunter: AirdriftNpcNet = _hunter_nets[instance_id]
-		if hunter.identity != null and hunter.npc != null and hunter.npc.is_alive():
-			_tell(peer_id, AirdriftEvents.Kind.NPC, AirdriftEvents.write_npc(
-				hunter.identity.net_id, hunter.npc.def.id, hunter.npc.position()
-			))
-
-	weapon_net.send_snapshot(peer_id, game.weapon_layer)
-	# Last, so everything above describes the world the announce is about to put it in.
-	_map_admit(peer_id)
-	if peer_ready_fn.is_valid():
-		peer_ready_fn.call(peer_id)
-
-
 # --- Spectating -----------------------------------------------------------------
 #
 # The server's spectator manager decides who watches whom; this half tells the two people
@@ -193,17 +139,6 @@ func rules_body() -> Dictionary:
 
 
 ## Tells every ready peer the rules again, after a cvar changed them.
-func broadcast_rules() -> void:
-	if net == null or not net.is_server:
-		return
-
-	_broadcast(AirdriftEvents.Kind.RULES, AirdriftEvents.write_rules(rules_body()))
-
-
-func _on_movement_changed(config: AirdriftConfig) -> void:
-	_broadcast(AirdriftEvents.Kind.MOVEMENT, AirdriftEvents.write_movement(config))
-
-
 ## The new map is live on the server. Every player's style and track again, because a
 ## map change resets both on the server.
 ##
@@ -438,43 +373,6 @@ func serve_zones(host: GSTimerZoneHost) -> void:
 
 
 # --- Server: answering ------------------------------------------------------
-
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as AirdriftRequest
-	if ask == null or net == null or not net.is_server:
-		return
-
-	var peer_id := ask.sender_peer_id
-
-	# Before the seat check: a READY can come before the seat (see `_ready_unseated`), and
-	# `_admit` keeps it rather than drop it.
-	if ask.kind == AirdriftEvents.Ask.READY:
-		_admit(peer_id)
-		return
-
-	var session_id := player_for_peer(peer_id)
-	if session_id == 0:
-		return
-
-	var id := _player_key(session_id)
-	var reader := ask.reader()
-
-	match ask.kind:
-		AirdriftEvents.Ask.TRACK:
-			var track := AirdriftEvents.read_int(reader)
-			if GSTimerTrack.is_valid(track) and game.timers.set_player_track(game.record_key(id), track):
-				game.spawn_player(id)
-				_broadcast(AirdriftEvents.Kind.JOIN, _join_body(session_id))
-		AirdriftEvents.Ask.AVATAR:
-			var avatar := AirdriftEvents.read_avatar(reader)
-			var player: AirdriftPlayer = game.players.get(id)
-			# Conformed by the rig's own dress path: a part this build lacks is
-			# dropped, and a document that fails outright leaves the stock one.
-			if avatar != null and player != null:
-				dress(session_id, avatar)
-		AirdriftEvents.Ask.MAP:
-			_on_map_reply(peer_id, AirdriftEvents.read_map_message(reader, AirdriftEvents.MAP_REPLY_BYTES))
-
 
 func _track_of(id: StringName) -> int:
 	var found := game.timers.player(game.record_key(id)) if game != null and game.timers != null else null
