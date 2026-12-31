@@ -1,4 +1,4 @@
-extends Node
+extends GSSimGameVoiceClient
 
 const AirdriftClientKillView := preload("airdrift_client_killview.gd")
 const AirdriftGame := preload("airdrift_game.gd")
@@ -60,6 +60,7 @@ var game: AirdriftGame = null
 var chat: GSChatClient = null
 var voice: GSVoiceManager = null
 
+var _voice_log: Script = GSLog
 var _talking: bool = false
 
 
@@ -218,41 +219,12 @@ func _build_voice() -> void:
 
 	# One frame out, one call. Without it a client captured, encoded and counted every frame
 	# it sent nowhere: received voice played here, and nobody ever heard this player.
-	voice.send_fn = func(bytes: PackedByteArray) -> void:
-		if bridge != null and bridge.link != null:
-			bridge.link.send_voice_frame(bytes)
-
-	bridge.voice_in_fn = func(payload: PackedByteArray) -> void:
-		if voice != null:
-			voice.receive(payload)
+	voice.send_fn = _send_frame
+	bridge.voice_in_fn = receive
 
 	# The menu's voice rows bind to this, and the server's sv_voice_enable reaches it.
 	voice.publish_as_client()
 	var _following := voice.follow_cvars(GSRegistry.get_service(&"gs_client_link"))
-
-
-## Holds or releases the talk key.
-func set_talking(pressed: bool) -> void:
-	if voice == null:
-		return
-
-	# The first press opens the microphone (gs-voice's update_talk), and only then: a
-	# browser asks for it at that moment, attached to the key the player pressed.
-	var started := voice.update_talk(pressed)
-
-	if pressed and not started.ok:
-		# Headless, no device, or the browser refused; update_talk returns it once a press.
-		# Reported at all because [AudioServer] claims a working sound card when there is
-		# none: 44100 Hz, a "Default" input device and zero latency, with only
-		# `get_driver_name()` saying "Dummy".
-		GSLog.info(CHANNEL, "voice capture is not available", {"why": started.error.message})
-		return
-
-	_talking = pressed and voice.server_enabled
-
-
-func is_talking() -> bool:
-	return _talking
 
 
 func describe() -> Dictionary:

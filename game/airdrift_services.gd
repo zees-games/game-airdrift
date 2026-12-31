@@ -1,4 +1,4 @@
-extends Node
+extends GSSimGameServices
 
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")
@@ -604,20 +604,10 @@ func _build_voice() -> void:
 	voice.proximity_range = voice_range
 	voice.max_bytes_per_second = 6144
 
-	voice.send_fn = func(peer: int, bytes: PackedByteArray) -> void:
-		if link != null and link.has_method("send_voice"):
-			link.call("send_voice", peer, bytes)
-
-	voice.position_fn = func(peer: int) -> Vector3:
-		var player := _player_of(peer)
-		return player.controller.state.position if player != null else Vector3.ZERO
+	voice.send_fn = _send_voice
+	voice.position_fn = _voice_position
 
 	add_child(voice)
-
-
-func relay_voice(speaker_peer: int, bytes: PackedByteArray) -> void:
-	if voice != null:
-		voice.relay(speaker_peer, bytes)
 
 
 # --- Sessions --------------------------------------------------------------
