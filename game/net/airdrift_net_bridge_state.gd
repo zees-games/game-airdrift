@@ -2,6 +2,7 @@ extends GSSimAirdriftNet
 
 const _io_result := GSResult
 const Death := GSPlayerDeath
+const Identity := GSNetIdentity
 
 const AirdriftConfig := preload("../airdrift_config.gd")
 const AirdriftEvent := preload("airdrift_event.gd")
