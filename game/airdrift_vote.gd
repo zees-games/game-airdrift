@@ -181,29 +181,11 @@ func _rules() -> GSVoteRules:
 
 
 func _voters() -> Array:
-	return _voter_ids()
+	return _crew.voters(game.players, AirdriftGame.GHOST_ID) if _crew != null and game != null else []
 
 
-func _voter_ids() -> Array[StringName]:
-	var out: Array[StringName] = []
-
-	if game == null:
-		return out
-
-	for id in game.players.keys():
-		if id == AirdriftGame.GHOST_ID:
-			continue
-
-		# Bots neither vote nor count: a bot in the count raised every threshold out of the
-		# humans' reach, and one that counted the other way would let a lone player pass a
-		# vote "of two". Keyed `u<n>` like a session, so the flag is the only tell.
-		var player: Variant = game.players[id]
-		if player is Object and is_instance_valid(player) and bool((player as Object).get("is_bot")):
-			continue
-
-		out.append(id)
-
-	return out
+## Bots neither vote nor count: a bot in the count raised every threshold out of the humans' reach.
+var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "nobody counts as a voter")
 
 
 ## Tells the director what is running, after a change from ANY cause.

@@ -498,23 +498,10 @@ func _disarm(player_id: StringName) -> void:
 
 # --- The tick --------------------------------------------------------------
 
-## Simulates every armed player's weapon and resolves what they fired.
+## Every armed player's weapon and what they fired, ticked by gs-sim (`airdrift_resting_hands.gd`).
 ##
-## [b]After the movement, and the order is the same argument this family makes
-## everywhere.[/b] Half a tick of movement at surf speeds is thirty centimetres at 128
-## Hz and two metres at the speeds a good player reaches — so a shot resolved before
-## the move leaves from somewhere the player is not, and at those speeds that is not a
-## rounding error, it is a different part of the map.
-func tick(delta: float) -> void:
-	if not _started:
-		return
-
-	_resting.run(self, delta)
-	if enabled:
-		match_node.tick(game.current_tick())
-
-
-## The armed players' part of [method tick], in gs-sim (`airdrift_resting_hands.gd`).
+## [b]After the movement.[/b] Half a tick of movement at surf speeds is thirty centimetres at 128 Hz and two metres at the
+## speeds a good player reaches, so a shot resolved before the move leaves from somewhere the player is not.
 var _resting := RestingHands.new()
 
 

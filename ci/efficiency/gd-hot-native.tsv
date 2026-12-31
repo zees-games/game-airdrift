@@ -10,7 +10,6 @@ game/airdrift_arsenal.gd::catalogue::hot_gdscript	7
 game/airdrift_arsenal.gd::damage_types::hot_gdscript	1
 game/airdrift_arsenal.gd::deagle::hot_gdscript	27
 game/airdrift_arsenal.gd::fall::hot_gdscript	5
-game/airdrift_arsenal.gd::id_from_wire::hot_gdscript	1
 game/airdrift_arsenal.gd::knife::hot_gdscript	22
 game/airdrift_arsenal.gd::match_rules::hot_gdscript	12
 game/airdrift_arsenal.gd::rpm_ticks::hot_gdscript	1
@@ -18,7 +17,6 @@ game/airdrift_arsenal.gd::sec_ticks::hot_gdscript	1
 game/airdrift_arsenal.gd::weapon_catalogue::hot_gdscript	4
 game/airdrift_arsenal.gd::weapon_table::hot_gdscript	4
 game/airdrift_arsenal.gd::weapons::hot_gdscript	1
-game/airdrift_arsenal.gd::wire_of::hot_gdscript	1
 game/airdrift_arsenal.gd::world::hot_gdscript	4
 game/airdrift_avatars.gd::_kenney_letter::hot_gdscript	6
 game/airdrift_avatars.gd::_part::hot_gdscript	7
@@ -200,7 +198,6 @@ game/airdrift_combat.gd::decide_death::hot_gdscript	13
 game/airdrift_combat.gd::podium_rows::hot_gdscript	6
 game/airdrift_combat.gd::respawn_now::hot_gdscript	6
 game/airdrift_combat.gd::set_fire_command::hot_gdscript	3
-game/airdrift_combat.gd::tick::hot_gdscript	5
 game/airdrift_combat_kit.gd::_add_hitboxes::hot_gdscript	24
 game/airdrift_combat_kit.gd::_give_default::hot_gdscript	4
 game/airdrift_combat_kit.gd::catalogue::hot_gdscript	7
@@ -227,7 +224,6 @@ game/airdrift_effects.gd::has::hot_gdscript	1
 game/airdrift_effects.gd::is_movement::hot_gdscript	4
 game/airdrift_effects.gd::remove::hot_gdscript	3
 game/airdrift_effects.gd::table::hot_gdscript	12
-game/airdrift_effects.gd::tick::hot_gdscript	4
 game/airdrift_flashlight.gd::_write_off::hot_gdscript	4
 game/airdrift_flashlight.gd::set_on::hot_gdscript	13
 game/airdrift_flashlight.gd::toggle::hot_gdscript	1
@@ -740,7 +736,6 @@ game/airdrift_units.gd::vector_to_metres::hot_gdscript	1
 game/airdrift_units.gd::vector_to_units::hot_gdscript	1
 game/airdrift_vote.gd::_describe_extra::hot_gdscript	1
 game/airdrift_vote.gd::_rules::hot_gdscript	30
-game/airdrift_vote.gd::_voter_ids::hot_gdscript	11
 game/airdrift_vote.gd::_voters::hot_gdscript	1
 game/airdrift_vote.gd::cast_one::hot_gdscript	4
 game/airdrift_vote.gd::change_to::hot_gdscript	1

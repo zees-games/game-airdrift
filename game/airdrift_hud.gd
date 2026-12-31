@@ -86,7 +86,7 @@ func _build_crosshair() -> void:
 	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if GSAddonApi.build_level("gs_ui") >= 14:
 		# Hidden while dead (gs-ui API 14); a client with no combat layer cannot tell, so shown.
-		_crosshair.set(&"alive_source", _viewer_alive)
+		_crosshair.set(&"alive_source", viewer_alive)
 	add_child(_crosshair)
 
 	# Hit feedback, from gs-ui: drawn only from a hit the authority applied (`confirm_hit`).
@@ -229,11 +229,6 @@ func confirm_hit(victim: int, amount: float, point: Vector3, killed: bool, heads
 func notice(text: String) -> void:
 	_notice.text = text
 	_notice_until = Time.get_ticks_msec() / 1000.0 + 4.0
-
-
-func _viewer_alive() -> bool:
-	var health: GSHealth = game.combat.health_of(player_id) if game != null and game.combat != null else null
-	return health == null or health.alive
 
 
 ## The line a map change puts on screen: the map, and who made it when that is known.

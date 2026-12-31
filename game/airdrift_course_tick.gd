@@ -7,15 +7,3 @@ const AirdriftMapMechanics := preload("airdrift_map_mechanics.gd")
 
 ## The [code]GSSimCourseTick[/code].
 var native: Object = AirdriftMapMechanics.make_course()
-
-
-## Starts the tick's moves. With [param hulls_live] each player's map work follows their own move: where bodies stop each
-## other the next mover's sweep has to find this one where the map left it. Else all of it is done in [method close].
-func open(mechanics: AirdriftMapMechanics, hulls_live: bool) -> void:  # hot-script: opens the native pass, once a tick
-	native.open(mechanics, hulls_live)
-
-
-## [param is_static] is the game's [code]world_is_static[/code].
-# native-twin: GSSimCourseTick.close
-func close(is_static: bool) -> void:
-	native.close(is_static)

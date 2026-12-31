@@ -170,13 +170,6 @@ func _entity_of(player_id: StringName) -> int:
 	return abs(String(player_id).hash())
 
 
-func tick(_delta: float) -> void:
-	if manager == null:
-		return
-	manager.advance(game.current_tick())
-	_apply_movement()
-
-
 ## Whether any effect ever changed a scale here. Until then every scale is 1, and the id lookup is skipped.
 var _any_scale := false
 
@@ -185,22 +178,9 @@ func _on_scales_changed(_entity: int) -> void:
 	_any_scale = true
 
 
-## Movement effects reach a player through their tunables.
-##
-## Re-derived from `base_tunables` every tick rather than multiplied in place: scaling
-## the live value compounds, and a 0.65 slow becomes 0.0002 in fifty ticks — the player
-## stops dead with every number about the effect correct.
-#
-# gs-sim walks the players, once a tick: the plain top speeds while nobody was ever slowed or hasted, else each player's
-# own scale read from the manager's state.
-# native-twin: GSSimAirdriftCrew.scaled_speeds
-func _apply_movement() -> void:
-	if not _any_scale:
-		game.course_tick.native.base_speeds(game.players)
-	elif _crew != null:
-		_crew.scaled_speeds(game.players, manager, game.entities if game.combat != null else null)
-
-
+## Movement effects reach a player through their tunables, in gs-sim's tick: the plain top speeds while nobody was ever
+## slowed or hasted, else each player's own scale. Re-derived from `base_tunables` every tick, never multiplied in place: a
+## 0.65 slow would compound to 0.0002 in fifty ticks.
 var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "a slow or a haste moves nobody differently")
 
 

@@ -34,7 +34,7 @@ var net_blind: bool = false
 ## `AirdriftPlayer.beacon`. Everybody's.
 var net_beacon: bool = false
 
-## `AirdriftPlayer.held_weapon` as `AirdriftArsenal.wire_of` numbers it; 0 is empty hands. Owner only.
+## `AirdriftPlayer.held_weapon` as `airdrift_seat_wire.gd` HELD numbers it; 0 is empty hands. Owner only.
 var net_weapon: int = 0
 
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight

@@ -9,16 +9,8 @@ const AirdriftPlayer := preload("airdrift_player.gd")
 
 var _native: RefCounted = GSNativeHooks.make(&"GSSimAirdriftHands", "nobody's weapon ticks")
 var _shots: Array[GSShot] = []
-## How many resting weapons gs-sim ticked in the last [method run], for the course tick suite.
+## How many resting weapons gs-sim ticked in the last tick, for the course tick suite.
 var rested := 0
-
-
-## Ticks every armed player of [param combat] and resolves what they fired.
-# native-twin: GSSimAirdriftHands.run
-func run(combat: AirdriftCombat, delta: float) -> void:
-	if _native != null:
-		_shots.clear()
-		rested = _native.run(combat, GSWeaponContext, _shots, combat.game.current_tick(), delta)
 
 
 ## The stock tick of [param id] alone, for a class that overrides `_tick_kit` and asks for it.

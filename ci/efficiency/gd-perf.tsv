@@ -154,7 +154,6 @@ game/airdrift_combat.gd::describe::untyped_array	1
 game/airdrift_combat.gd::podium_rows::alloc	2
 game/airdrift_combat.gd::podium_rows::untyped_array	2
 game/airdrift_combat.gd::respawn_now::string_build	2
-game/airdrift_combat.gd::tick::alloc	1
 game/airdrift_combat_kit.gd::hold::dynamic_call	1
 game/airdrift_combat_state.gd::<members>::untyped_array	2
 game/airdrift_combat_state.gd::_kit_for_entity::alloc	1
@@ -168,7 +167,6 @@ game/airdrift_config.gd::map_content_id::string_build	1
 game/airdrift_config.gd::sensitive_keys::alloc	1
 game/airdrift_config.gd::snap_movement::alloc	1
 game/airdrift_config.gd::validate::string_build	2
-game/airdrift_effects.gd::_apply_movement::alloc	1
 game/airdrift_effects.gd::apply::alloc	1
 game/airdrift_effects.gd::apply::string_build	3
 game/airdrift_effects.gd::describe::untyped_array	1
@@ -620,8 +618,6 @@ game/airdrift_touch.gd::sync::dynamic_call	2
 game/airdrift_units.gd::format_speed::string_build	1
 game/airdrift_vote.gd::_describe_extra::alloc	1
 game/airdrift_vote.gd::_describe_extra::untyped_array	1
-game/airdrift_vote.gd::_voter_ids::alloc	1
-game/airdrift_vote.gd::_voter_ids::dynamic_call	1
 game/airdrift_vote.gd::_voters::untyped_array	1
 game/airdrift_vote_map_source.gd::_to_choice::dynamic_call	1
 game/airdrift_vote_map_source.gd::_to_choice::string_build	1
