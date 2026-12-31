@@ -28,34 +28,3 @@ var net_state: int = 0
 ## `GSSimBodyMirror`: reads every hunter of a server into its behaviour, and draws a client's from it. A script that
 ## extends this one and has a `pull`, `_draw` or `_net_*` of its own keeps it.
 static var mirror: RefCounted = GSNativeHooks.make(&"GSSimBodyMirror", "hunters do not reach the wire")
-
-
-func _register_net_vars() -> void:
-	var native := mirror()
-
-	if native != null:
-		native.bind(self, "airdrift_npc_net.gd", "npc")
-
-	for spec in GSNpcNetSync.specs():
-		var field := replicate(spec["property"], GSNetVar.Type[spec["type"]])
-
-		if int(spec["bits"]) > 0:
-			field.bits(int(spec["bits"]))
-
-		if bool(spec["interpolated"]):
-			field.interpolated()
-
-
-## Reads this hunter now, for its spawn; the bridge reads all of them once a tick.
-func pull() -> void:
-	var native := mirror()
-
-	if native != null:
-		native.pull(self)
-
-
-func _draw() -> void:
-	var native := mirror()
-
-	if native != null:
-		native.draw(self)
