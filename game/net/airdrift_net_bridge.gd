@@ -86,23 +86,6 @@ func _on_event(message: GSNetMessage) -> void:
 			_apply_movement(reader)
 		AirdriftEvents.Kind.MAP:
 			_on_map_message(AirdriftEvents.read_map_message(reader))
-		AirdriftEvents.Kind.TIMER:
-			var timer := AirdriftEvents.read_timer(reader)
-			if bool(timer["ok"]):
-				_apply_timer(int(timer["player_id"]), timer["state"])
-		AirdriftEvents.Kind.FINISH:
-			var finish := AirdriftEvents.read_finish(reader)
-			if bool(finish["ok"]):
-				var f: GSTimerNet.Finish = finish["finish"]
-				finish_received.emit(int(finish["player_id"]), f.time(1.0 / float(game.tick_rate)), f.rank)
-		AirdriftEvents.Kind.STANDING:
-			var standing := AirdriftEvents.read_standing(reader)
-			if bool(standing["ok"]):
-				standing_received.emit(int(standing["player_id"]), standing)
-		AirdriftEvents.Kind.STAGE_REF:
-			var reference := AirdriftEvents.read_stage_ref(reader)
-			if bool(reference["ok"]):
-				stage_reference_received.emit(int(reference["player_id"]), reference)
 		AirdriftEvents.Kind.MAPS:
 			maps_received.emit(AirdriftEvents.read_maps(reader))
 		AirdriftEvents.Kind.RULES:

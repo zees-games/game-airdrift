@@ -1,4 +1,5 @@
 extends GSSimAirdriftNet
+const TimerState := GSTimerNet.RunState
 
 const _io_result := GSResult
 const Death := GSPlayerDeath
