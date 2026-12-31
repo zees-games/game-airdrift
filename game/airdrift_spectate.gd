@@ -74,6 +74,7 @@ func _tune_rules(r: GSSpectatorRules) -> GSSpectatorRules:
 	return r
 
 
+@warning_ignore("native_method_override")
 func watch(viewer: String, target: String) -> GSResult:
 	return _watched(viewer, super.watch(viewer, target))
 
@@ -113,6 +114,7 @@ func watch_best(viewer: StringName) -> GSResult:
 	return _watched(viewer, super.watch(viewer, best))
 
 
+@warning_ignore("native_method_override")
 func stop(viewer: String) -> void:
 	var was := is_spectating(viewer)
 	super.stop(viewer)
@@ -120,10 +122,12 @@ func stop(viewer: String) -> void:
 		GSLog.debug(CHANNEL, "stopped spectating", {"viewer": viewer})
 
 
+@warning_ignore("native_method_override")
 func previous_target(viewer: String) -> GSResult:
 	return _watched(viewer, super.previous_target(viewer))
 
 
+@warning_ignore("native_method_override")
 func toggle_roam(viewer: String) -> GSResult:
 	var res := super.toggle_roam(viewer)
 	if res.ok:

@@ -694,7 +694,9 @@ static func _coerce(current: Variant, text: String) -> Variant:
 
 # --- Sessions --------------------------------------------------------------
 
-func _on_client_disconnected(session: GSClientSession, _reason: String = "") -> void:
+@warning_ignore("native_method_override")
+func _on_client_disconnected(session_object: Object, _reason: String = "") -> void:
+	var session := session_object as GSClientSession
 	_painters.erase(_player_id(session))
 	if noblock != null:
 		noblock.rules.call(&"forget", session.userid)
