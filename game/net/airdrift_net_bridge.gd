@@ -95,26 +95,6 @@ func _on_event(message: GSNetMessage) -> void:
 			if bool(finish["ok"]):
 				var f: GSTimerNet.Finish = finish["finish"]
 				finish_received.emit(int(finish["player_id"]), f.time(1.0 / float(game.tick_rate)), f.rank)
-		AirdriftEvents.Kind.RECORD, AirdriftEvents.Kind.NOTICE:
-			var text := AirdriftEvents.read_text(reader)
-			notice_received.emit(int(text["player_id"]), str(text["text"]))
-		AirdriftEvents.Kind.VOTE:
-			var voted := AirdriftEvents.read_vote(reader)
-			if bool(voted["ok"]):
-				vote_received.emit(voted)
-		AirdriftEvents.Kind.CLOCK:
-			var clock := AirdriftEvents.read_clock(reader)
-			if bool(clock["ok"]):
-				clock_view.adopt(clock, Time.get_ticks_msec() / 1000.0)
-				clock_received.emit(clock)
-		AirdriftEvents.Kind.NPC:
-			var hunter := AirdriftEvents.read_npc(reader)
-			if bool(hunter["ok"]):
-				_mirror_hunter(hunter)
-		AirdriftEvents.Kind.NPC_GONE:
-			var gone := AirdriftEvents.read_npc_gone(reader)
-			if bool(gone["ok"]):
-				_drop_hunter_mirror(int(gone["net_id"]))
 		AirdriftEvents.Kind.STANDING:
 			var standing := AirdriftEvents.read_standing(reader)
 			if bool(standing["ok"]):
@@ -135,9 +115,6 @@ func _on_event(message: GSNetMessage) -> void:
 				killview_received.emit(view["clip"], view["info"])
 		AirdriftEvents.Kind.ZONES:
 			zones_chunk_received.emit(event.body)
-		_:
-			if not weapon_net.apply(event.kind, reader, game.weapon_layer):
-				_on_watch_event(event.kind, reader)
 
 func _apply_hello(reader: GSNetReader) -> void:
 	var hello := AirdriftEvents.read_hello(reader)

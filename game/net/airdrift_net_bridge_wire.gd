@@ -1,65 +1,11 @@
 extends "airdrift_net_bridge_state.gd"
 
-# --- Wiring ----------------------------------------------------------------
-
-## To the one who fired: their marker and number are drawn from this, never predicted.
-func _on_hit_landed(by: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-	var peer_id := peer_for_player(session_of(by))
-	if peer_id > 0:
-		_tell(peer_id, AirdriftEvents.Kind.HIT, AirdriftEvents.write_hit(victim, amount, point, killed, headshot))
-
-
-## To everybody: [param id] died, and how the body falls ([member AirdriftPlayer.death], the
-## server's pick). Server side; from [signal AirdriftCombat.player_killed].
-func broadcast_death(id: StringName) -> void:
-	var victim: AirdriftPlayer = game.players.get(id)
-	if victim != null:
-		_broadcast(AirdriftEvents.Kind.DEATH, AirdriftEvents.write_death(session_of(id), victim.death))
-
-
-## To everybody: [param id]'s weapon went off at [param at]. Server side.
-func broadcast_shot(id: StringName, weapon: StringName, at: Vector3) -> void:
-	_broadcast(AirdriftEvents.Kind.SHOT, AirdriftEvents.write_shot(session_of(id), String(weapon), at))
-
-
-## To everybody: a kill, for the final killcam. Server side.
-func broadcast_kill(entry: GSKillFeed.Entry) -> void:
-	var killer := game.combat.player_id_for(entry.killer_key.to_int()) if entry.killer_key != "" else &""
-	_broadcast(AirdriftEvents.Kind.KILL, AirdriftEvents.write_kill(
-		session_of(killer) if killer != &"" else 0,
-		session_of(game.combat.player_id_for(entry.victim_key.to_int())),
-		String(entry.cause), entry.headshot))
-
-
-## To everybody: the deathmatch is over. Server side; from [signal GSMatch.match_ended].
-func broadcast_match_end() -> void:
-	_broadcast(AirdriftEvents.Kind.MATCH_END, AirdriftEvents.write_match_end(
-		game.config.killcam_seconds, game.combat.podium_rows()))
-
-
-## To everybody: [param id] is alive again. Server side; from [signal AirdriftCombat.player_respawned].
-func broadcast_alive(id: StringName) -> void:
-	_broadcast(AirdriftEvents.Kind.ALIVE, AirdriftEvents.write_player(session_of(id)))
-
-
 func _style_index(id: StringName) -> int:
 	return maxi(_style_ids.find(id), 0)
 
 
 func _style_id(index: int) -> StringName:
 	return _style_ids[index] if index >= 0 and index < _style_ids.size() else &"normal"
-
-
-# --- Transport -------------------------------------------------------------
-
-## The map vote's cue or countdown second, to every ready peer. Server side.
-func broadcast_vote(cue: StringName, seconds_left: int, runoff: bool) -> void:
-	_broadcast(AirdriftEvents.Kind.VOTE, AirdriftEvents.write_vote(String(cue), seconds_left, runoff))
-
-
-## The vote's clock, to every ready peer. Server side.
-func broadcast_clock(state: Dictionary) -> void:
-	_broadcast(AirdriftEvents.Kind.CLOCK, AirdriftEvents.write_clock(state))
 
 
 # --- Membership (server) ---------------------------------------------------

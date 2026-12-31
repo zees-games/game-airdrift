@@ -1,4 +1,4 @@
-extends RefCounted
+extends GSSimAirdriftWeaponNet
 
 ## Carries the weapon layer over the link: the server's three signals out as events, a joiner's
 ## snapshot, and a client's events back into the layer's mirror calls. [member sink] is
@@ -36,58 +36,6 @@ func send_snapshot(peer_id: int, layer: AirdriftWeaponLayer) -> void:
 	for entry in layer.drops.snapshot():
 		sink.call(peer_id, AirdriftEvents.Kind.WEAPON_DROP,
 			_drop_body(entry["state"], int(entry["id"]), entry["at"], Vector3.ZERO, float(entry["life"]), bool(entry["rest"])))
-
-
-## Client: whether [param kind] was a weapon event, applied to the layer's mirror.
-func apply(kind: int, reader: GSNetReader, layer: AirdriftWeaponLayer) -> bool:
-	if kind < AirdriftEvents.Kind.WEAPON_DROP or kind > AirdriftEvents.Kind.WEAPON_GONE:
-		return false
-	var drops: GSWeaponDrops = layer.drops if layer != null else null
-	if drops == null:
-		return true
-	match kind:
-		AirdriftEvents.Kind.WEAPON_DROP:
-			var d := read_drop(reader)
-			if bool(d["ok"]):
-				drops.mirror_drop(int(d["id"]), {"id": AirdriftArsenal.id_from_wire(int(d["weapon"])),
-					"magazine": int(d["magazine"]), "reserve": int(d["reserve"])},
-					d["at"], d["velocity"], float(d["seconds"]), bool(d["rest"]))
-		AirdriftEvents.Kind.WEAPON_SETTLED:
-			var s := read_settled(reader)
-			if bool(s["ok"]):
-				drops.mirror_settled(int(s["id"]), s["at"])
-		_:
-			var gone := read_gone(reader)
-			if bool(gone["ok"]):
-				drops.mirror_removed(int(gone["id"]))
-	return true
-
-
-func _on_dropped(id: int, state: Dictionary, at: Transform3D, velocity: Vector3, _owner: int) -> void:
-	sink.call(0, AirdriftEvents.Kind.WEAPON_DROP, _drop_body(state, id, at, velocity, _watched.rules.lifetime, false))
-
-
-func _on_settled(id: int, at: Transform3D) -> void:
-	sink.call(0, AirdriftEvents.Kind.WEAPON_SETTLED, write_settled(id, at))
-
-
-func _on_removed(id: int, _taker: int) -> void:
-	var w := GSNetWriter.new()
-	w.write_varint(id)
-	sink.call(0, AirdriftEvents.Kind.WEAPON_GONE, w.to_bytes())
-
-
-func _drop_body(state: Dictionary, id: int, at: Transform3D, velocity: Vector3, seconds: float, rest: bool) -> PackedByteArray:
-	var w := GSNetWriter.new()
-	w.write_varint(id)
-	w.write_varint(AirdriftArsenal.wire_of(StringName(state["id"])))
-	w.write_varint(maxi(0, int(state.get("magazine", 0))))
-	w.write_varint(maxi(0, int(state.get("reserve", 0))))
-	_write_pose(w, at)
-	w.write_vector3_range(velocity, -64.0, 64.0, 12)
-	w.write_varint(ceili(maxf(seconds, 0.0)))
-	w.write_bool(rest)
-	return w.to_bytes()
 
 
 static func write_settled(id: int, at: Transform3D) -> PackedByteArray:

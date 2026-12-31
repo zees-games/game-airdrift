@@ -1,6 +1,7 @@
 extends GSSimAirdriftNet
 
 const _io_result := GSResult
+const Death := GSPlayerDeath
 
 const AirdriftConfig := preload("../airdrift_config.gd")
 const AirdriftEvent := preload("airdrift_event.gd")
@@ -66,11 +67,7 @@ var net: GSNetManager = null
 var killview: AirdriftKillView = null
 
 ## The dropped-weapon events; its sink is the bridge's own send.
-var weapon_net := AirdriftWeaponNet.new(func(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if peer_id == 0:
-		call(&"_broadcast", kind, body)
-	else:
-		call(&"_tell", peer_id, kind, body))
+var weapon_net := AirdriftWeaponNet.new(_weapon_sink)
 var link: AirdriftNetLink = null
 
 ## [code]func(bytes: PackedByteArray) -> void[/code]. Where a received voice frame goes on a client.
