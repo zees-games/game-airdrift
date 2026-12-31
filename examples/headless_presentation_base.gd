@@ -15,6 +15,7 @@ const AirdriftMapCatalogue := preload("../game/airdrift_map_catalogue.gd")
 const AirdriftPlayer := preload("../game/airdrift_player.gd")
 const AirdriftBindings := preload("../game/airdrift_bindings.gd")
 const AirdriftFlashlight := preload("../game/airdrift_flashlight.gd")
+const AirdriftUnits := preload("../game/airdrift_units.gd")
 const AirdriftMenuPages := preload("../game/ui/airdrift_menu_pages.gd")
 const AirdriftClient := preload("../game/airdrift_client.gd")
 
