@@ -35,43 +35,9 @@ var _hunter_world: Node3D = null
 var attack_wanted: bool = false
 
 
-## Client: what the loading cover says, or empty when there is nothing to cover.
-func transit_text() -> String:
-	if not in_transit():
-		return ""
-
-	var id := _server_map
-
-	if id == &"" and map_client != null and map_client.announced != null:
-		id = map_client.announced.id
-
-	if id == &"":
-		return "Joining…"
-
-	var name := String(id)
-	var def := game.maps.catalogue.get_map(id) if game.maps.catalogue != null else null
-	if def == null and map_client != null and map_client.announced != null \
-			and map_client.announced.id == id:
-		def = map_client.announced
-	if def != null:
-		name = def.label()
-
-	if map_fetch_fraction > 0.0 and map_fetch_fraction < 1.0:
-		return "Loading %s… %d%%" % [name, int(map_fetch_fraction * 100.0)]
-
-	return "Loading %s…" % name
-
-
-# --- Server: what a joining peer is told ------------------------------------
-
 var _watched_spectate: GSSpectatorManager = null
 
 ## What each player was last told about who is watching them: target key -> names.
 var _sent_spectators: Dictionary = {}
-
-
-## How many hunters this end replicates or draws.
-func hunter_count() -> int:
-	return _hunter_nets.size() if net != null and net.is_server else _hunter_mirrors.size()
 
 

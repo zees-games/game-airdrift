@@ -127,45 +127,6 @@ func _build_map_sync() -> void:
 		add_child(map_client)
 
 
-## Server: one protocol message to one peer. gs-map's `send_fn`.
-func _send_map(peer_id: int, payload: Dictionary) -> void:
-	var body := AirdriftEvents.write_map_message(payload)
-	if body.is_empty():
-		# An announce is a map definition and its meta; one that does not fit is a
-		# catalogue entry somebody has filled with something it should not carry.
-		GSLog.error(CHANNEL, "a map-change message is too large to send", {
-			"peer": peer_id, "kind": String(GSMapMessage.kind_of(payload)),
-			"cap": AirdriftEvents.MAP_MESSAGE_BYTES,
-		})
-		return
-	_tell(peer_id, AirdriftEvents.Kind.MAP, body)
-
-
-## Server: a peer can receive, so it follows map changes from now on — and is told the
-## map it is joining onto, through the same announce a change would send.
-##
-## gs-map's `admit_peer` does the rest: it sends the `load` when the peer says it has the
-## map, and a peer admitted during a change is announced the map that change settles on
-## rather than waited on for one it was never told about.
-func _map_admit(peer_id: int) -> void:
-	if map_host == null or peer_id <= 0:
-		return
-	map_host.admit_peer(peer_id)
-
-
-## Server: a peer is gone. It must not be waited on by a change in flight.
-func _map_forget(peer_id: int) -> void:
-	if map_host != null and peer_id > 0:
-		map_host.remove_peer(peer_id)
-
-
-## Server: a ready or a progress from a peer.
-func _on_map_reply(peer_id: int, payload: Dictionary) -> void:
-	if map_host == null or not GSMapMessage.is_map_message(payload):
-		return
-	map_host.handle(peer_id, payload)
-
-
 ## Server: a peer did not have the map in time, and the change went ahead without it.
 ##
 ## [b]Told, and not dropped.[/b] gs-map deliberately leaves this to the game, and this
@@ -184,50 +145,6 @@ func _on_map_straggler(peer_id: int) -> void:
 	_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(
 		session_id, "The map changed before your client had it. You will follow when it arrives."
 	))
-
-
-## Client: one protocol message to the host. gs-map's `send_fn`.
-##
-## Progress arrives here already throttled (`GSMapSyncClient.progress_interval_sec`),
-## because gs-net's server allows a client so many messages a second and drops the
-## excess without asking which — so a burst of progress could cost the `ready` behind it.
-func _send_map_reply(payload: Dictionary) -> void:
-	var body := AirdriftEvents.write_map_message(payload, AirdriftEvents.MAP_REPLY_BYTES)
-	if body.is_empty():
-		GSLog.error(CHANNEL, "a map-change reply is too large to send", {
-			"kind": String(GSMapMessage.kind_of(payload)), "cap": AirdriftEvents.MAP_REPLY_BYTES,
-		})
-		return
-	_ask(AirdriftEvents.Ask.MAP, body)
-
-
-## Client: a protocol message from the host.
-##
-## Handed straight to gs-map, which does not suspend the caller: an announce starts a
-## fetch on its own, and a `load` that overtakes that fetch — a straggler's — is held by
-## gs-map until the fetch lands.
-func _on_map_message(payload: Dictionary) -> void:
-	if not GSMapMessage.is_map_message(payload):
-		GSLog.warn(CHANNEL, "the server sent a map message this client cannot read")
-		return
-	if map_client == null:
-		return
-
-	# The server sends `load` when it has swapped, so this is the map it simulates now.
-	# See [method in_transit].
-	if GSMapMessage.kind_of(payload) == GSMapMessage.KIND_LOAD:
-		_server_map = StringName(str(payload.get("map", "")))
-
-	# A refused announce is reported with no map, synchronously, from inside `handle`.
-	var def: Variant = payload.get("map", {})
-	_map_handling = (
-		StringName(str((def as Dictionary).get("id", "")))
-		if GSMapMessage.kind_of(payload) == GSMapMessage.KIND_ANNOUNCE and def is Dictionary
-		else &""
-	)
-	_map_unpublished = def is Dictionary and str((def as Dictionary).get("content_version", "")).begins_with(AirdriftMapCatalogue.UNPUBLISHED)
-	map_client.handle(payload)
-	_map_handling = &""
 
 
 ## Client: gs-map refused the announce, could not fetch it, or could not load it.
@@ -251,18 +168,6 @@ func _on_map_fetch_failed(map: GSMapDef, error: GSError) -> void:
 
 # --- Client: asking ----------------------------------------------------------
 
-## The server's word on whom this client watches, onto the client's mirror. The mirror's
-## camera then follows the target from the poses this client already draws, once a frame.
-func _apply_spectate(target: String, mode: int, target_name: String) -> void:
-	var key := String(_player_key(local_player_id))
-	var manager: GSSpectatorManager = game.spectate.manager if game != null and game.spectate != null else null
-	if manager != null:
-		var wanted := mode if target != "" or mode == GSSpectatorView.Mode.ROAMING \
-			else GSSpectatorView.Mode.NONE
-		manager.apply_wire({"k": key, "v": {"m": wanted, "t": target, "u": -1}})
-	spectate_received.emit(StringName(target), target_name)
-
-
 func publish_avatar(avatar: GSAvatar) -> void:
 	_ask(AirdriftEvents.Ask.AVATAR, AirdriftEvents.write_avatar(avatar))
 
@@ -281,27 +186,6 @@ func serve_zones(host: GSTimerZoneHost) -> void:
 ## A click while spectating, or the first one. The answer is a SPECTATE event (from the
 ## manager's own signal, so a chat `!spec` and a click are told the same way), or a
 ## NOTICE saying why not.
-func _on_spectate_asked(peer_id: int, session_id: int, id: StringName, step: int) -> void:
-	if game.spectate == null:
-		_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(session_id, "Spectating is not available here."))
-		return
-	var res: GSResult
-	match step:
-		AirdriftEvents.SPECTATE_STOP:
-			game.spectate.stop(id)
-			return
-		AirdriftEvents.SPECTATE_ROAM:
-			res = game.spectate.toggle_roam(id)
-		AirdriftEvents.SPECTATE_NEXT:
-			res = game.spectate.next_target(id)
-		AirdriftEvents.SPECTATE_PREVIOUS:
-			res = game.spectate.previous_target(id)
-		_:
-			res = game.spectate.watch_best(id)
-	if not res.ok:
-		_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(session_id, res.error.message))
-
-
 ## The M screen's two questions. Refused unless the session may change the map, checked
 ## here and not on the client, because a client can send anything.
 func _on_maps_asked(peer_id: int, session_id: int, id: String) -> void:
@@ -321,23 +205,3 @@ func _on_maps_asked(peer_id: int, session_id: int, id: String) -> void:
 		_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(session_id, changed.error.message))
 
 
-func _checkpoint(id: StringName, action: int) -> void:
-	var player: AirdriftPlayer = game.players.get(id)
-	var checkpoints := game.timers.checkpoints_for(game.record_key(id))
-	if player == null or checkpoints == null:
-		return
-	var s := player.controller.state
-	match action:
-		0:
-			checkpoints.save(s.position, s.velocity, s.yaw, s.pitch, s.is_grounded(), s.is_crouched())
-		1:
-			var cp := checkpoints.load_current()
-			if cp != null:
-				player.teleport(cp.position, cp.yaw)
-				player.controller.state.velocity = cp.velocity
-				player.controller.state.pitch = cp.pitch
-		2:
-			checkpoints.clear()
-
-
-# --- Client: applying ---------------------------------------------------------
