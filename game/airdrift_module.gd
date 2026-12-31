@@ -47,10 +47,8 @@ func _module_load() -> GSResult:
 	# than assumed: a pack runs on whatever gs-server the host has, and one from before
 	# the roster has neither property.
 	if "scoreboard_fields" in server:
-		server.set(&"scoreboard_fields", func(session: GSClientSession) -> Dictionary:
-			if game == null or not is_instance_valid(game):
-				return {}
-			return game.board_fields(AirdriftNetBridge._player_key(session.userid)))
+		if game.tab_board != null:
+			server.set(&"scoreboard_fields", Callable(game.tab_board, &"row").bind(game))
 		server.set(&"scoreboard_extra", func() -> Dictionary:
 			if game == null or not is_instance_valid(game) or game.maps == null or game.maps.current == null:
 				return {}

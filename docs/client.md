@@ -55,7 +55,7 @@ The Escape menu, help, the map list, "Move HUD elements", the key rebinder, the 
 - **Style, flashlight and third person are not settings**: the server has a say in each, and a stored "on" would be a promise the next server can refuse.
 - **It does not pause**; the sampler is suspended, so a runner who opens it stands still.
 - **Every declared setting must be applied by something.** Five once were not (sensitivity, field of view, show speed, show splits, preferred style); `raw_input` was removed for the same reason.
-- **The Tab board is a timer server's**: style, best time and rank on this map, time connected and ping, fastest first. Online, names, pings and times are gs-server's roster (sent only while a player holds Tab) and the columns are `AirdriftModule`'s `scoreboard_fields` from `AirdriftGame.board_fields`, the standing already worked out for the HUD, so a held board costs no store reads. The module sets the hooks only on a gs-server that has them and takes them back on unload.
+- **The Tab board is a timer server's**: style, best time and rank on this map, time connected and ping, fastest first. Online, names, pings and times are gs-server's roster (sent only while a player holds Tab) and the columns are `AirdriftModule`'s `scoreboard_fields`, answered by gs-sim's `GSSimAirdriftBoard`, the standing already worked out for the HUD, so a held board costs no store reads. The module sets the hooks only on a gs-server that has them and takes them back on unload.
 - `tools/screenshot_menus.sh` keeps its settings in memory: a client writes `user://g2g_settings` on every change, and a tool that flips the theme would otherwise change the player's own game.
 
 ## Solo in the browser shell: Leave and the course list

@@ -414,13 +414,8 @@ func _wire_scoreboard() -> void:
 func board_snapshot() -> Dictionary:
 	var rows: Array = []
 	var here := int((Time.get_ticks_msec() - _started_msec) / 1000)
-	if game != null:
-		for id: StringName in game.players:
-			var who: AirdriftPlayer = game.players[id]
-			var row := game.board_fields(id) if game.authoritative else {}
-			row.merge({"id": String(id), "name": who.display_name, "seconds": here if who == player else -1,
-				"ping": -1, "you": who == player, "bot": who.replay != null}, true)
-			rows.append(row)
+	if game != null and game.tab_board != null:
+		rows = game.tab_board.rows(game, player, here)
 	var map_name := game.maps.current.label() if game != null and game.maps != null and game.maps.current != null else ""
 	return {"server": {"name": "Airdrift", "game": "offline" if _offline else "", "map": map_name}, "players": rows}
 

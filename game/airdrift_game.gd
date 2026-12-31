@@ -623,25 +623,6 @@ func standing_of(id: StringName) -> Dictionary:
 	return _standings.get(id, {})
 
 
-## What the Tab board says about [param id]: their style, their best on this map and
-## track, and where it places them. From the standing [method refresh_standing] last worked
-## out — which runs on every spawn, style change and filing — so a board held open twice a
-## second costs no store reads at all.
-func board_fields(id: StringName) -> Dictionary:
-	var player: AirdriftPlayer = players.get(id)
-	var standing: Dictionary = _standings.get(id, {})
-	var style := ""
-	if player != null and player.timer_style != null:
-		style = player.timer_style.display_name
-	return {
-		"style": style,
-		"best": float(standing.get("pb", 0.0)) if float(standing.get("pb", 0.0)) > 0.0 else -1.0,
-		"rank": int(standing.get("rank", 0)),
-		"of": int(standing.get("total", 0)),
-		"ghost": player != null and player.replay != null,
-	}
-
-
 # --- Diagnostics -----------------------------------------------------------
 
 func describe_lines() -> PackedStringArray:

@@ -68,7 +68,7 @@ func run() -> void:
 	var by_number: GSResult = await store.best_for(map_id, GSTimerTrack.MAIN, &"normal", &"u8801")
 	s._check(by_number.ok and by_number.value == null, "and nothing is filed under the userid")
 	await game.refresh_standing(&"u8801")
-	s._check(float(game.board_fields(&"u8801")["best"]) > 0.0, "the Tab board shows the Best")
+	s._check(float(game.tab_board.fields(game, &"u8801")["best"]) > 0.0, "the Tab board shows the Best")
 
 	_leave(first)
 	await _settle()
@@ -86,8 +86,8 @@ func _reconnect() -> void:
 	await game.refresh_standing(&"u8802")
 	s._check(game.players.has(&"u8802") and game.record_key(&"u8802") == &"acct:alice",
 		"the reconnect is a new userid on the same account")
-	s._check(float(game.board_fields(&"u8802")["best"]) > 0.0 and int(game.board_fields(&"u8802")["rank"]) == 1,
-		"and the Tab board shows the Best and rank it had, not a dash", str(game.board_fields(&"u8802")))
+	s._check(float(game.tab_board.fields(game, &"u8802")["best"]) > 0.0 and int(game.tab_board.fields(game, &"u8802")["rank"]) == 1,
+		"and the Tab board shows the Best and rank it had, not a dash", str(game.tab_board.fields(game, &"u8802")))
 	var rows: GSResult = await store.top(map_id, GSTimerTrack.MAIN, &"normal", 20)
 	s._check(rows.ok and (rows.value as Array).size() == 1, "the records board has one row for the account",
 		str((rows.value as Array).size()) if rows.ok else str(rows.error))
@@ -105,8 +105,8 @@ func _reconnect() -> void:
 	await game.refresh_standing(&"u8801")
 	var none: GSResult = await store.best_for(map_id, GSTimerTrack.MAIN, &"normal", &"acct:bob")
 	s._check(none.ok and none.value == null, "a stranger who draws an earlier userid has no record")
-	s._check(float(game.board_fields(&"u8801")["best"]) < 0.0 and int(game.board_fields(&"u8801")["rank"]) == 0,
-		"and the Tab board gives them no Best and no rank", str(game.board_fields(&"u8801")))
+	s._check(float(game.tab_board.fields(game, &"u8801")["best"]) < 0.0 and int(game.tab_board.fields(game, &"u8801")["rank"]) == 0,
+		"and the Tab board gives them no Best and no rank", str(game.tab_board.fields(game, &"u8801")))
 	_leave(stranger)
 	await _settle()
 

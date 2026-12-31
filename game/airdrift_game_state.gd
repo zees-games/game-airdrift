@@ -48,8 +48,12 @@ signal run_filed(player_id: StringName, run: GSTimerRun, rank: int, reason: Stri
 ## sends to that player's client — a client has no store to ask.
 signal standing_changed(player_id: StringName, standing: Dictionary)
 
-## The last standing worked out per player. See [method board_fields].
+## The last standing worked out per player. [member tab_board] reads it.
 var _standings: Dictionary = {}
+
+## This game's columns on the Tab board, a runner's style, best time and rank, answered in gs-sim. Held here because
+## the server's hook is a Callable, which does not keep it.
+var tab_board: RefCounted = GSNativeHooks.make(&"GSSimAirdriftBoard", "the Tab board has no style, best time or rank")
 
 ## What a staged map's splits panel compares a player against changed: their personal best
 ## and the record as cumulative splits, and their best time per section. The shape is
