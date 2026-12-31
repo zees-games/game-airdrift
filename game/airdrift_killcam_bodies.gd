@@ -18,7 +18,7 @@ var _native: RefCounted = GSNativeHooks.make(&"GSSimAirdriftKillcamBody", "Airdr
 func configure(host: GSKillcamHost, game: Node) -> void:
 	host.name = "FinalKillcam"
 	host.log_channel = "g2g.killcam"
-	host.camera_mode_fn = func() -> int: return game.killview_rules.camera
+	host.camera_mode_fn = Callable(game.killview_rules, &"get").bind(&"camera")
 	host.skip_actions = SKIP_ACTIONS
 	# Entity ids, as the kill view's clips name them, so its stage lookup matches.
 	_native.game = game
