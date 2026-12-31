@@ -1,4 +1,4 @@
-extends Control
+extends GSSimAirdriftKeys
 
 ## The movement keys the simulation saw this tick, drawn as keyboard caps: W over A S D,
 ## then JUMP and DUCK. A held key sinks and fills with the theme's accent. Colours come
@@ -72,42 +72,3 @@ func show_input(move: Vector2, jump: bool, duck: bool) -> void:
 	if now != pressed:
 		pressed = now
 		queue_redraw()
-
-
-func _draw() -> void:
-	if _font == null:
-		_font = FontVariation.new()
-		_font.base_font = get_theme_default_font()
-		_font.variation_embolden = 0.6
-	var at := ((size - SIZE) * 0.5).floor()
-	var step := KEY + GAP
-	var wide := at.x + KEY * 3 + GAP * 2 + BLOCK_GAP
-	_key(Rect2(at + Vector2(step, 0), Vector2(KEY, KEY)), "W", FORWARD, 14)
-	_key(Rect2(at + Vector2(0, step), Vector2(KEY, KEY)), "A", LEFT, 14)
-	_key(Rect2(at + Vector2(step, step), Vector2(KEY, KEY)), "S", BACK, 14)
-	_key(Rect2(at + Vector2(step * 2, step), Vector2(KEY, KEY)), "D", RIGHT, 14)
-	_key(Rect2(Vector2(wide, at.y + step), Vector2(JUMP_WIDTH, KEY)), "JUMP", JUMP, 12)
-	_key(Rect2(Vector2(wide + JUMP_WIDTH + GAP, at.y + step), Vector2(DUCK_WIDTH, KEY)), "DUCK", DUCK, 12)
-
-
-func _key(rect: Rect2, label: String, bit: int, font_size: int) -> void:
-	var down := pressed & bit != 0
-	var face := rect
-	if down:
-		face.position.y += LIP - 1.0
-	# The side first, then the face over it: the side is what makes it a key and not a box.
-	var side := (_active if down else _cap).darkened(0.45)
-	_fill(Rect2(rect.position + Vector2(0, LIP), rect.size), side, side, 0)
-	_fill(face, _active if down else _cap, _active if down else _cap_edge, 1)
-	var width := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var baseline := (face.size.y + _font.get_ascent(font_size) - _font.get_descent(font_size)) * 0.5
-	draw_string(_font, face.position + Vector2((face.size.x - width) * 0.5, baseline).round(), label,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _active_text if down else _cap_text)
-
-
-func _fill(rect: Rect2, colour: Color, edge: Color, width: int) -> void:
-	_box.bg_color = colour
-	_box.border_color = edge
-	_box.set_border_width_all(width)
-	_box.set_corner_radius_all(6)
-	draw_style_box(_box, rect)
