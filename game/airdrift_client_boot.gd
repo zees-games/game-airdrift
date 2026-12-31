@@ -652,15 +652,6 @@ func _cover_transit(text: String) -> void:
 		gate.hold(&"transit", text)
 
 
-## Mouse motion while roaming, as radians for [GSSpectatorFreeCam.look]: x turns the view
-## left for positive (so mouse right is negative), y up for positive (mouse down is negative).
-func _roam_mouse(motion: InputEventMouseMotion) -> void:
-	var sampler := _active_sampler()
-	var degrees := sampler.tunables.mouse_sensitivity if sampler != null and sampler.tunables != null else 0.12
-	var invert := -1.0 if sampler != null and sampler.tunables != null and sampler.tunables.invert_look_y else 1.0
-	_roam_look += Vector2(-motion.relative.x, -motion.relative.y * invert) * deg_to_rad(degrees)
-
-
 ## Set by a headless suite to answer [method mouse_drives_view] without a display
 ## server. Left null in play, where the real mouse mode is the only honest answer.
 var mouse_capture_override: Variant = null

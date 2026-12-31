@@ -18,6 +18,8 @@ func _module_load() -> GSResult:
 	if game == null:
 		return GSResult.fail(GSError.CODE_STATE, "No AirdriftGame is registered.")
 
+	if _module_clock.get_parent() == null:
+		add_child(_module_clock)
 	var wb_made := _make_workbench()
 	if not wb_made.ok:
 		return wb_made

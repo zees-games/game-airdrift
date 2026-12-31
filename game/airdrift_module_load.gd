@@ -510,23 +510,7 @@ func _attach_visibility(map: GSMapDef) -> void:
 	GSLog.info(CHANNEL, "snapshot visibility", {"map": String(map.id) if map != null else "", "in_force": on})
 
 
-func _physics_process(delta: float) -> void:
-	if not loaded or bridge == null:
-		return
-	_follow_npc_lod(game.hunters.spawner if game != null and game.hunters != null else null, delta)
-	_tick += 1
-	bridge.server_tick(_tick)
-
-	# Twice a second is soon enough for a person to take a bot's seat.
-	if _tick % 64 == 1:
-		_keep_bots()
-
-	# The vote clock, from the SIMULATED tick rather than from the frame. gs-vote
-	# says why and it is the same reason gs-map does: a server that stalls should not
-	# lose that time off its map, and a test must be able to run an hour of one in a
-	# millisecond.
-	if vote != null:
-		vote.advance(delta)
+var _module_clock := GSSimAirdriftModuleNode.new()
 
 
 ## Reused by [method _keep_bots] so a bot being added allocates no list.
@@ -744,12 +728,10 @@ func _on_client_disconnected(session: GSClientSession, _reason: String = "") -> 
 var _npc_lod: GSGameNpcLod = null
 
 
-func _follow_npc_lod(spawner: Object, delta: float) -> void:
+func _attach_npc_lod(spawner: Object) -> void:
 	if spawner == null or console == null:
 		return
 	if _npc_lod == null or _npc_lod.spawner != spawner:
 		if _npc_lod != null:
 			_npc_lod.release()
 		_npc_lod = GSGameNpcLod.attach(self, console, spawner, server.config if server != null else null)
-	if _npc_lod != null:
-		_npc_lod.follow(delta)

@@ -1,4 +1,4 @@
-extends Node
+extends GSSimAirdriftKillViewNode
 
 const AirdriftArsenal := preload("airdrift_arsenal.gd")
 const AirdriftRig := preload("airdrift_rig.gd")
@@ -55,17 +55,6 @@ func _attach_solo() -> void:
 	view.respawn_requested.connect(func() -> void:
 		if _client.player != null:
 			_solo.skip(_client.player.player_id))
-
-
-func _physics_process(_delta: float) -> void:
-	if _solo == null or not _game.killview_rules.enabled:
-		return
-	var tick: int = _game.current_tick()
-	var now := float(tick) / float(_game.tick_rate)
-	_solo.server.record(now)
-	for ready: Dictionary in _solo.server.collect(now, tick):
-		if _client.player != null and int(ready["victim"]) == _game.entities.id_for_key(_client.player.player_id):
-			_on_clip(ready["clip"], ready["info"])
 
 
 func _on_clip(clip: Dictionary, info: Dictionary) -> void:
