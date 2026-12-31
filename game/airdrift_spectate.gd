@@ -129,7 +129,7 @@ func previous_target(viewer: String) -> GSResult:
 
 @warning_ignore("native_method_override")
 func toggle_roam(viewer: String) -> GSResult:
-	var res := super.toggle_roam(viewer)
+	var res: GSResult = super.toggle_roam(viewer)
 	if res.ok:
 		GSLog.debug(CHANNEL, "free roam toggled", {"viewer": viewer, "roaming": is_roaming(viewer)})
 	else:

@@ -427,7 +427,7 @@ func _on_chat_command(peer: int, command: String, args: PackedStringArray) -> vo
 			if game.spectate == null:
 				services.notice(peer, "Spectating is not available here.")
 			else:
-				var res := game.spectate.next_target(voter)
+				var res: GSResult = game.spectate.next_target(voter)
 				services.notice(
 					peer,
 					("Watching %s." % _shown_name(game.spectate.target_of(voter))) if res.ok

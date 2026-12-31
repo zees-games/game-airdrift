@@ -327,7 +327,7 @@ func _bind_store(session: GSClientSession) -> void:
 
 ## The site's key for the seated player behind a loadout key; "" for a guest, a bot and nobody.
 func _site_key_of(storage_key: String) -> String:
-	var session := server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
+	var session: GSClientSession = server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
 	var store: Script = GSGameStoreEntitlements
 	return str(store.call("issued_key", session)) if session != null else ""  # perf-lint: allow all once a loadout read (a join, a spawn, the menu), never per tick
 

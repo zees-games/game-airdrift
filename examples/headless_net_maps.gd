@@ -645,7 +645,7 @@ func _test_map_straggler() -> void:
 	_check(_client_bridge.in_transit() and _client_bridge.transit_text().begins_with("Loading"),
 		"the client knows the server is on a map it has not loaded, and says so",
 		_client_bridge.transit_text())
-	var history_before := _client_net.local_inputs().since(0).size()
+	var history_before: int = _client_net.local_inputs().since(0).size()
 	var client_before := _client_player().global_position
 	_steps(8, _forward())
 	_check(_client_net.local_inputs().since(0).size() <= history_before

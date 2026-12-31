@@ -201,7 +201,7 @@ func _tick_once(bridge: AirdriftNetBridge, net: GSNetManager, tick: int) -> Pack
 	bridge._game_ticked_for = -1
 	bridge._watch_hunters()
 	net.clock.tick = maxi(net.clock.tick, tick)
-	var identities := net.registry.all()
+	var identities: Array[GSNetIdentity] = net.registry.all()
 	var step := net.clock.tick_duration()
 	for identity in identities:
 		if identity.can_simulate():
@@ -301,7 +301,7 @@ func _ack_later(peer_id: int, payload: PackedByteArray) -> void:
 		return
 	var ack := GSNetWriter.new()
 	ack.write_uint(int(list.pop_front()), 32)
-	var taken := _net.receive_ack_payload(peer_id, ack.to_bytes())
+	var taken: GSResult = _net.receive_ack_payload(peer_id, ack.to_bytes())
 	if not taken.ok:
 		push_error("ack refused for peer %d: %s" % [peer_id, taken.error])
 
