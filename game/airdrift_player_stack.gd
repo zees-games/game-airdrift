@@ -345,15 +345,6 @@ func _on_map_ready(_map: GSMapDef) -> void:
 	refresh_spawns()
 
 
-## One tick of what this node runs on its own.
-func tick(current_tick: int) -> void:
-	if not game.authoritative:
-		return
-
-	var _dropped := roster.advance(current_tick)
-	spectate.advance(current_tick)
-
-
 # --- Reading ----------------------------------------------------------------
 
 ## Rebuilds the sites when they are from a map that is no longer loaded.

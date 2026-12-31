@@ -312,16 +312,6 @@ func release_player(player_id: StringName) -> void:
 		spawner.player_left(player_id)
 
 
-# native-twin: GSSimFcPropGuns.follow
-func tick(delta: float) -> void:
-	if spawner != null:
-		spawner.advance(delta)
-
-	# A grab happens once and a held prop moves every tick: each block is kept where its holder is looking.
-	if game != null and _hands != null:
-		_hands.follow(_phys_guns, game.players, delta)
-
-
 func _on_spawned(prop: GSPropInstance) -> void:
 	# [b]On the prop layer, which is what makes blocks touch each other.[/b] A spawned
 	# block is a `RigidBody3D` on Godot's default layer 1 masking layer 1, so two placed

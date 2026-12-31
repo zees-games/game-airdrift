@@ -98,7 +98,8 @@ var spot: SpotLight3D = null
 var _image: Image = null
 var _texture: ImageTexture = null
 var _shaders: Array[Shader] = []
-## Eases the beam behind the eye and writes the texels, in gs-sim; [member _placed] false puts it straight on the eye.
+## Eases the beam behind the eye and writes the texels. gs-sim's client frame reads it, the image and the settings here
+## once a frame; [member _placed] false puts the beam straight on the eye.
 var _held: RefCounted = GSNativeHooks.make(&"GSSimHeldLight", "the flashlight's beam is not drawn")
 var _placed := false
 
@@ -165,17 +166,6 @@ func set_on(value: bool) -> bool:
 
 func toggle() -> bool:
 	return set_on(not on)
-
-
-# native-twin: GSSimHeldLight.present
-## Puts the beam at [param eye], pointing where it faces. Once a frame, from the client.
-func present(delta: float, eye: Transform3D) -> void:
-	if not on or _held == null:
-		return
-	_held.present(self, _image, _texture, eye, delta, not _placed, follow_rate, AirdriftUnits.to_metres(1.0) * offset_units,
-		Vector2(cone_degrees, core_degrees), colour, energy,
-		Vector2(AirdriftUnits.to_metres(range_units), AirdriftUnits.to_metres(reference_units)))
-	_placed = true
 
 
 func _write_off() -> void:

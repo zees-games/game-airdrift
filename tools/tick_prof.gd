@@ -3,8 +3,8 @@ extends Node
 const AirdriftConfig := preload("../game/airdrift_config.gd")
 const AirdriftGame := preload("../game/airdrift_game.gd")
 
-## Server tick profile on one map with N bots, tick by tick: each AirdriftGame._simulate_tick phase in microseconds; `--script-top N`
-## (Godot -d) adds the N GDScript functions with most self time, `--phases 0` runs plain tick_once (`--ticks N`). Run: godot --headless --path . res://tools/tick_prof.tscn -- --map bhop_g2g_intro --bots 16 --ticks 3000
+## Server tick profile on one map with N bots, tick by tick: AirdriftGame.tick_once in microseconds (`--ticks N`); the tick is
+## one gs-sim call, so its phases are read off a native profile. `--script-top N` (Godot -d) adds the N GDScript functions with most self time. Run: godot --headless --path . res://tools/tick_prof.tscn -- --map bhop_g2g_intro --bots 16 --ticks 3000
 const TICK_RATE := 128
 
 var _game: AirdriftGame
@@ -29,7 +29,6 @@ func _run() -> void:
 	var bots := int(_arg("bots", "16"))
 	var ticks := int(_arg("ticks", "3000"))
 	var warm := int(_arg("warm", "600"))
-	var phases := _arg("phases", "1") == "1"
 	var script_top := int(_arg("script-top", "0"))
 	if not await _start(map_id, bots, warm):
 		get_tree().quit(2)
@@ -41,28 +40,16 @@ func _run() -> void:
 		if not started.ok:
 			printerr("TICKPROF ", started.error.message)
 			scripts = null
-	var names := ["maps", "bots", "players", "progress", "combat", "hunters", "props", "effects", "spectate", "timers", "stack"]
-	var acc := {}
-	for n: String in names:
-		acc[n] = []
 	var totals := PackedFloat64Array()
-	var step := 1.0 / float(TICK_RATE)
 	for i in range(ticks):
 		_tick += 1
 		var t0 := Time.get_ticks_usec()
-		if phases:
-			_phased(step, acc)
-		else:
-			_game.tick_once(_tick)
+		_game.tick_once(_tick)
 		totals.append(Time.get_ticks_usec() - t0)
 		if i % 32 == 0:
 			await get_tree().physics_frame
-	if phases:
-		for n: String in names:
-			var a := PackedFloat64Array(acc[n])
-			print("TICKPROF phase=%s mean_us=%.1f p99_us=%.1f" % [n, _mean(a), _pct(a, 0.99)])
-	print("TICKTOTAL map=%s bots=%d ticks=%d phases=%s mean_us=%.1f p50_us=%.1f p99_us=%.1f" % [
-		map_id, bots, ticks, phases, _mean(totals), _pct(totals, 0.5), _pct(totals, 0.99)])
+	print("TICKTOTAL map=%s bots=%d ticks=%d mean_us=%.1f p50_us=%.1f p99_us=%.1f" % [
+		map_id, bots, ticks, _mean(totals), _pct(totals, 0.5), _pct(totals, 0.99)])
 	if scripts != null:
 		var rep := scripts.stop(script_top, ticks)
 		for f: Dictionary in rep.get("functions", []):
@@ -111,48 +98,6 @@ func _start(map_id: StringName, bots: int, warm: int) -> bool:
 		if i % 32 == 0:
 			await get_tree().physics_frame
 	return true
-
-
-func _phased(step: float, acc: Dictionary) -> void:
-	var g := _game
-	var t := Time.get_ticks_usec()
-	g.maps.advance(step)
-	t = _lap(acc, "maps", t)
-	if g.bots != null:
-		g.bots.call("drive", step)
-	t = _lap(acc, "bots", t)
-	g.course_tick.native.walk(g.players, g._walk(), null, g.body_rules, null, _tick, step, false)
-	t = _lap(acc, "players", t)
-	if g.progress != null:
-		g.progress.sample(step)
-	t = _lap(acc, "progress", t)
-	if g.combat != null:
-		g.combat.tick(step)
-		g.weapon_layer.tick(step)
-	t = _lap(acc, "combat", t)
-	if g.hunters != null:
-		g.hunters.tick(step)
-	t = _lap(acc, "hunters", t)
-	if g.props != null:
-		g.props.tick(step)
-	t = _lap(acc, "props", t)
-	if g.effects != null:
-		g.effects.tick(step)
-	t = _lap(acc, "effects", t)
-	if g.spectate != null:
-		g.spectate.tick(step)
-	t = _lap(acc, "spectate", t)
-	g._feed_timers()
-	t = _lap(acc, "timers", t)
-	if g.player_stack != null:
-		g.player_stack.tick(_tick)
-	_lap(acc, "stack", t)
-
-
-func _lap(acc: Dictionary, name: String, since: int) -> int:
-	var now := Time.get_ticks_usec()
-	(acc[name] as Array).append(now - since)
-	return now
 
 
 static func _mean(a: PackedFloat64Array) -> float:

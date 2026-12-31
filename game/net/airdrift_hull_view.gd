@@ -5,6 +5,7 @@ const AirdriftNetCommand := preload("airdrift_net_command.gd")
 ## Where every other player stood on a mover's screen, as GameSpice Player Controller's hull view answers it, for this game's
 ## bridge: a command names how far behind its tick the sender drew the others (`view_lag_q`) and the snapshot pair (`view_back`,
 ## `view_span`); the server answers from its ring of wire-snapped feet, the client from the interpolator's samples of the same ticks.
+## Both reads are gs-sim's (`airdrift_port/hulls.rs`), off the bridge's behaviours, so `view_fn` and `client_fn` stay unset.
 
 ## A jump over this many metres between two samples is a teleport (a pit, a respawn), not movement: the hull stays where it is rather than sliding across the map.
 const TELEPORT_CUT := 10.0
@@ -21,32 +22,6 @@ func _init(game: Object, bridge: Object, server: bool) -> void:
 	is_server = server
 	teleport_cut = TELEPORT_CUT
 	snap_fn = _to_wire
-	view_fn = _view_of
-	client_fn = _drawn_feet
-
-
-static func session_of(id: Variant) -> int:
-	return String(id).trim_prefix("u").to_int()
-
-
-## `[lag_q, command_tick, back, span]` from [param mover]'s last command, or null for a player with no netcode.
-func _view_of(mover: Variant) -> Variant:
-	var behaviour: Object = _bridge.call(&"behaviour_for", session_of(mover))  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
-	if behaviour == null:
-		return null
-	return [int(behaviour.last_view_q), int(behaviour.last_view_tick), int(behaviour.last_view_back), int(behaviour.last_view_span)]  # perf-lint: allow alloc the answer view_fn gives
-
-
-## Client: [param other]'s feet as the interpolator draws them at [param render], between the pair named or the two samples around it.
-func _drawn_feet(other: Variant, older: int, span: int, render: float) -> Variant:
-	var theirs: Object = _bridge.call(&"behaviour_for", session_of(other))  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
-	var net: Object = _bridge.net
-	if theirs == null or theirs.identity == null or net == null or net.interpolator == null:
-		return null
-	var id: int = theirs.identity.net_id
-	if older >= 0:
-		return net.interpolator.value_between(id, &"net_position", older, older + span, render, TELEPORT_CUT)
-	return net.interpolator.value_at(id, &"net_position", render, TELEPORT_CUT)
 
 
 ## Sets the lag and bracket on [param command] for [param tick] as this client draws the others now. Leaves none when the interpolator is not running yet.
@@ -72,7 +47,7 @@ func name_grid() -> void:
 func _to_wire(feet: Vector3) -> Vector3:
 	if _wire_var == null and _game != null and _bridge != null:
 		for id: Variant in _game.players:
-			var behaviour: Object = _bridge.call(&"behaviour_for", session_of(id))  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
+			var behaviour: Object = _bridge.call(&"behaviour_for", String(id).trim_prefix("u").to_int())  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
 			if behaviour != null:
 				_wire_var = behaviour.call(&"find_var", &"net_position")  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
 				if _wire_var != null:

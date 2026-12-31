@@ -518,7 +518,7 @@ var _bot_names_taken: Array = []
 
 
 ## Adds or removes bots until there are as many as [GSBotQuota] wants for the people
-## playing. Newest first out, so the bot that has been riding longest keeps riding.
+## playing. gs-sim asks only when the count is off. Newest first out, so the bot that has been riding longest keeps riding.
 func _keep_bots() -> void:
 	if game == null or game.bots == null or _quota == null:
 		return

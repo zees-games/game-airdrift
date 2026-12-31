@@ -309,31 +309,18 @@ func points_of(player_id: StringName) -> int:
 
 # --- Sampling --------------------------------------------------------------
 
-## Reads the movement counters and the distance off every player. Once per tick.
-##
-## [b]Called from the game's tick, not from a frame.[/b] Every counter here is a
-## per-tick measurement — the whole reason a run's time is a tick count — and a
-## sampler on the frame clock would count a different number of samples on a client
-## rendering at 60 than on a server ticking at 128.
+## What each number `GSSimCourseTick.sample` answers is filed as; 5 is a whole second of play.
+const SAMPLED: Array[StringName] = [
+	AirdriftStats.JUMPS, AirdriftStats.PERFECT_JUMPS, AirdriftStats.STRAFES, AirdriftStats.TOP_SPEED, AirdriftStats.DISTANCE]
+
+## Files the figures the native sample found: a player, a figure and its value in turn. The sample is taken in the game's
+## tick, never in a frame: every counter is a per-tick measurement.
 ##
 ## Bots are not counted. The jumps, strafes and perfect jumps filed are the difference in the controller's own counters since
 ## the last sample, and a total that went DOWN is a reset (`AirdriftGame._on_player_finished` resets them on every finish),
 ## so the whole new value is filed. The top speed is filed only when it beats the last one filed. The distance is
 ## horizontal, or a surf descent would credit a player for falling; half a metre or more in one tick is a respawn, a warp or
 ## a `!r` and not travel; and it is owed, and filed a metre at a time.
-# native-twin: GSSimCourseTick.sample
-func sample(delta: float) -> void:
-	if not _attached or _game == null:
-		return
-	_file_sampled(_game.course_tick.native.sample(_game.players, _movement_baseline, _last_position,
-		_distance_owed, _playtime, delta))
-
-
-## What each number `GSSimCourseTick.sample` answers is filed as; 5 is a whole second of play.
-const SAMPLED: Array[StringName] = [
-	AirdriftStats.JUMPS, AirdriftStats.PERFECT_JUMPS, AirdriftStats.STRAFES, AirdriftStats.TOP_SPEED, AirdriftStats.DISTANCE]
-
-## Files the figures the native sample found: a player, a figure and its value in turn.
 # hot-script: files only what the native sample found
 func _file_sampled(found: Array[Variant]) -> void:
 	for i in range(0, found.size(), 3):
