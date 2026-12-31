@@ -32,97 +32,6 @@ func _connect_server() -> void:
 		game.combat.player_respawned.connect(broadcast_alive)
 
 
-## Adds a player and makes them a replicated entity. [param session_id] is the id
-## everything is keyed by; a peer id is reassigned on reconnect.
-func add_player(
-	peer_id: int, session_id: int, display_name: String, avatar: GSAvatar = null,
-	record_key: StringName = &""
-) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server adds players.")
-
-	var id := _player_key(session_id)
-	_adding = true
-	var player := game.add_player(id, display_name, false, avatar, false, record_key)
-	_adding = false
-
-	if player == null:
-		return GSResult.fail(GSError.CODE_STATE, "The game refused the player.")
-
-	var identity := _build_entity(player, peer_id)
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		game.remove_player(id)
-		return registered
-
-	if peer_id > 0:
-		_player_of_peer[peer_id] = session_id
-		_peer_of_player[session_id] = peer_id
-
-	_broadcast(AirdriftEvents.Kind.JOIN, _join_body(session_id))
-	roster_changed.emit(session_id)
-
-	if _ready_unseated.has(peer_id):
-		_ready_unseated.erase(peer_id)
-		_admit(peer_id)
-
-	return GSResult.success(player)
-
-
-func remove_peer(peer_id: int) -> void:
-	_ready_unseated.erase(peer_id)
-
-	if _player_of_peer.has(peer_id):
-		remove_player(int(_player_of_peer[peer_id]))
-
-
-## Removes a player whether or not a peer is behind it — a bot has none.
-func remove_player(session_id: int) -> void:
-	if not _behaviours.has(session_id):
-		return
-
-	var peer_id := peer_for_player(session_id)
-	var was_ready := _ready_peers.has(peer_id)
-	_player_of_peer.erase(peer_id)
-	_peer_of_player.erase(session_id)
-	_ready_peers.erase(peer_id)
-	_map_forget(peer_id)
-	if zone_host != null:
-		zone_host.forget(peer_id)
-
-	# Released BEFORE the game is told, and the ordering is load-bearing:
-	# game.remove_player emits player_removed, which _on_player_removed answers by
-	# releasing the entity and broadcasting LEAVE. Releasing first empties
-	# _behaviours, so that handler finds nothing and this function stays the one
-	# place a leaving player is announced.
-	_release_entity(session_id)
-	# The world can be gone already: a server changing to another game frees this game's
-	# scene before it unloads the module, and the module's unload is what calls this. A
-	# call on the freed AirdriftGame took the whole server down (signal 11).
-	if game != null and is_instance_valid(game):
-		game.remove_player(_player_key(session_id))
-	# Whoever was watching them has been moved on by now (the spectate layer answers
-	# player_removed), and whoever they were watching has one spectator fewer.
-	_send_spectator_lists()
-
-	if net != null and peer_id > 0:
-		if was_ready:
-			net.remove_peer(peer_id)
-		if net.interest != null:
-			net.interest.forget_peer(peer_id)
-
-	_broadcast(AirdriftEvents.Kind.LEAVE, AirdriftEvents.write_player(session_id))
-	roster_changed.emit(session_id)
-
-
-# --- Spectating -----------------------------------------------------------------
-#
-# The server's spectator manager decides who watches whom; this half tells the two people
-# each decision is about. Until it existed `!spec` changed the server's view and nothing
-# else: the server said "Watching ada." and the client's camera stayed where it was,
-# because the client's manager is a mirror and nobody told it anything.
-
 ## What every client is told about its own screen. Server side.
 ##
 ## [b]The flashlight is the server's to allow and the client's to draw.[/b] It is a
@@ -146,11 +55,6 @@ func rules_body() -> Dictionary:
 ## protocol: a map id broadcast from `map_ready`, which fires AFTER the server has already
 ## swapped, to clients that were never asked whether they had it. The change is now
 ## announced before it happens and loaded after everybody is ready; see "Map changes".
-func _on_map_ready(_map: GSMapDef) -> void:
-	for session_id in _behaviours.keys():
-		_broadcast(AirdriftEvents.Kind.JOIN, _join_body(int(session_id)))
-
-
 # --- Map changes -------------------------------------------------------------
 #
 # gs-map's protocol, carried over gs-net: announce -> (fetch) -> ready -> load, with
@@ -373,11 +277,6 @@ func serve_zones(host: GSTimerZoneHost) -> void:
 
 
 # --- Server: answering ------------------------------------------------------
-
-func _track_of(id: StringName) -> int:
-	var found := game.timers.player(game.record_key(id)) if game != null and game.timers != null else null
-	return found.timer.track if found != null else GSTimerTrack.MAIN
-
 
 ## A click while spectating, or the first one. The answer is a SPECTATE event (from the
 ## manager's own signal, so a chat `!spec` and a click are told the same way), or a
