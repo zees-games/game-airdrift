@@ -640,30 +640,6 @@ func _on_map_refused(map_id: StringName, reason: String) -> void:
 		link.call("disconnect_from_server", text)
 
 
-func _physics_process(delta: float) -> void:
-	if _offline or net == null or not net.is_running() or bridge == null:
-		return
-
-	# Snapshots read since the last frame are reconciled before the clock moves: the replay runs to the clock's
-	# tick, and after `advance` that is a tick `predict_tick` has yet to simulate, so it was played twice.
-	net.flush_reconcile()
-
-	var ticks := net.clock.advance(delta)
-	# [b]Each pass is its own tick.[/b] `advance` has already moved the clock by all of
-	# them, so `input_tick()` is the LAST one on every pass: a frame worth two ticks sent
-	# the second twice and the first never, the server repeated a stale command for the
-	# one it never got, and the predictor's replay stopped at the hole and drew the player
-	# short of where they were -- after every hitch, and on every frame the display and
-	# the tick rate do not line up. Arithmetic here rather than a new gs-net call,
-	# because a pack has to run on whatever client shell the player already has.
-	for i in range(ticks):
-		if net.clock.is_synced():
-			# The clock above has advanced; only the sampling waits, so the mouse does not pile
-			# up a turn behind the cover and the server sees an idle body until it lifts.
-			var command: GSFpsCommand = GSFpsCommand.new() if _covered() else _sampler.sample(delta)
-			bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), command)
-
-
 ## The shared cover instead of a grey world while the server is on a map this client is not on.
 ## Edge-triggered: a hold re-closes the gate and restarts its settle.
 func _cover_transit(text: String) -> void:
@@ -674,52 +650,6 @@ func _cover_transit(text: String) -> void:
 		gate.release(&"transit")
 	else:
 		gate.hold(&"transit", text)
-
-
-## Hands the local player this frame's view, the mouse motion of THIS frame folded in,
-## so a frame on which no tick ran still turns. See [member AirdriftPlayer.view_now].
-##
-## By name, with the state's angles as the fallback: a pack runs on whatever
-## gs-player-controller the client shell carries, and a shell older than `look_now`
-## draws exactly what it drew before.
-func _fold_look() -> void:
-	if player == null:
-		return
-	var sampler := _active_sampler()
-	if sampler == null or not sampler.has_method(&"look_now") or is_spectating():
-		player.view_now = null
-		return
-	player.view_now = sampler.call(&"look_now")
-
-
-## Hands the local player what is left of its prediction corrections, so the eye eases
-## across one rather than jumping with it. See [member AirdriftPlayer.drawn_offset].
-func _fold_correction() -> void:
-	if player == null:
-		return
-	player.drawn_offset = Vector3.ZERO
-	if _offline or net == null or net.predictor == null or bridge == null:
-		return
-	var mine := bridge.behaviour_for(bridge.local_player_id)
-	if mine != null and mine.identity != null and mine.player == player:
-		player.drawn_offset = net.predictor.visual_offset(mine.identity.net_id)
-
-
-## Hands the local player's controller the clock its ticks are counted on, so its
-## `render_state` draws at `GSNetClock.render_alpha` (gs-net) rather than the engine's
-## physics fraction: the clock stretches and shrinks its ticks while it settles on the
-## server, a physics frame now and then runs no tick or two, and drawn at the engine's
-## fraction the eye stood still on one frame and moved double on the next.
-## `headless_feel`'s *a clock slip* section measures it beside its control.
-##
-## By name both ways: `set` on a shell's older `GSFpsController` is a no-op, and the
-## controller asks the clock for `render_alpha` by name, so a shell older than either draws
-## exactly as before. Null offline, where every physics frame is one tick.
-func _fold_clock() -> void:
-	if player == null or player.controller == null:
-		return
-	var connected := not _offline and net != null and net.is_running() and net.clock != null
-	player.controller.set(&"render_clock", net.clock if connected else null)
 
 
 ## Mouse motion while roaming, as radians for [GSSpectatorFreeCam.look]: x turns the view

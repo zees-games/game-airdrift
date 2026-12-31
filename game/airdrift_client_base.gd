@@ -1,4 +1,6 @@
-extends Node
+extends GSSimAirdriftClientNode
+
+var _figure_driver: GSSimFigureBatch = GSHumanoidFigureBatch.driver()
 
 const AirdriftArsenal := preload("airdrift_arsenal.gd")
 const AirdriftBindings := preload("airdrift_bindings.gd")
@@ -137,7 +139,6 @@ var roaming: bool = false
 
 ## The pose the free camera holds between frames; seeded from the camera as it was the frame
 ## the roam began, so the spectator starts where they were looking.
-var _free_cam: GSSpectatorFreeCam = null
 var _roam_seeded := false
 var _roam_look := Vector2.ZERO
 
@@ -402,31 +403,6 @@ func _hidden(body: AirdriftPlayer) -> bool:
 			and game.spectate.target_of(player.player_id) == body.player_id:
 		return false
 	return true
-
-
-# native-twin: GSSimAirdriftCrew.show_others
-func _present_others() -> void:
-	if _crew == null:
-		return
-	var hide: bool = presentation != null and presentation.settings.get_bool(&"hide_others", false)
-	var watching: bool = hide and player != null and game.spectate != null and game.spectate.is_spectating(player.player_id)
-	_crew.show_others(game.players, player, hide, game.spectate.target_of(player.player_id) if watching else "", _watched_from_inside())
-
-
-var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "other runners are neither hidden nor shown")
-
-
-## The player whose eyes this client's camera is at: watched in first person, or nobody.
-## Their body is not drawn, for the reason the local player's own head is culled — the
-## camera would be inside it, and the screen one flat colour.
-func _watched_from_inside() -> StringName:
-	if game == null or game.spectate == null or player == null \
-			or not game.spectate.is_spectating(player.player_id):
-		return &""
-	var view := game.spectate.manager.view(String(player.player_id))
-	if view.mode != GSSpectatorView.Mode.FIRST_PERSON:
-		return &""
-	return StringName(view.target)
 
 
 # Settings that land on the client
