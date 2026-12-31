@@ -46,20 +46,22 @@ var _down: Dictionary[StringName, bool] = {}
 ## The drop key tapped once: throws the weapon in hand along the aim when the hold is 0 (an older
 ## client sends a press only, which never completes a hold). Server side.
 func throw_for(player_id: StringName) -> int:
-	var thrown := _step_key(player_id, true, 0.0)
-	var _released := _step_key(player_id, false, 0.0)
+	if _crew == null:
+		return 0
+	var thrown: int = _crew.drop_key(self, player_id, true, 0.0)
+	_crew.drop_key(self, player_id, false, 0.0)
 	_down.erase(player_id)
 	return thrown
 
 
 ## The drop key goes down or up (server). A throw on the press (hold 0) returns its drop id, else 0;
-## a held key throws from [method tick] once the hold is over.
+## a held key throws from gs-sim's tick once the hold is over.
 func set_key(player_id: StringName, down: bool) -> int:
 	if down:
 		_down[player_id] = true
 	else:
 		_down.erase(player_id)
-	return _step_key(player_id, down, 0.0)
+	return _crew.drop_key(self, player_id, down, 0.0) if _crew != null else 0
 
 
 ## Forgets a player's hold: call on death, respawn and disconnect (a weapon switch resets itself).
@@ -71,45 +73,8 @@ func reset_key(player_id: StringName) -> void:
 	_down.erase(player_id)
 
 
-func _step_key(player_id: StringName, pressed: bool, delta: float) -> int:
-	var player: AirdriftPlayer = game.players.get(player_id)
-	var arsenal := _arsenal(player_id)
-	if drops == null or player == null or arsenal == null or not game.combat.health_of(player_id).alive:
-		reset_key(player_id)
-		return 0
-	var key: GSWeaponDropKey = _drop_keys.get(player_id)
-	if key == null:
-		key = GSWeaponDropKey.new()
-		_drop_keys[player_id] = key
-	return key.step(drops, arsenal, player.eye_position(), player.aim_direction(),
-		game.combat.entity_for(player_id), pressed, delta, null, player.controller.state.velocity)
-
-
-## An armed player standing at a dropped weapon takes it when the slot is empty. Server side.
-func tick(delta: float) -> void:
-	if drops == null or not drops.is_authority or game.combat == null:
-		return
-	for held_id: StringName in _down.keys():
-		var _thrown := _step_key(held_id, true, delta)
-	if drops.count() != 0 and _crew != null:
-		_crew.pick_up(self, drops.players_in_reach(game.players, 0.5,
-			maxf(rules.pickup_radius_for(null), rules.use_radius_for(null) + EYE_REACH)), delta)
-
-
-## How much further from a drop the eyes the use key looks from can be than the point half a metre over the feet.
-const EYE_REACH := 1.0
-
-var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "nobody picks up a dropped weapon")
-
-
-## The use key over a dropped weapon, the shared rules of [GSWeaponUseKey]. Server side; true while the key is busy with a drop.
-func use_step(player_id: StringName, arsenal: GSWeaponArsenal, player: AirdriftPlayer, pressed: bool, delta: float) -> bool:
-	var key: GSWeaponUseKey = _keys.get(player_id)
-	if key == null:
-		key = GSWeaponUseKey.new()
-		_keys[player_id] = key
-	return key.step(drops, arsenal, player.eye_position(), player.aim_direction(), game.combat.entity_for(player_id),
-		pressed, delta, null, 0)
+## The tick over the floor weapons (`floor_weapons`) and one player's drop key and use key.
+var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "nobody drops a weapon or picks one up")
 
 
 ## The ask: the use key went down or up. Server side. gs-sim forgets a key let go once it has been stepped.

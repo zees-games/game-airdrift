@@ -96,10 +96,10 @@ func _test_throw_and_pickup() -> void:
 
 	var where: Vector3 = (layer.drops.snapshot()[0]["at"] as Transform3D).origin
 	ada.controller.state.position = where - Vector3.UP * 0.5
-	layer.tick(0.0)
+	layer._crew.floor_weapons(layer, 0.0)
 	_check(layer.drops.count() == 1, "it cannot be picked up again until the delay is over")
 	layer.drops.tick(1.0)
-	layer.tick(0.0)
+	layer._crew.floor_weapons(layer, 0.0)
 	_check(layer.drops.count() == 0 and arsenal.has_slot(deagle), "then an empty slot in reach takes it back")
 
 	var before := layer.drops.count()
@@ -115,16 +115,16 @@ func _test_throw_and_pickup() -> void:
 	_hold_deagle(arsenal)
 	rules.key_hold = 0.5
 	_check(layer.set_key(&"u1", true) == 0 and layer.drops.count() == 0, "a hold key throws nothing on the press")
-	layer.tick(0.3)
+	layer._crew.floor_weapons(layer, 0.3)
 	_check(layer.drops.count() == 0, "nor before the hold is over")
-	layer.tick(0.3)
+	layer._crew.floor_weapons(layer, 0.3)
 	_check(layer.drops.count() == 1 and not arsenal.has_slot(deagle), "it throws when the hold is over")
 	layer.clear()
 	_hold_deagle(arsenal)
 	var _tap := layer.set_key(&"u1", true)
-	layer.tick(0.3)
+	layer._crew.floor_weapons(layer, 0.3)
 	var _up := layer.set_key(&"u1", false)
-	layer.tick(0.5)
+	layer._crew.floor_weapons(layer, 0.5)
 	_check(layer.drops.count() == 0 and arsenal.has_slot(deagle), "a release before the hold is over throws nothing")
 	_check(layer.throw_for(&"u1") == 0, "and a tap of the old kind cannot complete a hold")
 	rules.key_hold = 0.0
@@ -164,9 +164,9 @@ func _test_use_key() -> void:
 		fill = GSSimWeaponPrompt.frame(layer._view, layer._client_key, layer.drops, layer.rules, arsenal,
 			ada.eye_position(), ada.aim_direction(), true, 0.1)
 	_check(fill > 0.0 and fill < 1.0, "holding fills the ring part way", str(fill))
-	var done := layer.use_step(&"u1", arsenal, ada, true, 0.1)
+	var done: bool = layer._crew.use_key(layer, &"u1", true, 0.1)
 	for _i in range(12):
-		done = layer.use_step(&"u1", arsenal, ada, true, 0.1)
+		done = layer._crew.use_key(layer, &"u1", true, 0.1)
 	# The deagle holds no rounds in a magazine here, so the swap itself finds the two identical; the hold is what is checked.
 	_check(done and is_equal_approx(layer._keys[&"u1"].hold.progress, 1.0), "a full hold fires on the server and the key stays busy with the drop")
 	layer.clear()

@@ -66,13 +66,10 @@ var game: AirdriftGame = null
 var spawner: GSNpcSpawner = null
 
 ## The hunters' squad and what they can hear. On the spawner as metadata, so gs-npc-ai's
-## brain finds both; see [method note_fire] for what makes the noise.
+## brain finds both; gs-sim's `GSSimAirdriftHands` files every shot.
 var squads: GSNpcAiSquads = GSNpcAiSquads.new()
 var sounds: GSNpcAiSounds = GSNpcAiSounds.new()
 
-## How far a shot is heard by a hunter of alertness 1, in metres. Two stages of a course:
-## a deathmatch gunfight brings the hunters nearby and not the whole map.
-const GUNFIRE_RADIUS := 28.0
 var director: GSNpcDirector = null
 var senses: GSNpcSenses = null
 
@@ -323,62 +320,6 @@ func _rules() -> GSNpcDirectorRules:
 	rules.stress_threat_radius = 10.0
 
 	return rules
-
-
-# --- The tick --------------------------------------------------------------
-
-func tick(delta: float) -> void:
-	if spawner == null or game == null:
-		return
-
-	_sense_players()
-	spawner.tick(delta)
-	squads.prune()
-
-	if director == null:
-		return
-
-	director.enabled = enabled
-
-	_report_players()
-	director.tick(delta)
-
-
-## Every player's position and health to the director. Health as a fraction, which is
-## what gs-npc-ai-director's stress model wants — a game that had to report damage would
-## have to remember to from every damage path it has, and the one it forgets is the one
-## that matters.
-##
-## A server without deathmatch has no health at all: everybody is whole there.
-# native-twin: GSSimAirdriftCrew.standing
-func _report_players() -> void:
-	if _crew == null:
-		return
-	var found: Array[Variant] = _crew.standing(game.players, _names, game.combat._kit if game.combat != null else {})
-	director.report_rows(_names, found[0], found[1])
-
-
-## A player fired. Every hunter in earshot hears it and knows who: a hunter that was
-## patrolling comes to look. Called by [AirdriftCombat] for every tick a weapon produced a shot.
-func note_fire(player_id: Variant, origin: Vector3) -> void:
-	if spawner == null:
-		return
-
-	sounds.emit(
-		GSNpcAiSounds.Kind.COMBAT, origin, GUNFIRE_RADIUS, spawner.now(), 0.5,
-		StringName(str(player_id))
-	)
-
-
-## Who there is to hunt, where, and how loud. Loudness is a radius that grows with speed: a player at 3000 u/s is heard
-## across the map and one standing on the start pad is not heard at all.
-# native-twin: GSSimAirdriftCrew.sensed
-func _sense_players() -> void:
-	if _crew == null:
-		return
-	var found: Array[Variant] = _crew.sensed(game.players, AirdriftGame.GHOST_ID, _names)
-	_names = found[0]
-	spawner.set_candidate_rows(_names, found[1], found[2], &"player")
 
 
 # --- Combat ----------------------------------------------------------------
