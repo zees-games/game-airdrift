@@ -441,7 +441,6 @@ addons/gs_net/gs_net_manager_ack.gd
 addons/gs_net/gs_net_manager_receive.gd
 addons/gs_net/gs_net_manager_send.gd
 addons/gs_net/gs_net_manager_state.gd
-addons/gs_net/gs_net_manager_wire.gd
 addons/gs_net/interest/gs_net_interest.gd
 addons/gs_net/interest/gs_net_interest_distance.gd
 addons/gs_net/interest/gs_net_interest_grid.gd
@@ -461,7 +460,6 @@ addons/gs_net/replication/gs_net_registry.gd
 addons/gs_net/replication/gs_net_sim_codec.gd
 addons/gs_net/replication/gs_net_spawner.gd
 addons/gs_net/replication/gs_net_var.gd
-addons/gs_net/snapshot/gs_net_interp_track.gd
 addons/gs_net/snapshot/gs_net_interpolator.gd
 addons/gs_net/snapshot/gs_net_snapshot_batch.gd
 addons/gs_net/stats/gs_net_stats.gd
@@ -494,9 +492,7 @@ addons/gs_npc_ai_director/core/gs_npc_director_difficulty.gd
 addons/gs_npc_ai_director/core/gs_npc_director_flow.gd
 addons/gs_npc_ai_director/core/gs_npc_director_grace.gd
 addons/gs_npc_ai_director/core/gs_npc_director_rules.gd
-addons/gs_npc_ai_director/core/gs_npc_director_skill.gd
 addons/gs_npc_ai_director/core/gs_npc_director_specials.gd
-addons/gs_npc_ai_director/core/gs_npc_director_stress.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director_inputs.gd
 addons/gs_physics/core/gs_physics_layer.gd
@@ -556,7 +552,6 @@ addons/gs_player_class/core/gs_player_class_def.gd
 addons/gs_player_class/core/gs_player_class_rules.gd
 addons/gs_player_class/runtime/gs_player_class_manager.gd
 addons/gs_player_controller/core/gs_player_body_rules.gd
-addons/gs_player_controller/core/gs_player_hull_rewind.gd
 addons/gs_player_controller/core/gs_player_intent.gd
 addons/gs_player_controller/core/gs_player_view_rules.gd
 addons/gs_player_controller/fp/core/gs_fps_admin_modifiers.gd
@@ -884,7 +879,6 @@ game/airdrift_map.gd
 game/airdrift_map_catalogue.gd
 game/airdrift_map_config.gd
 game/airdrift_map_dressing.gd
-game/airdrift_map_drop.gd
 game/airdrift_map_mechanics.gd
 game/airdrift_mod_tools.gd
 game/airdrift_movement.gd
