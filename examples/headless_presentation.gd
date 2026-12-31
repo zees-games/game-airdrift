@@ -598,7 +598,11 @@ func _test_the_flashlight_reaches_unshaded_maps() -> void:
 	_check(light._image.get_pixel(0, 0).a == 0.0, "and starts off")
 
 	_check(light.set_on(true) and light.on and light.spot.visible, "F switches it on, spotlight and all")
-	light.present(1.0 / 60.0, Transform3D(Basis.IDENTITY, Vector3(1.0, 2.0, 3.0)))
+	# What gs-sim's client frame does with the light each frame.
+	light._held.present(light, light._image, light._texture, Transform3D(Basis.IDENTITY, Vector3(1.0, 2.0, 3.0)),
+		1.0 / 60.0, true, light.follow_rate, light.offset_units * AirdriftUnits.to_metres(1.0),
+		Vector2(light.cone_degrees, light.core_degrees), light.colour, light.energy,
+		Vector2(AirdriftUnits.to_metres(light.range_units), AirdriftUnits.to_metres(light.reference_units)))
 	var at := light._image.get_pixel(0, 0)
 	var aim := light._image.get_pixel(1, 0)
 	var off_eye := Vector3(at.r, at.g, at.b).distance_to(Vector3(1.0, 2.0, 3.0))
