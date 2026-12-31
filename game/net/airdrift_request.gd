@@ -12,7 +12,6 @@ const KIND_BITS := 4
 const MAX_BODY := 2048
 
 var _kind_limit: int = AirdriftEvents.Ask.size()
-static var _ports := GSSimNetPackets.new()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 
@@ -32,26 +31,7 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 func _type_name() -> StringName:
 	return NAME
 
-
-func _write(writer: GSNetWriter) -> void:
-	_ports.write_body(self, writer)
-
-
-func _read(reader: GSNetReader) -> void:
-	_ports.read_body(self, reader, MAX_BODY)
-
-
-func _validate() -> GSResult:
-	if kind < 0 or kind >= AirdriftEvents.Ask.size():
-		return GSResult.fail(GSError.CODE_INVALID, "Unknown request kind %d." % kind)
-	return GSResult.success(true)
-
-
 ## Whether every [enum AirdriftEvents.Ask] fits in [constant KIND_BITS]. What a check reads: the writer
 ## masks a value to its field, so a kind past it goes out as a smaller one and nothing errors.
 static func fits() -> bool:
 	return int(AirdriftEvents.Ask.values().max()) < (1 << KIND_BITS)
-
-
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
