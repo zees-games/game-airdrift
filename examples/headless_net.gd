@@ -34,7 +34,6 @@ func _run() -> void:
 	_test_command_wire()
 	_test_hull_view_wire()
 	_test_neutralise()
-	_test_movement_wire()
 	_test_hello_wire()
 	if await _build():
 		await _test_handshake()
@@ -166,67 +165,14 @@ func _test_neutralise() -> void:
 	_done()
 
 
-func _test_movement_wire() -> void:
-	_section("the movement configuration travels")
-	var config := AirdriftConfig.new()
-	config.air_accelerate = 1000.0
-	config.gravity = 600.0
-	config.auto_bhop = false
-
-	var reader := GSNetReader.new(AirdriftEvents.write_movement(config))
-	var received := AirdriftConfig.new()
-	var fingerprint := AirdriftEvents.read_movement(reader, received)
-
-	_check(received.air_accelerate == 1000.0 and received.gravity == 600.0, "cvars arrive")
-	_check(received.auto_bhop == false, "and the autobhop switch")
-	_check(AirdriftMovement.tunables_for(received).fingerprint() == fingerprint,
-		"and the receiver derives the same tunables the sender fingerprinted")
-	_check(AirdriftMovement.tunables_for(config).fingerprint() == fingerprint, "which are the sender's")
-	_done()
-
-
 func _test_hello_wire() -> void:
 	_section("hello")
-	var config := AirdriftConfig.new()
-	var reader := GSNetReader.new(AirdriftEvents.write_hello(128, 7, 2, 4096, config))
-	var hello := AirdriftEvents.read_hello(reader)
-	_check(bool(hello["ok"]), "parses")
-	_check(int(hello["tick_rate"]) == 128 and int(hello["player_id"]) == 7 and int(hello["peer_id"]) == 2, "with ids")
-	# No map. It carried one, and the client changed to it by id out of its own build —
-	# the ad-hoc half of what gs-map's protocol now does. The map arrives as an announce.
-	_check(int(hello["server_tick"]) == 4096 and not hello.has("map_id"), "the tick, and no map: the protocol's announce carries that")
-
-	# The protocol's own messages, through the game's codec both ways.
-	var map := GSMapDef.new()
-	map.id = &"surf_g2g_intro"
-	map.scene_path = "res://maps/surf_g2g_intro.tscn"
-	map.tier = 4
-	var announce := AirdriftEvents.read_map_message(GSNetReader.new(
-		AirdriftEvents.write_map_message(GSMapMessage.announce(map))))
-	var back := GSMapDef.from_dictionary(announce.get("map", {}))
-	_check(GSMapMessage.kind_of(announce) == GSMapMessage.KIND_ANNOUNCE and back.id == map.id
-		and back.tier == 4 and back.version == map.version and back.is_local(),
-		"a map announce survives the wire, tier and all", str(announce))
-	var huge := GSMapMessage.announce(map)
-	(huge["map"] as Dictionary)["description"] = "x".repeat(AirdriftEvents.MAP_MESSAGE_BYTES)
-	_check(AirdriftEvents.write_map_message(huge).is_empty(),
-		"one too big to send is refused whole rather than cut into JSON nobody can parse")
-	var garbage := GSNetWriter.new()
-	garbage.write_string("{not json", AirdriftEvents.MAP_REPLY_BYTES)
-	_check(AirdriftEvents.read_map_message(GSNetReader.new(garbage.to_bytes()), AirdriftEvents.MAP_REPLY_BYTES).is_empty(),
-		"and a reply that is not a JSON object reads as nothing, which gs-map ignores")
 	# A kind goes out in a fixed field the writer masks without a word, so one past it aliases a
-	# smaller kind: game-zombie-zone sent HURT and AMMO as HELLO and MAP that way. The track has
-	# no field limit: gs-timer's escape carries any number, checked just below.
+	# smaller kind: game-zombie-zone sent HURT and AMMO as HELLO and MAP that way.
 	_check(AirdriftEvent.fits(), "every event kind fits the event's kind field",
 		"%d kinds in %d bits" % [AirdriftEvents.Kind.size(), AirdriftEvent.KIND_BITS])
 	_check(AirdriftRequest.fits(), "every request kind fits the request's kind field",
 		"%d kinds in %d bits" % [AirdriftEvents.Ask.size(), AirdriftRequest.KIND_BITS])
-	for joined_track in [0, 8, 14, 15, 40, 100000]:
-		var join_bytes := AirdriftEvents.write_join(1, 2, 3, "a", null, 0, joined_track)
-		var join_back := AirdriftEvents.read_join(GSNetReader.new(join_bytes))
-		_check(int(join_back["track"]) == joined_track,
-			"JOIN carries track %d unchanged (got %s)" % [joined_track, join_back["track"]])
 	_done()
 
 
@@ -411,17 +357,6 @@ func _handshake_stage_ref() -> void:
 		"wr": {"splits": {1: 9.0, 2: 20.0, 3: 29.5}, "total": 31.75},
 		"bests": {1: 9.5, 3: 11.0, 4: 12.0},
 	}
-	var wire := AirdriftEvents.read_stage_ref(GSNetReader.new(AirdriftEvents.write_stage_ref(SESSION, sent)))
-	_check(bool(wire["ok"]) and int(wire["stages"]) == 3 and is_equal_approx(float(wire["pb"]["total"]), 33.125)
-		and wire["pb"]["splits"].size() == 2 and is_equal_approx(float(wire["wr"]["splits"][3]), 29.5)
-		and wire["bests"].size() == 3 and not wire["bests"].has(2),
-		"a splits comparison survives the wire, absent splits staying absent", str(wire))
-	_check(wire["map"] == "bhop_x", "carrying the map it was worked out for", str(wire.get("map")))
-	# A message from before the map id was added ends after the bests: refused whole.
-	var short := AirdriftEvents.write_stage_ref(SESSION, sent)
-	short = short.slice(0, short.size() - 1 - "bhop_x".length())
-	var old_wire := AirdriftEvents.read_stage_ref(GSNetReader.new(short))
-	_check(not bool(old_wire["ok"]), "and one without a map id is refused, not guessed at", str(old_wire.get("ok")))
 	_server_game.stage_reference_changed.emit(AirdriftNetBridge._player_key(SESSION), sent)
 	_exchange()
 	_check(reference_in.size() == 1 and reference_in[0]["style"] == "normal"
@@ -786,5 +721,3 @@ func _test_lossy() -> void:
 	_check(_client_net.predictor.correction_rate() < 0.15, "and prediction still converges", "%.3f" % _client_net.predictor.correction_rate())
 	await get_tree().process_frame
 	_done()
-
-

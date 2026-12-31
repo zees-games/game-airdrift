@@ -47,7 +47,7 @@ signal roster_changed(player_id: int)
 ## A finish announced by the authority. [param rank] 0 means it was not filed.
 signal finish_received(player_id: int, time: float, rank: int)
 signal notice_received(player_id: int, text: String)
-## The map vote's cue and countdown second, from [method AirdriftEvents.read_vote]. Client side.
+## The map vote's cue and countdown second. Client side.
 signal vote_received(info: Dictionary)
 ## The vote's clock changed: [member clock_view] has just adopted [param state]. Client
 ## side.

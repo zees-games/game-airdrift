@@ -135,11 +135,6 @@ func _on_map_change_failed(map: GSMapDef, reason: String) -> void:
 	GSLog.error("g2g.client", "the map change failed", {"map": String(map.id) if map != null else "?", "why": reason})
 
 
-## True while the load gate covers the screen: no key, no mouse turn, no run.
-func _covered() -> bool:
-	return gate != null and not gate.is_open()
-
-
 # The end of a deathmatch: final killcam, winner reveal, board
 
 ## How long the board stays up after the reveal, with nobody holding Tab.
@@ -367,8 +362,6 @@ func _build_touch() -> void:
 	touch = AirdriftTouch.new()
 	touch.name = "Touch"
 	add_child(touch)
-	touch.sampler_fn = _active_sampler
-	touch.busy_fn = func() -> bool: return _covered() or _input_busy()
 	var restart := func() -> void:
 		var _at := _restart_key()
 	touch.build(self, game.mobile_rules, restart, Callable(self, &"open_menu"))
@@ -648,26 +641,6 @@ func _cover_transit(text: String) -> void:
 ## Set by a headless suite to answer [method mouse_drives_view] without a display
 ## server. Left null in play, where the real mouse mode is the only honest answer.
 var mouse_capture_override: Variant = null
-
-
-## Whether the pointer is currently a look input rather than a pointer.
-##
-## [b]Only while the cursor is actually captured.[/b] KEY_ESCAPE releases it, and on the
-## web [member _awaiting_click] leaves it released before the first click too — in both
-## of those states the pointer is a pointer, so spending its motion on the view turns
-## the player away from the "click to play" notice they are being asked to click.
-## `game-fatal-contact` guarded this from the start; this file and `game-playlot` did not.
-##
-## [b]A method with an override rather than a read of `Input.mouse_mode` at the call
-## site, because that read cannot be tested here.[/b] The dummy display server pins the
-## mode to `MOUSE_MODE_VISIBLE` and drops every write to it without erroring, so a suite
-## can neither put a client into the state a player plays in nor out of it — which is
-## why FC's identical guard has never been exercised by anything.
-func mouse_drives_view() -> bool:
-	if mouse_capture_override != null:
-		return bool(mouse_capture_override)
-
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 ## Whether a click may take the pointer back: not while a modal holds it through [method GSGameClient.hold_pointer] (or a `gs_pointer_modal` node). Spectating is exempt because it is also "busy" to the platform and still needs the click.

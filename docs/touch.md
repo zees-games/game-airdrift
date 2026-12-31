@@ -17,7 +17,7 @@ On a phone or tablet (`GSPlatform.has_touch()`), the client shows gs-mobile's ov
 
 ## Two samplers
 
-Offline the player's own sampler takes the keys; online the netcode's does. Both are `GSFpsTouchSampler` on a touch device. `AirdriftTouch.sync()` runs every frame and hands the overlay whichever sampler is active, and gs-mobile lifts the fingers and bits on the one it leaves.
+Offline the player's own sampler takes the keys; online the netcode's does. Both are `GSFpsTouchSampler` on a touch device. The native client node (`sync_touch` in gs-sim) runs every frame and hands the overlay whichever sampler is active, and gs-mobile lifts the fingers and bits on the one it leaves.
 
 ## While something else has the screen
 

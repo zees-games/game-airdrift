@@ -6,17 +6,11 @@ extends Node
 
 ## Jump and crouch hold their command bits on the sampler, so a run sees a thumb exactly as it sees Space and Ctrl.
 const RESTART := &"restart"
-## Held while a finger is on it; the client reads it where it reads the mouse button (see AirdriftClientNetcode.fire_wanted).
+## Held while a finger is on it; the client reads it where it reads the mouse button (see GSSimAirdriftClientNode.fire_wanted).
 const FIRE := &"fire"
 
 var controls: GSMobileControls = null
 var menu_button: Button = null
-
-## () -> GSFpsSampler: the sampler the keys drive now (the player's own offline, the netcode's online).
-var sampler_fn: Callable = Callable()
-## () -> bool: a menu, the console, the load gate or spectating has the screen.
-var busy_fn: Callable = Callable()
-
 
 ## Builds the overlay under [param host] (the client), above its HUD. [param on_restart] and [param on_menu] are what R
 ## and Escape do.
@@ -43,7 +37,6 @@ func build(host: Node, rules: GSMobileRules, on_restart: Callable, on_menu: Call
 		return menu_button.visible and menu_button.get_global_rect().has_point(at)
 	host.add_child(controls)
 	controls.add_child(menu_button)
-	sync()
 
 
 ## The buttons a runner needs, offsets from the bottom-right corner.
@@ -54,30 +47,6 @@ static func layout() -> Array[Dictionary]:
 		{"id": FIRE, "label": "FIRE", "offset": Vector2(300, 80), "radius": 52.0},
 		{"id": RESTART, "label": "R", "offset": Vector2(60, 200), "radius": 32.0},
 	]
-
-
-## Whether a finger is on FIRE.
-func fire_held() -> bool:
-	return controls != null and controls.is_held(FIRE)
-
-
-## Follows the active sampler and pauses while anything else has the screen. Called every frame by the client.
-func sync() -> void:
-	if controls == null:
-		return
-	var sampler: GSFpsSampler = sampler_fn.call() if sampler_fn.is_valid() else null
-	if sampler != null and sampler != controls.sampler:
-		controls.setup(sampler, layout())
-	controls.paused = busy_fn.is_valid() and bool(busy_fn.call())
-	menu_button.visible = controls.touch
-
-
-## True when the event is the overlay's: a touch it forwards, or the mouse Godot emulates from that touch, which
-## would otherwise turn the view a second time once the pointer is captured.
-func takes(event: InputEvent) -> bool:
-	if controls == null or not controls.touch:
-		return false
-	return controls.takes(event) or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION)
 
 
 ## Whether the overlay is up: a touch device and the server allows it.

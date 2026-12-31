@@ -46,14 +46,6 @@ var _tick: int = 0
 ## A kill and the end of a deathmatch round-trip: the killcam's inputs and the podium's rows.
 func _test_end_of_match_wire() -> void:
 	_section("a kill and a match's end over the link")
-	var shot := AirdriftEvents.read_kill(GSNetReader.new(AirdriftEvents.write_kill(4097, 12, "deagle", true)))
-	_check(bool(shot["ok"]) and int(shot["killer"]) == 4097 and int(shot["victim"]) == 12
-			and shot["weapon"] == "deagle" and bool(shot["headshot"]),
-		"a KILL round-trips: killer, victim, weapon and the head", str(shot))
-	var fired := AirdriftEvents.read_shot(GSNetReader.new(AirdriftEvents.write_shot(7, "deagle", Vector3(1.5, -2.0, 3000.0))))
-	_check(bool(fired["ok"]) and int(fired["shooter"]) == 7 and fired["weapon"] == "deagle"
-			and (fired["at"] as Vector3).is_equal_approx(Vector3(1.5, -2.0, 3000.0)),
-		"a SHOT round-trips: shooter, weapon and where", str(fired))
 	var flat := PackedFloat32Array()
 	flat.resize(GSKillViewRing.STRIDE * 600)
 	var packed := GSKillViewClip.pack({"v": 1, "f": flat}, {"killer": "Ana", "weapon": "deagle"}, AirdriftKillView.BYTES)
@@ -68,30 +60,12 @@ func _test_end_of_match_wire() -> void:
 		names.append(n)
 		return null, GSConVar.FLAG_REPLICATED)
 	_check("mp_killview" in names and not rules.enabled, "mp_killview is bound, and off by default", str(names.size()))
-	var rows := [{"name": "Ana", "kills": 40, "deaths": 3}, {"name": "Bo", "kills": 12, "deaths": 20},
-		{"name": "Cy", "kills": 0, "deaths": 9}, {"name": "Dee", "kills": 0, "deaths": 0}]
-	var over := AirdriftEvents.read_match_end(GSNetReader.new(AirdriftEvents.write_match_end(7.0, rows)))
-	_check(bool(over["ok"]) and is_equal_approx(float(over["killcam"]), 7.0) and over["rows"].size() == 3
-			and over["rows"][0] == rows[0] and over["rows"][2] == rows[2],
-		"a MATCH_END round-trips: the killcam's seconds and the podium's three rows", str(over))
-	var none := AirdriftEvents.read_match_end(GSNetReader.new(AirdriftEvents.write_match_end(0.0, [])))
-	_check(bool(none["ok"]) and none["rows"].is_empty() and float(none["killcam"]) == 0.0,
-		"and an empty board reads as none")
 	_done()
 
 
 ## A hit the server applied reaches the one who fired, and only as the server described it.
 func _test_hit_wire() -> void:
 	_section("a confirmed hit over the link")
-
-	var round_trip := AirdriftEvents.read_hit(GSNetReader.new(
-		AirdriftEvents.write_hit(4097, 33.5, Vector3(-9123.25, 412.5, 15000.0), true, false)))
-	_check(bool(round_trip["ok"]) and int(round_trip["victim"]) == 4097
-			and absf(float(round_trip["amount"]) - 33.5) < 0.1
-			and (round_trip["point"] as Vector3).is_equal_approx(Vector3(-9123.25, 412.5, 15000.0))
-			and bool(round_trip["killed"]) and not bool(round_trip["headshot"]),
-		"a HIT round-trips: victim, amount, point and both flags", str(round_trip))
-
 	var arrived: Array[Dictionary] = []
 	var on_hit := func(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
 		arrived.append({"victim": victim, "amount": amount, "point": point, "killed": killed, "headshot": headshot})
@@ -108,8 +82,7 @@ func _test_hit_wire() -> void:
 
 
 ## A death and a return, to everybody: who, and how the body falls (the server's pick).
-## Armed by dropping the fall from `write_death` (the reaction check fails) and by reading it
-## unconditionally (the bare check fails: an older server's DEATH reads garbage).
+## Armed by dropping the fall from the native DEATH body (the reaction check fails).
 func _test_death_wire() -> void:
 	_section("a death and a return over the link")
 
@@ -119,16 +92,6 @@ func _test_death_wire() -> void:
 	fall.damage = 62.0
 	fall.direction = Vector3(1.0, 0.0, 0.0)
 	fall.headshot = true
-	var carried := AirdriftEvents.read_death(GSNetReader.new(AirdriftEvents.write_death(4097, fall)))
-	var read: GSPlayerDeath = carried.get("death")
-	_check(bool(carried["ok"]) and int(carried["player_id"]) == 4097 and read != null
-			and read.reaction == fall.reaction and read.roll_seed == 9001 and read.headshot
-			and read.direction.distance_to(Vector3(1.0, 0.0, 0.0)) < 0.05,
-		"a DEATH round-trips: the victim and the server's fall", str(carried))
-	var bare := AirdriftEvents.read_death(GSNetReader.new(AirdriftEvents.write_death(4097)))
-	_check(bool(bare["ok"]) and int(bare["player_id"]) == 4097 and not bare.has("death"),
-		"and one without a fall reads as the victim alone", str(bare))
-
 	var deaths: Array = []
 	var alive: Array = []
 	var on_death := func(id: StringName, death: GSPlayerDeath) -> void:
@@ -157,41 +120,9 @@ func _test_death_wire() -> void:
 
 
 ## `sv_flashlight`, `sv_allow_thirdperson` and the chat commands the help screen lists.
-## Armed by sending the flags from the client's config instead of the server's (the live checks fail)
-## and by letting `write_rules` truncate (the oversize check fails: a cut JSON document parses to nothing).
+## Armed by sending the flags from the client's config instead of the server's (the live checks fail).
 func _test_rules_wire() -> void:
 	_section("what a client may do on its own screen, over the link")
-
-	var round_trip := AirdriftEvents.read_rules(GSNetReader.new(AirdriftEvents.write_rules({
-		"flashlight": false, "thirdperson": true, "commands": [["r", "Back to the start"], ["wr", "Fastest"]],
-	})))
-	_check(
-		bool(round_trip["ok"]) and not bool(round_trip["flashlight"]) and bool(round_trip["thirdperson"])
-			and (round_trip["commands"] as Array).size() == 2
-			and str(round_trip["commands"][1][0]) == "wr",
-		"a RULES body round-trips: both flags and the command list in order"
-	)
-
-	var many: Array = []
-	for i in range(1500):
-		many.append(["command_%04d" % i, "a description long enough to fill the body quickly %d" % i])
-	var big := AirdriftEvents.read_rules(GSNetReader.new(AirdriftEvents.write_rules({
-		"flashlight": false, "thirdperson": false, "commands": many,
-	})))
-	_check(
-		bool(big["ok"]) and not bool(big["flashlight"]) and not bool(big["thirdperson"])
-			and (big["commands"] as Array).size() > 0 and (big["commands"] as Array).size() < many.size(),
-		"a list too long for the cap is shortened, never cut: the flags survive (%d of %d commands)" % [
-			(big["commands"] as Array).size() if bool(big["ok"]) else 0, many.size()
-		]
-	)
-
-	var junk := GSNetWriter.new()
-	junk.write_string("{not json", AirdriftEvents.RULES_BYTES)
-	_check(
-		not bool(AirdriftEvents.read_rules(GSNetReader.new(junk.to_bytes()))["ok"]),
-		"a body that is not a JSON object is refused rather than half-read"
-	)
 
 	var arrived: Array[Dictionary] = []
 	var on_rules := func(r: Dictionary) -> void: arrived.append(r)

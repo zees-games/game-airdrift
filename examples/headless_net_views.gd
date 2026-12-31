@@ -553,13 +553,6 @@ func _test_leave() -> void:
 func _test_vote_wire() -> void:
 	_section("the map vote over the link")
 
-	var round_trip := AirdriftEvents.read_vote(GSNetReader.new(AirdriftEvents.write_vote("vote_count", 7, true)))
-	_check(
-		bool(round_trip["ok"]) and String(round_trip["cue"]) == "vote_count"
-			and int(round_trip["seconds_left"]) == 7 and bool(round_trip["runoff"]),
-		"a VOTE round-trips, with the cue, the second and the runoff flag"
-	)
-
 	var arrived: Array[Dictionary] = []
 	var on_vote := func(info: Dictionary) -> void: arrived.append(info)
 	_client_bridge.vote_received.connect(on_vote)
@@ -592,8 +585,6 @@ func _test_vote_wire() -> void:
 ## and hears nothing the server decides — so an extend changed the server's clock and not one pixel on a client. This is the check that an extend reaches the screen.
 func _test_clock_wire() -> void:
 	_section("the vote's clock over the link")
-
-	_check_clock_round_trip()
 
 	# A real vote on the server's game. Not authoritative, so it applies nothing and
 	# registers no service; its clock is the thing under test.
@@ -688,16 +679,4 @@ func _check_no_clock(vote: AirdriftVote, dt: float, arrived: Array[Dictionary]) 
 	_check(
 		AirdriftHud.time_left_text(null, "9:59", now) == "9:59",
 		"while a HUD nothing has told (offline) keeps the local session's, which is the real one there"
-	)
-
-
-## A CLOCK event survives its own encoding.
-func _check_clock_round_trip() -> void:
-	var round_trip := AirdriftEvents.read_clock(GSNetReader.new(
-		AirdriftEvents.write_clock({"has_clock": true, "seconds_left": 1234, "running": true})
-	))
-	_check(
-		bool(round_trip["ok"]) and bool(round_trip["has_clock"])
-			and int(round_trip["seconds_left"]) == 1234 and bool(round_trip["running"]),
-		"a CLOCK round-trips, with the flag, the seconds and whether it counts"
 	)

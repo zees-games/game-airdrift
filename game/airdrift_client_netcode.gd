@@ -140,17 +140,6 @@ func _wire_bridge_feedback() -> void:
 var _use_was_down: bool = false
 
 
-## Whether the trigger is down: the left button while the pointer is the view's (the click that captures it
-## is not a shot, and a menu or the console has released it), or a finger on the touch FIRE button.
-## [member AirdriftNetBridgeWire.attack_wanted] is set from this every frame.
-func fire_wanted() -> bool:
-	if touch != null and touch.fire_held():
-		return true
-	if map_edit != null and map_edit.is_active():
-		return false
-	return mouse_drives_view() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-
-
 ## Actions rather than keycodes, so each is the player's own key (a mouse button too).
 func _press_action(event: InputEvent) -> void:
 	if event.is_action_pressed(&"airdrift_servers"):
@@ -434,10 +423,6 @@ func board_snapshot() -> Dictionary:
 			rows.append(row)
 	var map_name := game.maps.current.label() if game != null and game.maps != null and game.maps.current != null else ""
 	return {"server": {"name": "Airdrift", "game": "offline" if _offline else "", "map": map_name}, "players": rows}
-
-
-func overlay_open() -> bool:
-	return menu != null and menu.any_open()
 
 
 ## M, as the key does: gs-menu's map menu. Solo it is this game's catalogue (every map, not

@@ -355,12 +355,6 @@ func _active_sampler() -> GSFpsSampler:
 	return player.sampler if _offline and player != null else _sampler
 
 
-## Something other than the cover has the keyboard or the screen.
-func _input_busy() -> bool:
-	return overlay_open() or (presentation != null and presentation.swallows_input()) \
-		or is_spectating()
-
-
 ## Movement stops while anything is taking the keyboard: the chat box, the console, the
 ## menu or the help screen. `GSFpsSampler` POLLS the keys, so swallowing events is not
 ## enough — see [method _wire_chat_window] for what that costs on a timer server.
@@ -584,7 +578,3 @@ func _look_position(row: Dictionary) -> Variant:
 func _hud_layout(st: GSSettingsManager) -> Dictionary:
 	## Overridden by the client script.
 	return {}
-
-func overlay_open() -> bool:
-	## Overridden by the client script.
-	return false
