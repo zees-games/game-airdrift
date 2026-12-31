@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimAirdriftGame
 
 ## The first layer of AirdriftGame: the map-content delivery (fetch a missing map through gs-cloud) and the
 ## state it reads. No class_name; scripts keep using AirdriftGame.

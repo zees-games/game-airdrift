@@ -74,6 +74,8 @@ static var _shared_work: RefCounted = _make_player_work()
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
 ## methods below are for a script that calls or extends them.
 var _work: RefCounted = _shared_work
+var _seat_native: RefCounted = SeatWire.seat
+var _seat_scale: Script = GSFpsNetSync
 
 
 static func _make_player_work() -> RefCounted:
@@ -143,29 +145,3 @@ func _net_apply_input(input: GSNetInput, _tick: int) -> void:
 func _net_simulate(tick: int, delta: float) -> void:
 	if _work != null:
 		_work.simulate(self, tick, delta)
-
-
-func pull() -> void:
-	SeatWire.pull(self)
-
-	# [b]No relevance to change for a beacon, unlike game-fatal-contact.[/b] Every player entity
-	# here is `always_relevant` already (`AirdriftNetBridge._build_entity`), so a beaconed
-	# runner reaches every client however far away they are — and switching relevance
-	# with the flag, as FC does, would CUT every runner the moment their beacon
-	# went off. `headless_net` asserts it stays on.
-
-
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
-func _net_state_applied(tick: int) -> void:
-	# NOT the node, on a predicted entity: receive_snapshot calls this before the
-	# predictor reconciles, and reconcile's first act is to read the node as "what
-	# the client is showing". Moving it here makes the measured error the whole
-	# replay distance and the correction rate reads as if every snapshot snapped.
-	SeatWire.applied(self, tick)
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a
-## property nothing reads and the remote player moves in snapshot-sized steps.
-func _net_interpolated(_tick: int) -> void:
-	SeatWire.interpolated(self)

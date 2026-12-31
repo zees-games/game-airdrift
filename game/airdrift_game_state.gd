@@ -758,10 +758,3 @@ var map_zone_profiles: GSProfileSet = null
 
 ## gs-player-controller's roster walk, lent to every player while `native_walk` is on.
 var _roster_walk: RefCounted = null
-
-
-# hot-script: picks the native walk, once a tick
-func _walk() -> RefCounted:
-	if config.native_walk and _roster_walk == null:
-		_roster_walk = AirdriftPlayer.new_walk()
-	return _roster_walk if config.native_walk else null

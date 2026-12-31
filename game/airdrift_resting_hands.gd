@@ -2,6 +2,7 @@ extends RefCounted
 ## Every armed player's weapon tick, by gs-sim's GSSimAirdriftHands: the weapon in hand, the aim, the shots and the weapons
 ## nobody is using.
 
+const Contexts := GSWeaponContext
 const AirdriftCombat := preload("airdrift_combat_state.gd")
 const AirdriftGame := preload("airdrift_game.gd")
 const AirdriftPlayer := preload("airdrift_player.gd")

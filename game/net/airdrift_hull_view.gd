@@ -51,19 +51,7 @@ func _drawn_feet(other: Variant, older: int, span: int, render: float) -> Varian
 
 ## Sets the lag and bracket on [param command] for [param tick] as this client draws the others now. Leaves none when the interpolator is not running yet.
 func fill(command: AirdriftNetCommand, tick: int) -> void:
-	command.view_lag_q = -1
-	command.view_back = -1
-	command.view_span = 0
-	var net: Object = _bridge.net
-	if net == null or net.interpolator == null or not net.clock.is_synced():
-		return
-	var drawn: float = float(net.clock.received_tick()) + clampf(net.clock.render_alpha(), -1.0, 2.0) + net.clock.receive_slip() - net.interpolator.delay_ticks()
-	var q := clampi(roundi((float(tick) - drawn) * 4.0), 0, AirdriftNetCommand.MAX_VIEW_LAG_Q)
-	command.view_lag_q = q
-	var pair: Vector2i = net.interpolator.bracket_at(float(tick) - float(q) * 0.25)
-	if pair.x >= 0 and tick - pair.x < (1 << AirdriftNetCommand.VIEW_BACK_BITS) and pair.y - pair.x < (1 << AirdriftNetCommand.VIEW_SPAN_BITS):
-		command.view_back = tick - pair.x
-		command.view_span = pair.y - pair.x
+	_bridge.fill_view(command, tick)
 
 
 ## Tells gs-sim the wire's grid once a player is replicated, so its ring and hulls are snapped without a call per hull. Call before
