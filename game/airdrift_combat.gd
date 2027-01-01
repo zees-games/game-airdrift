@@ -166,9 +166,7 @@ func _build_match() -> GSResult:
 	add_child(match_node)
 
 	# Where everybody is, so the spawn selector can put a player away from a fight.
-	match_node.position_fn = func(key: String) -> Vector3:
-		var player := _player_for(key.to_int())
-		return player.controller.state.position if player != null else Vector3.ZERO
+	match_node.position_fn = GSSimStatic.of(&"GSSimAirdriftGame", &"position_of").bind(game.get_instance_id())
 
 	match_node.respawn_due.connect(_on_respawn_due)
 	match_node.round_preparing.connect(func(_round: int) -> void: game.weapon_layer.clear())
