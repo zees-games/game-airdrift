@@ -82,6 +82,9 @@ signal player_removed(player_id: StringName)
 ## [method _ready] over [member config].
 var config_binder: GSGameConfigBinder = null
 
+## Answers `pair_fn` until the block rules do. A [Callable] does not keep its object, so it is held here.
+var _pass_through: GSSimAirdriftPassThrough
+
 ## Whether players are solid to each other (`mp_solidplayers`, 1). Every player has a hull (`airdrift_player_bodies.gd`) and gs-team's block rules, on `pair_fn`, say which pairs stop:
 ## runners pass through each other (the genre) until `mp_teamblock`, `mp_enemyblock` or `!block` say otherwise. With no block rules (no gs-team in the build) nobody blocks.
 var body_rules: GSPlayerBodyRules = _make_body_rules()
@@ -117,9 +120,10 @@ static func snapshot_rate_for(rate: int) -> int:
 	return rate / maxi(1, roundi(float(rate) / 32.0))
 
 
-static func _make_body_rules() -> GSPlayerBodyRules:
+func _make_body_rules() -> GSPlayerBodyRules:
+	_pass_through = GSSimAirdriftPassThrough.new()
 	var rules := GSPlayerBodyRules.new()
-	rules.pair_fn = func(_a: Variant, _b: Variant) -> bool: return false
+	rules.pair_fn = _pass_through.blocks
 	return rules
 
 
