@@ -299,7 +299,7 @@ var _match_ids: Dictionary = {}
 ## device), given to [method add_player]. A player added without one (a solo game, the
 ## ghost, a client's copy, a test) is known by the match id, which is then also the key.
 ## A display name is never a key.
-func record_key(id: StringName) -> StringName:
+func record_key(id: StringName) -> StringName:  # hot-script: rules runs on an event: commands, joins, spawns, timer/record signals, map load. Per-tick work here: WRITE IT IN RUST.
 	return _record_keys.get(id, id)
 
 

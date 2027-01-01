@@ -185,6 +185,7 @@ func _build() -> GSResult:
 
 ## The key statistics and achievements are filed under: the game's record key (the
 ## account), where the match id would be a different player at every connection.
+# hot-script: rules runs on an event: called only when a stat row is due. Per-tick work here: WRITE IT IN RUST.
 func _key(player_id: StringName) -> StringName:
 	return _game.record_key(player_id) if _game != null else player_id
 
@@ -195,6 +196,7 @@ func note_session(session: GSClientSession) -> void:
 	_stats_keys[StringName("u%d" % session.userid)] = [stats_feed.key_for(session), session.userid]
 
 
+# hot-script: rules runs on an event: called only when a stat row is due. Per-tick work here: WRITE IT IN RUST.
 func _stats_key(player_id: StringName) -> StringName:
 	return _stats_keys[player_id][0] if _stats_keys.has(player_id) else _key(player_id)
 
@@ -271,11 +273,13 @@ func _load_baseline(player_id: StringName) -> void:
 		rank.load_baseline(stats.store, player_id)
 
 
+# hot-script: rules runs on an event: called only when a stat row is due. Per-tick work here: WRITE IT IN RUST.
 func _rank_stats() -> Array:
 	return rank.terms.map(func(t: Dictionary) -> String: return str(t["stat"]))
 
 
 ## Republishes the player's rank score from the stored baseline plus this session.
+# hot-script: rules runs on an event: called only when a stat row is due. Per-tick work here: WRITE IT IN RUST.
 func _publish_rank(player_id: StringName) -> void:
 	var _s := rank.publish_lifetime(player_id, session_values(player_id), stats.schema)
 
@@ -286,6 +290,7 @@ func report_kill(killer: int, victim: int, weapon: String) -> void:
 		var _ok := feed.report_kill(killer, victim, weapon)
 
 
+# hot-script: rules runs on an event: called only when a stat row is due. Per-tick work here: WRITE IT IN RUST.
 func session_values(player_id: StringName) -> GSStatsValues:
 	return stats.session_values(_stats_key(player_id)) if _attached else GSStatsValues.new()
 
