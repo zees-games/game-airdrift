@@ -137,6 +137,7 @@ func listing() -> Array[GSBrowserEntry]:
 ##
 ## Not `entry.map`. See the note in [method setup] — the two mean different things and
 ## the one a player wants is the game's.
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 static func game_field(
 	entry: GSBrowserEntry, key: String, fallback: String = ""
 ) -> String:
@@ -183,6 +184,7 @@ func lines() -> PackedStringArray:
 ## float — so `game_field(entry, "tick_rate")` is `"100.0"` and comparing it to
 ## `str(100)` fails. A reader that guesses the type of a field is a reader that gets
 ## it wrong once, and this is the once.
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 static func game_number(
 	entry: GSBrowserEntry, key: String, fallback: float = 0.0
 ) -> float:

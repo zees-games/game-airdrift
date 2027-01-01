@@ -188,6 +188,7 @@ func settle_zones() -> void:
 
 
 ## What every place is in on [param course], a byte each; empty when it is not one of these.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 static func places_in(course: GSBotSurfCourse, places: PackedVector3Array, speeds: PackedVector3Array) -> PackedByteArray:
 	return _course_native.events(course, places, speeds)
 

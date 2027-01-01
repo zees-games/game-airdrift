@@ -160,6 +160,7 @@ static func finish_rate_of(values: GSStatsValues) -> float:
 	return clampf(values.get_value(RUNS_FINISHED, 0.0) / started, 0.0, 1.0)
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _counter(
 	schema: GSStatsSchema,
 	id: StringName,

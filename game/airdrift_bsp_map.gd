@@ -341,6 +341,7 @@ func _build_meshes(
 
 
 ## One drawn chunk of the map: its mesh, and the material each surface's source asks for.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func _mesh_instance(
 	mesh: ArrayMesh, sources: PackedInt32Array, surfaces: Array, dir: String,
 	lightmap: Texture2D, base_name: String, index: int

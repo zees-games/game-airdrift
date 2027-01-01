@@ -129,6 +129,7 @@ static func _add_server_and_combat(out: Array[GSAchievement]) -> void:
 	))
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _sum(
 	id: StringName, display: String, stat: StringName, threshold: float,
 	description: String, category: StringName, points: int,
@@ -140,6 +141,7 @@ static func _sum(
 	)
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _best(
 	id: StringName, display: String, stat: StringName, threshold: float,
 	description: String, category: StringName, points: int,
@@ -151,6 +153,7 @@ static func _best(
 	)
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _entry(
 	id: StringName, display: String, stat: StringName, threshold: float,
 	merge: GSAchievementRule.Merge, description: String, category: StringName,

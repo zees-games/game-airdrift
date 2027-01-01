@@ -7,6 +7,7 @@ extends "airdrift_map_survey_grid.gd"
 ## `{cells, reached_cells, regions, slots, unreached, trapped, startless,
 ## stale_declarations, void_falls, course_links, course_problems, standable_tilted}`;
 ## every list is of human-readable lines.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func survey(
 	map: Node3D, zones: GSTimerZoneSet, starts: Array[Vector3], declared: Array,
 	t: GSFpsTunables, tick_rate: int
@@ -19,6 +20,7 @@ static func survey(
 
 
 ## Surveys a list of solids directly: for a fixture that is not a map.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func survey_solids(
 	boxes: Array[Solid], zones: GSTimerZoneSet, starts: Array[Vector3], declared: Array,
 	t: GSFpsTunables, tick_rate: int
@@ -82,6 +84,7 @@ func _collect(map: Node3D) -> void:
 			solids.append(one)
 
 
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 func _run(
 	zones: GSTimerZoneSet, starts: Array[Vector3], declared: Array, courses: Array
 ) -> Dictionary:

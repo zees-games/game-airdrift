@@ -177,6 +177,7 @@ static func limits() -> GSPropLimits:
 ##
 ## Refused for a non-admin unless [member players_may_place] is on; the caller decides
 ## who is an admin, because only the host holds the session.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func place(
 	player_id: StringName, prop_id: StringName, at: Vector3, is_admin: bool = false
 ) -> GSPropInstance:
@@ -228,6 +229,7 @@ func taints_records() -> bool:
 ## because a frozen prop being dragged is a contradiction the solver resolves by doing
 ## something alarming — so a block let go over a gap would fall through it, and every
 ## block on this server is meant to stay where it was put.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func nudge(
 	player_id: StringName, origin: Vector3, direction: Vector3, delta: float
 ) -> bool:

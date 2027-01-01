@@ -115,6 +115,7 @@ static func strafe_gain(t: GSFpsTunables, tick_rate: int) -> float:
 ## whether a chain exists: the landing cap trims the take-off speed to
 ## [code]bhop_speed_cap_scale × max_speed[/code] before every hop, and the air can only
 ## add back what one hop's worth of strafing adds.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func hop(
 	speed: float, rise: float, t: GSFpsTunables, tick_rate: int, strafe: float = 1.0
 ) -> Vector2:
@@ -276,6 +277,7 @@ static func walked(route: Route, t: GSFpsTunables) -> bool:
 ## block as the hop allows, because a player with a longer hop than they need can always
 ## make it shorter by strafing wider, and landing further on leaves less run-out to
 ## spend next time. So if this falls, every other way of flying the same hops falls too.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func chain(
 	routes: Array, t: GSFpsTunables, tick_rate: int, strafe: float, from_index: int = 0
 ) -> Dictionary:
@@ -302,6 +304,7 @@ static func chain(
 ## The least fraction of a perfect strafe that carries a chain from [param from_index]
 ## to its end: 0.0 means a held key with no strafe at all does it, and a value over 1.0
 ## (returned as 2.0) means nobody can.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func strafe_needed(
 	routes: Array, t: GSFpsTunables, tick_rate: int, from_index: int = 0
 ) -> float:

@@ -45,6 +45,7 @@ var _down: Dictionary[StringName, bool] = {}
 
 ## The drop key tapped once: throws the weapon in hand along the aim when the hold is 0 (an older
 ## client sends a press only, which never completes a hold). Server side.
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 func throw_for(player_id: StringName) -> int:
 	if _crew == null:
 		return 0

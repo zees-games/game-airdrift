@@ -198,6 +198,7 @@ func _build_maps() -> void:
 	maps.map_over.connect(_on_map_over)
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func add_player(
 	id: StringName, display_name: String, local: bool = false, avatar: GSAvatar = null,
 	bot: bool = false, p_record_key: StringName = &""

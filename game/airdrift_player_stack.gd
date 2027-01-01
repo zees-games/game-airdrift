@@ -394,6 +394,7 @@ func choose_start(id: StringName, track: int = GSTimerTrack.MAIN) -> GSResult:
 ## Only ever true with `sv_deathmatch` on: `single_start` carries no protection window
 ## and [method refresh_spawn_rules] only opens one when there is combat to be protected
 ## from. A pure timer server answers false to everything here, which is correct and free.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func blocks_damage(
 	attacker_key: String, victim_key: String, tick: int, world_damage: bool = false
 ) -> bool:

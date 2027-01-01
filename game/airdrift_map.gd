@@ -92,6 +92,7 @@ func spawn_yaw_for(track: int) -> float:
 
 
 ## A zone box from two corners in genre units.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 static func zone_box(
 	kind: GSTimerZone.Kind, track: int, a: Vector3, b: Vector3
 ) -> GSTimerZone:
@@ -109,6 +110,7 @@ static func zone_box(
 ## start. Nothing errors — the request succeeds and the player is dropped out of the
 ## world — so the zone that has one and the zone that does not look identical
 ## everywhere except in play.
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 static func zone_stage(
 	track: int, number: int, a: Vector3, b: Vector3, at: Vector3, yaw: float = 0.0
 ) -> GSTimerZone:

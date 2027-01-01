@@ -181,6 +181,7 @@ func _on_baked(res: GSResult, generation: int) -> void:
 ## Works until [param budget_usec] is spent or there is nothing left. True while there is more.
 ## gs-sim keeps the clock and runs the annotator; it calls [method _on_bake_ready], [method _on_annotated],
 ## [method _build_graph] and [method _build_plan] once a map each. The game's tick does not come through here.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func step(budget_usec: int) -> bool:
 	return GSSimAirdriftNav.step(self, budget_usec)
 

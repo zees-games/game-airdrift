@@ -143,6 +143,7 @@ static func stock_avatar(player_id: StringName) -> GSAvatar:
 ## not care. A document that fails to conform to the schema — a part from a newer
 ## client, a slot this build does not have — is conformed rather than refused, so a
 ## player is never invisible because their hat is from the future.
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 static func apply(
 	avatar: GSAvatar,
 	rig: Node3D,

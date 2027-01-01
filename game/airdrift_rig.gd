@@ -81,6 +81,7 @@ func _mount(slot: StringName, at: Vector3) -> Node3D:
 ## newer client is dropped rather than refused, and the result counts the slots drawn), then
 ## the body and head parts are let go: the person is the body and the head. The hat stays, on
 ## the top of the person's head.
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 func dress(
 	p_avatar: GSAvatar,
 	schema: GSAvatarSchema,

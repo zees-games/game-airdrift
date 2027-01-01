@@ -40,6 +40,7 @@ const ROLE_BONUS := AirdriftTextures.Role.BONUS
 
 
 ## A static box. [param at] is its centre and [param size] its extent, both in units.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func box(
 	parent: Node3D,
 	at: Vector3,
@@ -70,6 +71,7 @@ static func box(
 
 
 ## A ramp: a slab tilted [param angle_degrees] about [param axis].
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func ramp(
 	parent: Node3D,
 	at: Vector3,

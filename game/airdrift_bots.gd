@@ -319,6 +319,7 @@ func _build_pit_mask(at: PackedVector3Array) -> PackedByteArray:
 
 ## Takes the route the planner made. While [member _planning], gs-sim starts [member nav], works it
 ## [constant NAV_BUDGET_USEC] a tick and calls this once it is done.
+# hot-script: rules runs when a bot has finished planning a route. Per-tick work here: WRITE IT IN RUST.
 func _take_route() -> void:
 	_planning = false
 	_route_points = nav.points

@@ -159,6 +159,7 @@ static func credit(map: GSMapDef) -> String:
 ## [param content] is the Workshop's index (null is the process's shared one); the maps of
 ## subscribed packs of an accepted kind follow it, after this game's own so that an id of
 ## ours always wins. Solo or online is the index's, so a server lists none of them.
+# hot-script: rules runs when maps are listed, built, baked or loaded. Per-tick work here: WRITE IT IN RUST.
 static func discover(
 	extra_roots: PackedStringArray = PackedStringArray(), content: GSContentIndex = null
 ) -> GSMapCatalogue:
@@ -211,6 +212,7 @@ static func is_workshop(def: GSMapDef) -> bool:
 ## that are no longer there.
 ##
 ## Returns what changed: `added`, `removed` and `total`.
+# hot-script: rules runs when maps are listed, built, baked or loaded. Per-tick work here: WRITE IT IN RUST.
 static func rescan(
 	catalogue: GSMapCatalogue, extra_roots: PackedStringArray = PackedStringArray()
 ) -> Dictionary:
@@ -420,6 +422,7 @@ static func at_directory(id: StringName, dir: String) -> GSMapDef:
 	return GSMapSuggested.mark(_define(id, IMPORTED_SCENE, manifest, IMPORTED_AUTHOR))
 
 
+# hot-script: rules runs when maps are listed, built, baked or loaded. Per-tick work here: WRITE IT IN RUST.
 static func _define(
 	id: StringName, scene: String, sidecar: String, default_author: String
 ) -> GSMapDef:
