@@ -83,11 +83,9 @@ func _build_netcode() -> GSResult:
 	# `rtt_ms`); the plain heartbeat on a link older than that. Duck-typed, because a pack
 	# runs on whatever gs-server the shell carries.
 	if link.has_method("rtt_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(link.call("rtt_ms"))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"measured").bind(link)
 	elif link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	return net.start()
 
