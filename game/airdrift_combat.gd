@@ -611,7 +611,7 @@ func _on_respawn_due(key: String, spawn: GSSpawnPoint, tick: int) -> void:
 ## `sv_ragdoll_reactions`, seeded from the victim and the tick, with the killing weapon's def.
 ## The push goes the way the shot went, or away from the killer when the damage carries no
 ## direction (a hunter's swipe sets one; see [method AirdriftHunters.hunter_attack]).
-func decide_death(player: AirdriftPlayer, damage: GSDamage) -> GSPlayerDeath:
+func decide_death(player: AirdriftPlayer, damage: GSDamage) -> GSPlayerDeath:  # hot-script: rules runs on a death. Per-tick work here: WRITE IT IN RUST.
 	if _weapon_defs.is_empty():
 		_weapon_defs = AirdriftArsenal.weapon_table()
 	var direction := damage.direction

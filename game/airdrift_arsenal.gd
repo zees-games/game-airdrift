@@ -33,6 +33,7 @@ const ITEM_KNIFE := &"knife"
 
 # --- Damage types ----------------------------------------------------------
 
+# hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 static func bullet() -> GSDamageType:
 	var type := GSDamageType.make(DAMAGE_BULLET, "Bullet")
 	type.armour_share = 0.5
@@ -47,6 +48,7 @@ static func bullet() -> GSDamageType:
 	return type
 
 
+# hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 static func blade() -> GSDamageType:
 	var type := GSDamageType.make(DAMAGE_BLADE, "Knife")
 	# Armour does not stop a knife. It is the reward for having got there.
@@ -93,10 +95,12 @@ const TICK_RATE := 128
 const HITSCAN := "res://addons/gs_weapon/behaviour/gs_weapon_hitscan.gd"
 
 
+# hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 static func rpm_ticks(rpm: float) -> int:
 	return maxi(1, int(round(60.0 / rpm * float(TICK_RATE))))
 
 
+# hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 static func sec_ticks(seconds: float) -> int:
 	return maxi(0, int(round(seconds * float(TICK_RATE))))
 
@@ -106,7 +110,7 @@ static func sec_ticks(seconds: float) -> int:
 ## [b]No magazine and no reload, deliberately.[/b] Reloading takes a hand off the
 ## strafe keys, and every second a player spends not strafing on a surf map is a second
 ## they spend falling. The rate of fire is the cost instead.
-static func deagle() -> GSWeaponDef:
+static func deagle() -> GSWeaponDef:  # hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 	var def := GSWeaponDef.new()
 	def.id = ITEM_DEAGLE
 	def.authored_tick_rate = TICK_RATE
@@ -146,7 +150,7 @@ static func deagle() -> GSWeaponDef:
 ## one stays a single ray because that is what it has always been here and a knife that
 ## suddenly sweeps forty degrees is a balance change wearing a refactor's clothes. The
 ## arc is one field away when somebody wants to make that change on purpose.
-static func knife() -> GSWeaponDef:
+static func knife() -> GSWeaponDef:  # hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 	var def := GSWeaponDef.new()
 	def.id = ITEM_KNIFE
 	def.authored_tick_rate = TICK_RATE
@@ -174,6 +178,7 @@ static func knife() -> GSWeaponDef:
 	return def
 
 
+# hot-script: rules arsenal setup. Per-tick work here: WRITE IT IN RUST.
 static func weapons() -> Array[GSWeaponDef]:
 	return [knife(), deagle()]
 

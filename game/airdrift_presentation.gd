@@ -299,6 +299,7 @@ class ServerPrefixed extends GSConsoleSource:
 	func claims(name: String) -> bool:
 		return name.to_lower() == PREFIX and _bridge != null and _bridge.valid()
 
+	# hot-script: rules console command. Per-tick work here: WRITE IT IN RUST.
 	func execute(line: String) -> GSResult:
 		var parts := GSConsoleLine.split_line(line)
 		if parts.size() < 2:

@@ -730,6 +730,7 @@ func _on_client_disconnected(session_object: Object, _reason: String = "") -> vo
 var _npc_lod: GSGameNpcLod = null
 
 
+# hot-script: rules runs once per player or piece. Per-tick work here: WRITE IT IN RUST.
 func _attach_npc_lod(spawner: Object) -> void:
 	if spawner == null or console == null:
 		return

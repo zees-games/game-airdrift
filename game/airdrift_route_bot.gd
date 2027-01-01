@@ -88,6 +88,7 @@ func state_vector() -> PackedFloat64Array:
 
 
 ## The fields from the native twin (a no-op without one).
+# hot-script: rules the route bots' status report. Per-tick work here: WRITE IT IN RUST.
 func pull() -> void:
 	if native == null:
 		return
