@@ -4,5 +4,5 @@
 
 [node name="AirdriftServer" type="Node"]
 
-[node name="Game" type="Node3D" parent="."]
+[node name="Game" type="GSSimAirdriftGame" parent="."]
 script = ExtResource("1_game")
