@@ -201,6 +201,7 @@ func rebuild_route() -> int:
 ##
 ## Called by the brain through [GSRegistry], never by name — a brain loaded from a
 ## path cannot be handed a reference.
+# hot-script: hook the stock answer is native (gs_npc_ai/melee_leaf.rs), which asks an override. Per-tick work here: WRITE IT IN RUST.
 func patrol_point(fraction: float) -> Vector3:
 	if flow == null or not flow.has_route():
 		return Vector3.ZERO
@@ -330,6 +331,7 @@ func _rules() -> GSNpcDirectorRules:
 ## with deathmatch off has no health on anybody, and a hunter that could hurt a player
 ## the server is not tracking would be doing damage nothing could heal, display or
 ## respawn away.
+# hot-script: rules runs on a landed blow, at most once per attack_interval. Per-tick work here: WRITE IT IN RUST.
 func hunter_attack(npc: GSNpcInstance, victim: StringName, amount: float) -> void:
 	if game == null or game.combat == null or npc == null or not npc.is_alive():
 		return
