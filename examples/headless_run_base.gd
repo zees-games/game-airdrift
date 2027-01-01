@@ -95,7 +95,7 @@ func _test_spectating() -> void:
 	_check(watcher != null, "a second player joins")
 	await get_tree().physics_frame
 
-	var res := game.spectate.watch(&"watcher", &"bot")
+	var res: GSResult = game.spectate.call(&"watch", &"watcher", &"bot")
 	_check(res.ok, "and can watch the runner", str(res.error))
 	_check(
 		game.spectate.target_of(&"watcher") == &"bot",
@@ -119,7 +119,7 @@ func _test_spectating() -> void:
 
 	_check_free_roam()
 
-	game.spectate.stop(&"watcher")
+	game.spectate.call(&"stop", &"watcher")
 	_check(
 		not game.spectate.is_spectating(&"watcher"),
 		"and it can be turned off"
@@ -129,8 +129,8 @@ func _test_spectating() -> void:
 	_check(game.spectate is GSSpectatorHost and game.spectate.manager.rules.chase_distance == 4.0
 		and game.spectate.manager.rules.history_ticks == 4 * game.tick_rate,
 		"spectating is a GSSpectatorHost carrying this game's chase and history numbers")
-	var _watch_again := game.spectate.watch(&"watcher", &"bot")
-	var stepped := game.spectate.previous_target(&"watcher")
+	var _watch_again: GSResult = game.spectate.call(&"watch", &"watcher", &"bot")
+	var stepped: GSResult = game.spectate.call(&"previous_target", &"watcher")
 	_check(stepped.ok and game.spectate.target_of(&"watcher") != &"", "stepping back keeps a target", str(stepped.error))
 
 	game.remove_player(&"watcher")
@@ -151,7 +151,7 @@ func _check_free_roam() -> void:
 	_check(rules.allow_roaming and rules.roaming_permitted(), "free roam is on by default")
 	_check(game.spectate.can_roam(&"watcher"), "and offered to a watcher")
 	var before := game.spectate.camera_for(&"watcher")
-	var roam := game.spectate.toggle_roam(&"watcher")
+	var roam: GSResult = game.spectate.call(&"toggle_roam", &"watcher")
 	_check(roam.ok and game.spectate.is_roaming(&"watcher"), "the free-roam key enters a roam", str(roam.error))
 	_check(game.spectate.manager.view("watcher").free_position.distance_to(before.origin) < 0.01,
 		"seeded from the camera it left")
@@ -160,15 +160,15 @@ func _check_free_roam() -> void:
 	free.seed_from(before)
 	var moved := free.step(Vector3(0.0, 0.0, 1.0), false, false, 0.5)
 	_check(moved.origin.distance_to(before.origin) > 1.0, "and the free camera flies forward")
-	var back := game.spectate.toggle_roam(&"watcher")
+	var back: GSResult = game.spectate.call(&"toggle_roam", &"watcher")
 	_check(back.ok and not game.spectate.is_roaming(&"watcher") and game.spectate.is_spectating(&"watcher"),
 		"the same key goes back onto a player", str(back.error))
-	var _again := game.spectate.toggle_roam(&"watcher")
+	var _again: GSResult = game.spectate.call(&"toggle_roam", &"watcher")
 	_check(rules.set_cvar("mp_freeroam", "0"), "mp_freeroam 0 is a valid value")
 	game.tick_once(game.current_tick() + 1)
 	_check(not game.spectate.is_roaming(&"watcher") and not game.spectate.can_roam(&"watcher"),
 		"and takes a roamer back to a player and hides the offer")
-	var refused := game.spectate.toggle_roam(&"watcher")
+	var refused: GSResult = game.spectate.call(&"toggle_roam", &"watcher")
 	_check(not refused.ok and not game.spectate.is_roaming(&"watcher"), "while off a roam is refused with a reason",
 		refused.error.message if not refused.ok else "")
 	var _on := rules.set_cvar("mp_freeroam", "1")

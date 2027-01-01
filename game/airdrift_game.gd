@@ -527,7 +527,7 @@ func restart(id: StringName, mode: int) -> GSResult:
 		return GSResult.fail(GSError.CODE_STATE, "No such player.")
 
 	if spectate != null and spectate.is_spectating(id):
-		spectate.stop(id)
+		spectate.call(&"stop", id)
 
 	var found := timers.player(record_key(id)) if timers != null else null
 	var track := found.timer.track if found != null else GSTimerTrack.MAIN

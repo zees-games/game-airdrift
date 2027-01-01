@@ -398,7 +398,7 @@ func _on_chat_command(peer: int, command: String, args: PackedStringArray) -> vo
 					else best.error.message
 				)
 			elif args[0] == "free" or args[0] == "roam":
-				var roamed := game.spectate.toggle_roam(voter)
+				var roamed: GSResult = game.spectate.call(&"toggle_roam", voter)
 				services.notice(
 					peer,
 					"Flying free. !spec free again goes back to the players."
@@ -406,14 +406,14 @@ func _on_chat_command(peer: int, command: String, args: PackedStringArray) -> vo
 					else ("Back to watching a player." if roamed.ok else roamed.error.message)
 				)
 			elif args[0] == "off" or args[0] == "stop":
-				game.spectate.stop(voter)
+				game.spectate.call(&"stop", voter)
 				services.notice(peer, "Back to your own view.")
 			else:
 				# By name, and then by id. A player types what is on the scoreboard and
 				# an id is what the game keys by; asking for the id alone is asking a
 				# player to know something they cannot see.
 				var wanted := _player_named(args[0])
-				var res := game.spectate.watch(
+				var res: GSResult = game.spectate.call(&"watch",
 					voter, wanted if wanted != &"" else StringName(args[0])
 				)
 				services.notice(

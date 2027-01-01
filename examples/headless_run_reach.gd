@@ -277,7 +277,7 @@ func _test_restart_key() -> void:
 
 	var watcher := game.add_player(&"watcher", "Watcher", false)
 	await get_tree().physics_frame
-	var _watching := game.spectate.watch(&"watcher", &"bot")
+	var _watching: GSResult = game.spectate.call(&"watch", &"watcher", &"bot")
 	var _r := game.restart(&"watcher", AirdriftEvents.RESTART_STAGE)
 	_check(not game.spectate.is_spectating(&"watcher"), "R stops spectating: a player who pressed it wants to run")
 	game.remove_player(&"watcher")

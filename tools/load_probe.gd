@@ -262,7 +262,7 @@ func _report_row(players: int, game: AirdriftGame, net: GSNetManager, times: Pac
 	var p95: float = sorted[int(sorted.size() * 0.95)] if not sorted.is_empty() else 0.0
 	print("[load]  workers %d, interest %s (thread-safe %s), tick p95 %.2f ms, RSS %d MB" % [
 		_net.config.snapshot_workers, _net.interest.strategy_name if _net.interest != null else "none",
-		str(_net.interest.is_thread_safe()) if _net.interest != null else "n/a", p95, _rss_mb()])
+		str(_net.interest.call(&"is_thread_safe")) if _net.interest != null else "n/a", p95, _rss_mb()])
 	var snap := float(_bytes.get(&"snapshot", 0)) / seconds
 	print("[load]  %7d  %6.2f ms %6.2f %6.2f  %5.2f   %7d   game %.2f snapshots %.2f" % [
 		players, mean, p99, worst, 1000.0 / float(game.tick_rate), int(snap),

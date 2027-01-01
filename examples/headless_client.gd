@@ -255,7 +255,7 @@ func _test_the_camera_is_the_watched_players() -> void:
 	bea.teleport(_client.player.global_position + Vector3(0.0, 0.0, -3.0), 0.0)
 	for _i in range(10):
 		await get_tree().physics_frame
-	var watching := _client.game.spectate.watch(_client.player.player_id, &"u8")
+	var watching: GSResult = _client.game.spectate.call(&"watch", _client.player.player_id, &"u8")
 	for _i in range(6):
 		await get_tree().process_frame
 	var camera: Camera3D = _client.player.camera.active()
@@ -264,7 +264,7 @@ func _test_the_camera_is_the_watched_players() -> void:
 		"the drawn camera is at the watched player's eyes",
 		"%s against %s" % [camera.global_position, eye])
 	_check(not bea.visible, "and their body is not drawn, because the camera is inside it")
-	_client.game.spectate.stop(_client.player.player_id)
+	_client.game.spectate.call(&"stop", _client.player.player_id)
 	for _i in range(4):
 		await get_tree().process_frame
 	_check(bea.visible and camera.global_position.distance_to(bea.eye_position()) > 1.0,
@@ -364,24 +364,24 @@ func _test_the_end_of_a_deathmatch() -> void:
 		"it ends inside the budget and gives the view back (%.2f s)" % (n * step))
 	_check(rival.rig == null or rival.rig.global_transform.is_equal_approx(rig_before),
 		"the bodies the replay moved are put back where the tick left them")
-	_check(_client.winner_reveal.is_active() and _client.winner_reveal.name_label.text == "Rival",
+	_check(_client.winner_reveal.call(&"is_active") and _client.winner_reveal.name_label.text == "Rival",
 		"then the winner is named over the podium")
 	_check(not _client.hud.visible, "with the HUD still hidden")
 	_client.winner_reveal.advance(30.0)
-	_check(not _client.winner_reveal.is_active() and _client.hud.visible and _client.menu.scoreboard.is_open(),
+	_check(not _client.winner_reveal.call(&"is_active") and _client.hud.visible and _client.menu.scoreboard.is_open(),
 		"and when it is done the HUD returns and the board comes up")
 	_client._leave_match_end()
 	_check(not _client.menu.scoreboard.is_open(), "the next match takes the board down again")
 
 	_client._match_over(0.0, rows)
-	_check(not kc.is_playing() and _client.winner_reveal.is_active(),
+	_check(not kc.is_playing() and _client.winner_reveal.call(&"is_active"),
 		"mp_killcam_time 0: no killcam, straight to the winner")
 	_client._leave_match_end()
-	_check(not _client.winner_reveal.is_active() and _client.hud.visible, "leaving the end skips what is up")
+	_check(not _client.winner_reveal.call(&"is_active") and _client.hud.visible, "leaving the end skips what is up")
 
 	kc.note_kill(_client.killcam_bodies.id_for(game, &"u92"), _client.killcam_bodies.id_for(game, &"u92"), "deagle")
 	_client._match_over(7.0, rows)
-	_check(not kc.is_playing() and _client.winner_reveal.is_active(), "a last kill that was a suicide is not replayed")
+	_check(not kc.is_playing() and _client.winner_reveal.call(&"is_active"), "a last kill that was a suicide is not replayed")
 	_client._leave_match_end()
 
 	_client.presentation.settings.set_value(&"reduce_motion", true)
