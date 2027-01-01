@@ -34,7 +34,7 @@ func fill(command: AirdriftNetCommand, tick: int) -> void:
 func name_grid() -> void:
 	if _grid_named:
 		return
-	_to_wire(Vector3.ZERO)
+	_find_wire()
 	if _wire_var == null:
 		return
 	_grid_named = true
@@ -44,8 +44,14 @@ func name_grid() -> void:
 
 
 ## [param feet] as the wire carries them; as given until a player is replicated.
-# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
+# hot-script: rules only until the first player is replicated: gs-sim snaps on the grid [method name_grid] names.
 func _to_wire(feet: Vector3) -> Vector3:
+	return _wire_var.wire_value(feet) if _wire_var != null else feet
+
+
+## The replicated position of any player here, whose grid every other shares.
+# hot-script: rules asked by name_grid until a player is replicated, then never. Per-tick work here: WRITE IT IN RUST.
+func _find_wire() -> void:
 	if _wire_var == null and _game != null and _bridge != null:
 		for id: Variant in _game.players:
 			var behaviour: Object = _bridge.call(&"behaviour_for", String(id).trim_prefix("u").to_int())  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
@@ -53,4 +59,3 @@ func _to_wire(feet: Vector3) -> Vector3:
 				_wire_var = behaviour.call(&"find_var", &"net_position")  # perf-lint: allow dynamic_call the bridge and its behaviours preload this script
 				if _wire_var != null:
 					break
-	return _wire_var.wire_value(feet) if _wire_var != null else feet
