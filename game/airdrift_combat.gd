@@ -138,55 +138,16 @@ func _build_combat() -> GSResult:
 	# `GSSpawnProtection.advance` every tick, and until this line nothing ever asked it a
 	# question. A veto applied at the damage sites instead would be one applied at the
 	# sites somebody remembered.
-	manager.resolver.adjust = _adjust_damage
+	manager.resolver.adjust = GSSimAirdriftHarm.adjust.bind(self)
 
 	for type in AirdriftArsenal.damage_types():
 		manager.register_damage_type(type)
 
 	manager.entity_killed.connect(_on_entity_killed)
-	manager.damage_applied.connect(_on_damage_applied)
-	manager.shot_resolved.connect(_on_shot_resolved)
+	manager.damage_applied.connect(GSSimAirdriftHarm.damage_applied.bind(self))
+	manager.shot_resolved.connect(GSSimAirdriftHarm.shot_resolved.bind(self))
 
 	return GSResult.success(manager)
-
-
-## Files the walls a player's round crossed (authority only), for the site's Penetration cost panel.
-func _on_shot_resolved(shot: GSShot) -> void:
-	if game.authoritative and game.progress != null and shot.attacker != 0:
-		game.progress.report_shot(shot)
-
-
-## Turns gs-combat's applied damage into [signal hit_landed] for the player who fired.
-func _on_damage_applied(damage: GSDamage) -> void:
-	if not game.authoritative or damage.refused or damage.health_lost <= 0.0 \
-			or damage.attacker == 0 or damage.attacker == damage.victim:
-		return
-
-	var by := player_id_for(damage.attacker)
-
-	if by == &"" or not game.players.has(by):
-		return
-
-	if game.progress != null:
-		game.progress.report_damage(damage)
-
-	hit_landed.emit(by, damage.victim, damage.health_lost, damage.point, damage.lethal,
-		damage.hit_group == GSHitGroup.HEAD)
-
-
-## Refuses a hit on somebody inside their spawn window.
-##
-## Self damage and world damage are not blocked, and neither decision is made here:
-## [GSSpawnProtection.blocks] answers about the pair precisely so that a protected
-## player who rocket-jumps or falls into a pit still takes it.
-func _adjust_damage(damage: GSDamage) -> void:
-	if damage == null or game.player_stack == null:
-		return
-
-	if game.player_stack.blocks_damage(
-		str(damage.attacker), str(damage.victim), damage.tick, damage.is_world_damage()
-	):
-		damage.refuse("spawn protection")
 
 
 func _build_match() -> GSResult:

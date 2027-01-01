@@ -280,19 +280,6 @@ func _publish_rank(player_id: StringName) -> void:
 	var _s := rank.publish_lifetime(player_id, session_values(player_id), stats.schema)
 
 
-## A landed hit, filed by body zone (and wall or body crossed) through the gs-stats hook.
-func report_damage(damage: GSDamage) -> void:
-	if feed != null:
-		var _filed := GSStatsDamage.report(feed, damage)
-
-
-## Every wall a resolved shot crossed, for the site's Penetration cost panel, and the shot itself for Accuracy (the shapes are gs-stats').
-func report_shot(shot: GSShot) -> void:
-	if feed != null and stats != null:
-		var _walls := GSStatsDamage.report_shot(feed, shot)
-		var _outcome := GSStatsDamage.report_shot_outcome(feed, shot)
-
-
 ## A player kill for the head-to-head table; world deaths and suicides are refused by the feed.
 func report_kill(killer: int, victim: int, weapon: String) -> void:
 	if feed != null and killer != 0:

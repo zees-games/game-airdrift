@@ -184,7 +184,6 @@ game/airdrift_client_netcode.gd::open_help::hot_gdscript	3
 game/airdrift_client_netcode.gd::open_hud_editor::hot_gdscript	3
 game/airdrift_client_netcode.gd::open_map_list::hot_gdscript	2
 game/airdrift_client_netcode.gd::overlay_open::hot_gdscript	1
-game/airdrift_combat.gd::_adjust_damage::hot_gdscript	6
 game/airdrift_combat.gd::_apply_loadout::hot_gdscript	28
 game/airdrift_combat.gd::_arm::hot_gdscript	57
 game/airdrift_combat.gd::_disarm::hot_gdscript	12

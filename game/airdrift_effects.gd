@@ -62,7 +62,7 @@ func setup() -> GSResult:
 	if not res.ok:
 		return res.wrap("Airdrift effects")
 
-	manager.damaged.connect(_on_damaged)
+	manager.damaged.connect(GSSimAirdriftHarm.effect_damage.bind(self))
 	# An older gs-effects does not say when a scale changes: ask every tick, as before.
 	if manager.has_signal(&"scales_changed"):
 		var _err := manager.connect(&"scales_changed", _on_scales_changed)
@@ -182,23 +182,6 @@ func _on_scales_changed(_entity: int) -> void:
 ## slowed or hasted, else each player's own scale. Re-derived from `base_tunables` every tick, never multiplied in place: a
 ## 0.65 slow would compound to 0.0002 in fifty ticks.
 var _crew: RefCounted = GSNativeHooks.make(&"GSSimAirdriftCrew", "a slow or a haste moves nobody differently")
-
-
-func _on_damaged(entity: int, amount: float, type: StringName, source: int) -> void:
-	if game.combat == null or game.combat.manager == null:
-		return
-	var health := game.combat.manager.health_of(entity)
-	if health == null:
-		return
-	var damage_type := game.combat.manager.damage_type(type)
-	if damage_type == null:
-		damage_type = GSDamageType.new()
-		damage_type.id = type
-	var damage := GSDamage.make(source, entity, amount, damage_type)
-	damage.tick = game.current_tick()
-	var applied := health.apply(damage)
-	if applied != null and applied.lethal:
-		game.combat.manager.entity_killed.emit(entity, applied)
 
 
 func on_player_removed(player_id: StringName) -> void:
