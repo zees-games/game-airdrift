@@ -16,13 +16,13 @@ static func attach(host: Node, wb: GSGameWorkbench, game: AirdriftGame, player_f
 	var mode := GSGameMapEditMode.new()
 	mode.name = "MapEdit"
 	mode.workbench = wb
-	mode.camera_fn = func() -> Camera3D: return host.get_viewport().get_camera_3d()
+	mode.camera_fn = func() -> Camera3D: return host.get_viewport().get_camera_3d()  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	mode.map_id_fn = func() -> String: return String(game.maps.current.id) if game.maps != null and game.maps.current != null else ""
-	mode.ray_fn = func(from: Vector3, dir: Vector3) -> Dictionary: return _ray(player_fn.call(), from, dir)
+	mode.ray_fn = func(from: Vector3, dir: Vector3) -> Dictionary: return _ray(player_fn.call(), from, dir)  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	mode.shown_fn = func() -> Array: return []
 	mode.zone_shown_fn = func() -> Array: return shown_zones(game)
 	mode.zone_ids = GSTimerZone.Kind.keys().map(func(k: String) -> String: return k.to_lower())
-	mode.typing_fn = func() -> bool: return GSGameWorkbench.text_has_focus(host.get_viewport().gui_get_focus_owner())
+	mode.typing_fn = func() -> bool: return GSGameWorkbench.text_has_focus(host.get_viewport().gui_get_focus_owner())  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	mode.world_fn = func() -> Node: return player_fn.call().get_parent() if player_fn.call() != null else host
 	host.add_child(mode)
 	var rt := wb.api.runtime as GSProfileRuntime

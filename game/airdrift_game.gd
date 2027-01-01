@@ -522,7 +522,7 @@ func _predict_respawn(player: AirdriftPlayer) -> void:
 ##
 ## [b]Spectating ends here too.[/b] A player who pressed R wants to run, and leaving them
 ## watching somebody else while their own body was moved is a key that looks broken.
-func restart(id: StringName, mode: int) -> GSResult:
+func restart(id: StringName, mode: int) -> GSResult:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if not players.has(id):
 		return GSResult.fail(GSError.CODE_STATE, "No such player.")
 

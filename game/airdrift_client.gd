@@ -119,7 +119,7 @@ func _build_zone_tools() -> void:
 		tool.session.saved.connect(func(_path: String) -> void: GSWeb.sync_filesystem())
 	else:
 		# Not before the server has said hello: it takes nothing from a peer it has not seated.
-		zone_editor.send_fn = func(bytes: PackedByteArray) -> void:
+		zone_editor.send_fn = func(bytes: PackedByteArray) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			if bridge != null and bridge.local_player_id > 0:
 				bridge.ask_zones(bytes)
 	zone_editor.message.connect(func(text: String, _ok: bool) -> void:

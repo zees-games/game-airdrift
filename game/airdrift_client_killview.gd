@@ -31,7 +31,7 @@ func attach(client: Node, bridge: Node, game: Node) -> void:
 	view.name = "KillView"
 	add_child(view)
 	view.setup(game.killview_rules)
-	view.hide_fn = func() -> Array: return [client.hud]
+	view.hide_fn = func() -> Array: return [client.hud]  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	view.stage = client.get("killcam")
 	var _mounted := KillPovView.mount(self, view)
 	if bridge == null:

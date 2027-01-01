@@ -251,7 +251,7 @@ func _build_netcode() -> GSResult:
 		profile_link = GSNetProfileLink.attach(net, _wb_runtime)
 		if bench.ok and workbench.serve_remote(net) == null:
 			log_warn("remote workbench not bound", {})
-		bridge.peer_ready_fn = func(peer: int) -> void:
+		bridge.peer_ready_fn = func(peer: int) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			if profile_link != null:
 				profile_link.peer_joined(peer)
 

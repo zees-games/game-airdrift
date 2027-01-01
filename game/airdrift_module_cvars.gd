@@ -130,7 +130,7 @@ func _add_course_commands() -> void:
 	map_commands.may_fetch_unknown = true
 	map_commands.change_fn = func(id: StringName) -> GSResult:
 		return await game.change_map(id)
-	map_commands.player_count_fn = func() -> int:
+	map_commands.player_count_fn = func() -> int:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return game.players.size() if game != null else 0
 	map_commands.rotation_file_fn = func() -> GSMapRotationFile: return game.rotation_file
 	map_commands.spec_fn = func() -> Dictionary:

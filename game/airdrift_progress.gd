@@ -130,8 +130,8 @@ func _build() -> GSResult:
 		{"stat": String(AirdriftStats.HUNTERS_KILLED), "weight": 0.5},
 		{"stat": String(AirdriftStats.DEATHS), "weight": -0.25},
 	]
-	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(StringName(str(who)), stat, value)
-	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))
+	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: record(StringName(str(who)), stat, value)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 	var stats_started := stats.start()
 

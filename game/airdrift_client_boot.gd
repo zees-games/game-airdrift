@@ -250,7 +250,7 @@ func _build_ragdolls() -> void:
 	ragdolls = GSPlayerRagdolls.new()
 	ragdolls.name = "Ragdolls"
 	ragdolls.rules = game.ragdoll_rules
-	ragdolls.sound_fn = func(id: StringName, at: Vector3, volume: float) -> void:
+	ragdolls.sound_fn = func(id: StringName, at: Vector3, volume: float) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		if presentation != null:
 			var _played := presentation.on_body(id, at, volume)
 	add_child(ragdolls)

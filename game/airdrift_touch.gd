@@ -33,7 +33,7 @@ func build(host: Node, rules: GSMobileRules, on_restart: Callable, on_menu: Call
 		if on_menu.is_valid():
 			on_menu.call())
 	# The menu button is a plain Button; the overlay leaves its touches to the GUI.
-	controls.ignore_fn = func(at: Vector2) -> bool:
+	controls.ignore_fn = func(at: Vector2) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return menu_button.visible and menu_button.get_global_rect().has_point(at)
 	host.add_child(controls)
 	controls.add_child(menu_button)

@@ -175,7 +175,7 @@ func publish_avatar(avatar: GSAvatar) -> void:
 ## Takes [param host] as the server's zone editor and sends what it says to the peers it names.
 func serve_zones(host: GSTimerZoneHost) -> void:
 	zone_host = host
-	host.send_fn = func(peer_id: int, bytes: PackedByteArray) -> void:
+	host.send_fn = func(peer_id: int, bytes: PackedByteArray) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		_tell(peer_id, AirdriftEvents.Kind.ZONES, bytes)
 	host.replied.connect(func(peer_id: int, text: String, _ok: bool) -> void:
 		_tell(peer_id, AirdriftEvents.Kind.NOTICE, AirdriftEvents.write_text(player_for_peer(peer_id), text)))

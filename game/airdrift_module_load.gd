@@ -108,7 +108,7 @@ func _build_vote() -> GSResult:
 		else:
 			server.broadcast_message(line)
 
-	vote.is_admin_fn = func(voter: StringName) -> bool:
+	vote.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session := server.session_by_userid(AirdriftCombat.userid_of(voter))
 		return session != null and session.permissions.has(GSAdminFlags.CHANGEMAP)
 
@@ -123,7 +123,7 @@ func _build_vote() -> GSResult:
 				&"", "", float(state.get("seconds", -1.0)), MAP_BALLOT_TOPIC, data
 			))
 
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session := server.session_by_userid(AirdriftCombat.userid_of(voter))
 
 		if session == null:
@@ -164,7 +164,7 @@ func _build_vote() -> GSResult:
 	# `AirdriftNetBridge.rtv_fn`.
 	if bridge != null:
 		bridge.clock_fn = vote.clock_state
-		bridge.rtv_fn = func(id: StringName) -> void:
+		bridge.rtv_fn = func(id: StringName) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			var res := vote.rock_the_vote(id)
 			if not res.ok and services != null:
 				var peer := bridge.peer_for_player(AirdriftCombat.userid_of(id))
