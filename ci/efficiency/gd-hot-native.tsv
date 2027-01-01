@@ -226,7 +226,6 @@ game/airdrift_game_build.gd::is_legacy_key::hot_gdscript	2
 game/airdrift_game_build.gd::map_rows::hot_gdscript	22
 game/airdrift_game_build.gd::match_id::hot_gdscript	1
 game/airdrift_game_build.gd::menu_rows::hot_gdscript	18
-game/airdrift_game_build.gd::record_key::hot_gdscript	1
 game/airdrift_game_build.gd::refresh_stage_reference::hot_gdscript	18
 game/airdrift_game_build.gd::refresh_standing::hot_gdscript	25
 game/airdrift_game_build.gd::remove_player::hot_gdscript	14
@@ -494,8 +493,6 @@ game/airdrift_party.gd::leave::hot_gdscript	1
 game/airdrift_party.gd::ranked::hot_gdscript	1
 game/airdrift_party.gd::taint_if_unranked::hot_gdscript	7
 game/airdrift_paths.gd::rebase::hot_gdscript	1
-game/airdrift_paths.gd::rebase_onto::hot_gdscript	5
-game/airdrift_paths.gd::root::hot_gdscript	2
 game/airdrift_player.gd::_apply_own_body::hot_gdscript	5
 game/airdrift_player.gd::_new_beacon_marker::hot_gdscript	7
 game/airdrift_player.gd::aim_direction::hot_gdscript	1
@@ -550,16 +547,11 @@ game/airdrift_presentation_schema.gd::migrations::hot_gdscript	12
 game/airdrift_presentation_schema.gd::schema::hot_gdscript	28
 game/airdrift_presentation_schema.gd::sound_catalogue::hot_gdscript	80
 game/airdrift_progress.gd::_flush_playtime::hot_gdscript	8
-game/airdrift_progress.gd::_key::hot_gdscript	1
-game/airdrift_progress.gd::_publish_rank::hot_gdscript	1
-game/airdrift_progress.gd::_rank_stats::hot_gdscript	1
-game/airdrift_progress.gd::_stats_key::hot_gdscript	1
 game/airdrift_progress.gd::begin::hot_gdscript	13
 game/airdrift_progress.gd::leave::hot_gdscript	23
 game/airdrift_progress.gd::note_session::hot_gdscript	2
 game/airdrift_progress.gd::points_of::hot_gdscript	1
 game/airdrift_progress.gd::record::hot_gdscript	4
-game/airdrift_progress.gd::session_values::hot_gdscript	1
 game/airdrift_props.gd::_block::hot_gdscript	7
 game/airdrift_props.gd::_block_wide::hot_gdscript	7
 game/airdrift_props.gd::_platform::hot_gdscript	7
