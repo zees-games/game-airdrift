@@ -317,15 +317,9 @@ func _build_pit_mask(at: PackedVector3Array) -> PackedByteArray:
 	return out
 
 
-## Steps the planner inside its share of the tick, and adopts the route when it has one.
-func _step_nav() -> void:
-	if not _planning:
-		return
-	if nav == null:
-		_start_nav()
-		return
-	if nav.step(NAV_BUDGET_USEC):
-		return
+## Takes the route the planner made. While [member _planning], gs-sim starts [member nav], works it
+## [constant NAV_BUDGET_USEC] a tick and calls this once it is done.
+func _take_route() -> void:
 	_planning = false
 	_route_points = nav.points
 	# Counted afresh: what a bot rode on the straight line while the plan was made is not what

@@ -107,7 +107,11 @@ func _ride(id: StringName) -> Dictionary:
 	for i in range(1, 60000):
 		if not game.bots.get("_planning"):
 			break
-		game.bots.call("_step_nav")
+		var nav: RefCounted = game.bots.get("nav")
+		if nav == null:
+			game.bots.call("_start_nav")
+		elif not nav.call("step", 2000):
+			game.bots.call("_take_route")
 		if i % 32 == 0:
 			await get_tree().physics_frame
 	_check(not game.bots.get("_planning"), "%s: the route is planned" % id)

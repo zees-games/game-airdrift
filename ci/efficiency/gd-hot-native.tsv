@@ -32,11 +32,9 @@ game/airdrift_awards.gd::catalogue::hot_gdscript	5
 game/airdrift_bindings.gd::make::hot_gdscript	7
 game/airdrift_bot_nav.gd::_fail::hot_gdscript	4
 game/airdrift_bot_nav.gd::_lap::hot_gdscript	4
-game/airdrift_bot_nav.gd::_step_annotating::hot_gdscript	11
 game/airdrift_bot_nav.gd::begin::hot_gdscript	20
 game/airdrift_bot_nav.gd::cancel::hot_gdscript	21
 game/airdrift_bot_nav.gd::is_working::hot_gdscript	1
-game/airdrift_bot_nav.gd::step::hot_gdscript	21
 game/airdrift_bots.gd::_begin_nav::hot_gdscript	2
 game/airdrift_bots.gd::_count_from_zero::hot_gdscript	10
 game/airdrift_bots.gd::_end_nav::hot_gdscript	4
@@ -46,7 +44,6 @@ game/airdrift_bots.gd::_push::hot_gdscript	5
 game/airdrift_bots.gd::_put_back::hot_gdscript	26
 game/airdrift_bots.gd::_stage_data::hot_gdscript	7
 game/airdrift_bots.gd::_start_nav::hot_gdscript	19
-game/airdrift_bots.gd::_step_nav::hot_gdscript	17
 game/airdrift_bots.gd::add_bot::hot_gdscript	11
 game/airdrift_bots.gd::is_bot::hot_gdscript	1
 game/airdrift_bots.gd::remove_bot::hot_gdscript	8

@@ -179,28 +179,10 @@ func _on_baked(res: GSResult, generation: int) -> void:
 
 
 ## Works until [param budget_usec] is spent or there is nothing left. True while there is more.
+## gs-sim keeps the clock and runs the annotator; it calls [method _on_bake_ready], [method _on_annotated],
+## [method _build_graph] and [method _build_plan] once a map each. The game's tick does not come through here.
 func step(budget_usec: int) -> bool:
-	var deadline := Time.get_ticks_usec() + budget_usec
-	while is_working():
-		var began := Time.get_ticks_usec()
-		match state:
-			State.BAKING:
-				if not _baked:
-					return true
-				_on_bake_ready()
-			State.ANNOTATING:
-				_step_annotating()
-			State.GRAPH:
-				_build_graph()
-			State.PLAN:
-				_build_plan()
-		var took := (Time.get_ticks_usec() - began) / 1000.0
-		worst_step_ms = maxf(worst_step_ms, took)
-		var phase: String = State.keys()[state].to_lower()
-		worst_by_phase[phase] = maxf(float(worst_by_phase.get(phase, 0.0)), took)
-		if Time.get_ticks_usec() >= deadline:
-			break
-	return is_working()
+	return GSSimAirdriftNav.step(self, budget_usec)
 
 
 func _lap() -> float:
@@ -256,9 +238,7 @@ func _on_bake_ready() -> void:
 	state = State.ANNOTATING
 
 
-func _step_annotating() -> void:
-	if _job.step():
-		return
+func _on_annotated() -> void:
 	phase_ms["annotate"] = _lap()
 	if not _job.result.ok:
 		_fail("annotation failed: %s" % _job.result.error.message)
