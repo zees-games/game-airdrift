@@ -138,14 +138,14 @@ func _build_combat() -> GSResult:
 	# `GSSpawnProtection.advance` every tick, and until this line nothing ever asked it a
 	# question. A veto applied at the damage sites instead would be one applied at the
 	# sites somebody remembered.
-	manager.resolver.adjust = GSSimAirdriftHarm.adjust.bind(self)
+	manager.resolver.adjust = GSSimStatic.of(&"GSSimAirdriftHarm", &"adjust").bind(self)
 
 	for type in AirdriftArsenal.damage_types():
 		manager.register_damage_type(type)
 
 	manager.entity_killed.connect(_on_entity_killed)
-	manager.damage_applied.connect(GSSimAirdriftHarm.damage_applied.bind(self))
-	manager.shot_resolved.connect(GSSimAirdriftHarm.shot_resolved.bind(self))
+	manager.damage_applied.connect(GSSimStatic.of(&"GSSimAirdriftHarm", &"damage_applied").bind(self))
+	manager.shot_resolved.connect(GSSimStatic.of(&"GSSimAirdriftHarm", &"shot_resolved").bind(self))
 
 	return GSResult.success(manager)
 

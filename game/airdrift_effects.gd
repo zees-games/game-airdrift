@@ -62,7 +62,7 @@ func setup() -> GSResult:
 	if not res.ok:
 		return res.wrap("Airdrift effects")
 
-	manager.damaged.connect(GSSimAirdriftHarm.effect_damage.bind(self))
+	manager.damaged.connect(GSSimStatic.of(&"GSSimAirdriftHarm", &"effect_damage").bind(self))
 	# An older gs-effects does not say when a scale changes: ask every tick, as before.
 	if manager.has_signal(&"scales_changed"):
 		var _err := manager.connect(&"scales_changed", _on_scales_changed)
