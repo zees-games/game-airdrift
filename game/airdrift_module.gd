@@ -232,7 +232,7 @@ func _build_netcode() -> GSResult:
 		# empty flag as "anybody", so on a host still on it this answers `changemap` alone.
 		var menu_half: Variant = vote.commands.get(&"map_menu") if vote != null and vote.commands != null else null
 		if menu_half is Object and GSAddonApi.build_level("gs_vote") >= 7:
-			var ctx := session.make_context("mapmenu", PackedStringArray(), GSCmdContext.Source.CHAT)
+			var ctx: GSCmdContext = session.make_context("mapmenu", PackedStringArray(), GSCmdContext.Source.CHAT)
 			return bool((menu_half as Object).call(&"may_change", ctx))
 		return GSAdminFlags.granted(session.permissions, GSAdminFlags.CHANGEMAP)
 
