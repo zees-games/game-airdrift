@@ -4,8 +4,8 @@ var _timer_run_type: Variant = GSTimerRun
 const _movement_type := preload("../airdrift_movement.gd")
 
 var _io_result: Variant = GSResult
-const Death := GSPlayerDeath
-const Identity := GSNetIdentity
+var Death: Variant = GSPlayerDeath
+var Identity: Variant = GSNetIdentity
 var _avatar_type: Variant = GSAvatar
 var _log_type: Variant = GSLog
 var _reader_type: Variant = GSNetReader
