@@ -258,12 +258,7 @@ game/airdrift_hunters.gd::flash::singleton_lookup	1
 game/airdrift_hunters.gd::hunter_attack::alloc	1
 game/airdrift_hunters.gd::rebuild_route::alloc	2
 game/airdrift_hunters.gd::rebuild_route::string_build	1
-game/airdrift_kill_pov.gd::<members>::untyped_array	1
-game/airdrift_kill_pov.gd::aux_of::alloc	1
-game/airdrift_kill_pov.gd::aux_of::dynamic_call	1
-game/airdrift_kill_pov.gd::weapon_name::untyped_array	1
 game/airdrift_kill_pov_view.gd::mount::dynamic_call	1
-game/airdrift_kill_pov_view.gd::present::untyped_array	1
 game/airdrift_killcam_bodies.gd::restore_body::untyped_array	1
 game/airdrift_ladder_mode.gd::describe::untyped_array	1
 game/airdrift_lighting.gd::_darken_black_sky::untyped_array	1

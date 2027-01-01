@@ -1,36 +1,23 @@
-extends CanvasLayer
+extends GSSimAirdriftKillerScreen
 
-const KillPov := preload("airdrift_kill_pov.gd")
 const AirdriftArsenal := preload("airdrift_arsenal.gd")
 
 ## The killer's own screen over a replay camera: their crosshair and held weapon, from the recorded aux.
+## Each frame is drawn in Rust (GSSimAirdriftKillerScreen.present); this builds and frees what it draws on.
 
 const WEAPON_FONT := 22
 
 var crosshair: GSCrosshair = null
 var label: Label = null
+var weapons: Dictionary = {}
 
 
 func _init() -> void:
 	layer = 4
+	weapons = AirdriftArsenal.weapon_table()
 
 
-## Draws one frame of the killer's screen; {} ends it.
-func present(view: Dictionary) -> void:
-	if view.is_empty():
-		_end()
-		return
-	var own: Variant = view.get("crosshair")
-	if own is CanvasItem:
-		(own as CanvasItem).visible = false
-	if crosshair == null:
-		_start()
-	visible = not view.get("behind", false)
-	var aux: PackedFloat32Array = view["aux"]
-	crosshair.fov_degrees = view["camera"].fov
-	label.text = KillPov.weapon_name(aux[KillPov.WEAPON] if aux.size() > KillPov.WEAPON else 0.0, AirdriftArsenal.weapon_table())
-
-
+## Once a view, from the first frame drawn.
 func _start() -> void:
 	crosshair = GSCrosshair.new()
 	crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)

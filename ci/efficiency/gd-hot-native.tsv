@@ -282,8 +282,6 @@ game/airdrift_hunters.gd::spawn_one::hot_gdscript	1
 game/airdrift_key_display.gd::_get_minimum_size::hot_gdscript	1
 game/airdrift_key_display.gd::apply_palette::hot_gdscript	6
 game/airdrift_key_display.gd::show_input::hot_gdscript	16
-game/airdrift_kill_pov.gd::aux_of::hot_gdscript	7
-game/airdrift_kill_pov.gd::weapon_name::hot_gdscript	6
 game/airdrift_kill_pov_view.gd::_end::hot_gdscript	5
 game/airdrift_kill_pov_view.gd::_start::hot_gdscript	14
 game/airdrift_kill_pov_view.gd::mount::hot_gdscript	7

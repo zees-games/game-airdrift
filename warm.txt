@@ -870,7 +870,6 @@ game/airdrift_hud.gd
 game/airdrift_hud_layout.gd
 game/airdrift_hud_state.gd
 game/airdrift_hunters.gd
-game/airdrift_kill_pov.gd
 game/airdrift_kill_pov_view.gd
 game/airdrift_killcam_bodies.gd
 game/airdrift_ladder_mode.gd

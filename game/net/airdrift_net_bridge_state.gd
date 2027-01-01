@@ -8,7 +8,6 @@ const Death := GSPlayerDeath
 const Identity := GSNetIdentity
 const _avatar_type := GSAvatar
 const _log_type := GSLog
-const _clip_type := GSKillViewClip
 const _reader_type := GSNetReader
 
 const AirdriftConfig := preload("../airdrift_config.gd")

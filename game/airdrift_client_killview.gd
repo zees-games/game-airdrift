@@ -34,9 +34,6 @@ func attach(client: Node, bridge: Node, game: Node) -> void:
 	view.hide_fn = func() -> Array: return [client.hud]
 	view.stage = client.get("killcam")
 	var _mounted := KillPovView.mount(self, view)
-	# The victim is the local body, on a layer their own camera culls; the replay camera copies that mask.
-	view.kv.view.connect(func(_x: Transform3D, _f: float, _c: Vector2, _h: bool) -> void:
-		view.camera.cull_mask |= 1 << (AirdriftRig.LAYER_LOCAL_BODY - 1))
 	if bridge == null:
 		_attach_solo()
 		return
@@ -73,4 +70,6 @@ func _on_clip(clip: Dictionary, info: Dictionary) -> void:
 	var weapon := String(info.get("weapon", ""))
 	var def: GSWeaponDef = AirdriftArsenal.weapon_catalogue().get_def(StringName(weapon)) if weapon != "" else null
 	shown["weapon"] = def.display_name if def != null and def.display_name != "" else weapon.capitalize()
-	var _started := view.play(staged, shown)
+	# The victim is the local body, on a layer their own camera culls, and play() copies that camera's mask.
+	if view.play(staged, shown):
+		view.camera.cull_mask |= 1 << (AirdriftRig.LAYER_LOCAL_BODY - 1)

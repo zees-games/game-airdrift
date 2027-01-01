@@ -1,11 +1,8 @@
 extends GSSimAirdriftKillView
 
-const Clip := GSKillViewClip
-
 ## The kill view's server half over this game: every living eye, respawns held in gs-match's queue.
 
 const CHANNEL := "g2g.killview"
-const KillPov := preload("../airdrift_kill_pov.gd")
 
 ## Most bytes a KILLVIEW body may take: the event body's cap, less its framing.
 const BYTES := 15000
