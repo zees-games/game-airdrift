@@ -180,6 +180,7 @@ func _rules() -> GSVoteRules:
 ## reached by nobody.
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _voters() -> Array:
 	return _crew.voters(game.players, AirdriftGame.GHOST_ID) if _crew != null and game != null else []
 

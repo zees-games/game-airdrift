@@ -191,6 +191,7 @@ static func weapon_catalogue() -> GSWeaponCatalogue:
 	return catalogue
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func weapon_table() -> Dictionary:
 	var table := {}
 

@@ -7,6 +7,7 @@ extends GSVoteMapSource
 ## to say it is not this game's own. [code]GSVoteChoice.label()[/code] prints "Name [Pack]"
 ## once [member GSVoteChoice.pack_title] is set, and everything that lists a choice calls it.
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _to_choice(map: Object) -> GSVoteChoice:
 	var choice := super._to_choice(map)
 	if choice != null and map != null:

@@ -44,6 +44,7 @@ func name_grid() -> void:
 
 
 ## [param feet] as the wire carries them; as given until a player is replicated.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _to_wire(feet: Vector3) -> Vector3:
 	if _wire_var == null and _game != null and _bridge != null:
 		for id: Variant in _game.players:
