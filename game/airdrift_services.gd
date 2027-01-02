@@ -602,7 +602,7 @@ func _build_voice() -> void:
 	# available and an operator can pick it.
 	voice.default_channel = GSVoiceRouter.Channel.ALL
 	voice.proximity_range = voice_range
-	voice.max_bytes_per_second = 6144
+	voice.max_bytes_per_second = 16384
 
 	voice.send_fn = func(peer: int, bytes: PackedByteArray) -> void:
 		if link != null and link.has_method("send_voice"):
